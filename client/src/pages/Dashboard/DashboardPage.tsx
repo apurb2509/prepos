@@ -423,8 +423,8 @@ export function DashboardPage() {
           )}
         </div>
 
-        {/* Right Edge: Smaller Slanting Milo peeking out from the right edge (full face + 1 visible waving hand) */}
-        <div className="hidden sm:block absolute right-0 bottom-0 z-10 -rotate-12 origin-bottom-right translate-x-[22%] translate-y-2">
+        {/* Right Edge: Smaller Slanting Milo peeking out from the right edge (around 20% tucked behind right wall) */}
+        <div className="hidden sm:block absolute right-0 bottom-0 z-10 -rotate-12 origin-bottom-right translate-x-[34%] translate-y-2">
           <MiloMascot
             mood={
               miloReaction === 'cheering'
