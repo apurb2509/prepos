@@ -37,7 +37,13 @@ import { EmptyState } from '../../components/common/EmptyState';
 const DASHBOARD_CACHE_KEY = 'prepos_dashboard_cache';
 const DIFFICULTY_COLORS = ['#22C55E', '#F59E0B', '#EF4444'];
 
-function DynamicCompletionRing({ percentage }: { percentage: number }) {
+function DynamicCompletionRing({
+  percentage,
+  onBanner = false,
+}: {
+  percentage: number;
+  onBanner?: boolean;
+}) {
   const clamped = Math.max(0, Math.min(100, percentage));
   const [displayPct, setDisplayPct] = useState(0);
 
@@ -67,16 +73,16 @@ function DynamicCompletionRing({ percentage }: { percentage: number }) {
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="currentColor"
+          stroke={onBanner ? 'rgba(255,255,255,0.28)' : 'currentColor'}
           strokeWidth={strokeWidth}
-          className="text-subtle"
+          className={onBanner ? '' : 'text-subtle'}
         />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="#3730A3"
+          stroke={onBanner ? '#FFFFFF' : '#3730A3'}
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={circumference}
@@ -84,7 +90,11 @@ function DynamicCompletionRing({ percentage }: { percentage: number }) {
           style={{ transition: 'stroke-dashoffset 750ms cubic-bezier(0.22, 1, 0.36, 1)' }}
         />
       </svg>
-      <span className="absolute text-sm font-bold text-[#3730A3] dark:text-[#818CF8] tabular-nums">
+      <span
+        className={`absolute text-sm font-bold tabular-nums ${
+          onBanner ? 'text-white' : 'text-[#3730A3] dark:text-[#818CF8]'
+        }`}
+      >
         {clamped}%
       </span>
     </div>
@@ -308,30 +318,113 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Welcome Banner: Fresh Dynamic Completion Ring + Current Month Streak Graph */}
-      <Card className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-main">
+      {/* Welcome Banner: LeetCode-inspired Indigo-Violet Gradient + Geometric Graph Nodes Pattern */}
+      <div
+        data-testid="home-welcome-banner"
+        className="relative overflow-hidden rounded-3xl p-6 sm:p-7 text-white shadow-xl border border-indigo-400/30 flex flex-col lg:flex-row lg:items-center justify-between gap-6"
+        style={{
+          background:
+            'linear-gradient(135deg, #9333EA 0%, #5B21B6 24%, #4338CA 58%, #3730A3 78%, #6366F1 100%)',
+        }}
+      >
+        {/* Decorative rotated diamond outlines & soft connected tree/graph nodes */}
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 w-full h-full"
+          viewBox="0 0 1100 220"
+          preserveAspectRatio="xMaxYMid slice"
+          fill="none"
+        >
+          <defs>
+            <radialGradient id="preposNodeSphere" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stopColor="#E0E7FF" stopOpacity="0.92" />
+              <stop offset="55%" stopColor="#818CF8" stopOpacity="0.72" />
+              <stop offset="100%" stopColor="#312E81" stopOpacity="0.65" />
+            </radialGradient>
+            <linearGradient id="preposDiamondStroke" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#312E81" stopOpacity="0.06" />
+            </linearGradient>
+          </defs>
+
+          {/* Subtle rotated diamond layers */}
+          <rect
+            x="560"
+            y="-120"
+            width="360"
+            height="360"
+            rx="16"
+            transform="rotate(45 740 60)"
+            stroke="url(#preposDiamondStroke)"
+            strokeWidth="22"
+          />
+          <rect
+            x="640"
+            y="-90"
+            width="280"
+            height="280"
+            rx="14"
+            transform="rotate(45 780 50)"
+            stroke="url(#preposDiamondStroke)"
+            strokeWidth="12"
+          />
+          <rect
+            x="720"
+            y="-50"
+            width="220"
+            height="220"
+            rx="12"
+            transform="rotate(45 830 60)"
+            stroke="#C7D2FE"
+            strokeOpacity="0.18"
+            strokeWidth="3"
+          />
+
+          {/* Connected graph edges */}
+          <g stroke="#312E81" strokeOpacity="0.38" strokeWidth="4">
+            <line x1="765" y1="48" x2="670" y2="112" />
+            <line x1="765" y1="48" x2="862" y2="96" />
+            <line x1="670" y1="112" x2="725" y2="188" />
+            <line x1="862" y1="96" x2="948" y2="42" />
+            <line x1="862" y1="96" x2="958" y2="174" />
+            <line x1="725" y1="188" x2="862" y2="96" />
+          </g>
+
+          {/* Soft 3D-shaded graph nodes */}
+          <circle cx="765" cy="48" r="24" fill="url(#preposNodeSphere)" opacity="0.55" />
+          <circle cx="670" cy="112" r="20" fill="url(#preposNodeSphere)" opacity="0.45" />
+          <circle cx="862" cy="96" r="26" fill="url(#preposNodeSphere)" opacity="0.5" />
+          <circle cx="725" cy="188" r="18" fill="url(#preposNodeSphere)" opacity="0.4" />
+          <circle cx="948" cy="42" r="22" fill="url(#preposNodeSphere)" opacity="0.48" />
+          <circle cx="958" cy="174" r="19" fill="url(#preposNodeSphere)" opacity="0.4" />
+        </svg>
+
+        {/* Left: Crisp Welcome Heading & Streak */}
+        <div className="relative z-10 space-y-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow-sm">
               Welcome back, {data.welcome.full_name}
             </h1>
-            <Badge variant="primary">{data.welcome.streak}d streak</Badge>
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white text-[#3730A3] text-xs font-bold shadow-sm">
+              {data.welcome.streak}d streak
+            </span>
           </div>
-          <p className="text-sm text-muted">
+          <p className="text-sm font-medium text-indigo-100/95">
             {data.welcome.date} ({data.welcome.timezone}) · {data.welcome.completed_tasks} of{' '}
             {data.welcome.total_tasks} daily items completed
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-3">
+        {/* Right: Dynamic Completion Ring + Current Month Streak Graph */}
+        <div className="relative z-10 flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-slate-950/35 border border-white/25 backdrop-blur-md shadow-lg">
             <div className="text-right">
-              <p className="text-xs text-muted">Today’s Completion</p>
-              <p className="text-xs font-semibold text-main">
+              <p className="text-xs font-medium text-indigo-100">Today’s Completion</p>
+              <p className="text-xs font-bold text-white">
                 {data.welcome.completed_tasks}/{data.welcome.total_tasks} tasks
               </p>
             </div>
-            <DynamicCompletionRing percentage={data.welcome.today_completion_pct} />
+            <DynamicCompletionRing percentage={data.welcome.today_completion_pct} onBanner />
           </div>
 
           {data.charts.current_month_streak && (
@@ -341,10 +434,11 @@ export function DashboardPage() {
               monthLabel={data.charts.current_month_streak.month_label}
               days={data.charts.current_month_streak.days}
               todayIso={data.welcome.date}
+              onBanner
             />
           )}
         </div>
-      </Card>
+      </div>
 
       {/* 6 Main Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">

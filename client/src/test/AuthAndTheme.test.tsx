@@ -355,7 +355,7 @@ describe('PrepOS Auth & Design System', () => {
     const logoutSpy = vi.spyOn(useAuthStore.getState(), 'logout').mockResolvedValue(undefined);
 
     const { container } = render(
-      <MemoryRouter initialEntries={['/dashboard']}>
+      <MemoryRouter initialEntries={['/home']}>
         <TopBar />
       </MemoryRouter>
     );
@@ -367,22 +367,27 @@ describe('PrepOS Auth & Design System', () => {
     // 2. Female head icon fallback shown when no PFP uploaded
     expect(container.querySelector('[data-avatar-gender="female"]')).toBeInTheDocument();
 
-    // 3. Center dropdowns Core, Preparation, Productivity (no System group)
+    // 3. Center nav: Core (no Dashboard), Home (before Preparation), Preparation, Productivity, CP Contests (no icon)
     expect(screen.queryByRole('button', { name: /^system$/i })).not.toBeInTheDocument();
+    const homeLink = screen.getByRole('link', { name: /^home$/i });
+    expect(homeLink).toHaveAttribute('href', '/home');
+    expect(homeLink.className).toContain('bg-[#3730A3]');
+
     fireEvent.click(screen.getByRole('button', { name: /^core$/i }));
     expect(screen.getByTestId('nav-vertical-pill-core')).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: /dashboard/i })).toHaveAttribute('href', '/dashboard');
+    expect(screen.queryByRole('menuitem', { name: /dashboard/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /dsa library/i })).toHaveAttribute('href', '/dsa');
     expect(screen.queryByRole('menuitem', { name: /cp contests/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /^preparation$/i }));
     expect(screen.getByRole('menuitem', { name: /calendar/i })).toHaveAttribute('href', '/calendar');
-    expect(screen.getByRole('button', { name: /^core$/i }).className).toContain('bg-[#3730A3]');
     expect(screen.getByRole('button', { name: /^preparation$/i }).className).toContain('bg-[#3730A3]/10');
 
     fireEvent.click(screen.getByRole('button', { name: /^productivity$/i }));
     expect(screen.getByRole('menuitem', { name: /analytics/i })).toHaveAttribute('href', '/analytics');
     const cpContestsLink = screen.getByRole('link', { name: /cp contests/i });
     expect(cpContestsLink).toHaveAttribute('href', '/contests');
+    expect(cpContestsLink.querySelector('svg')).toBeNull();
 
     // 3b. Expandable searchbar icon left of theme toggle: opens with pop, contracts on outside click
     const searchShell = screen.getByTestId('navbar-search-container');

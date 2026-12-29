@@ -17,8 +17,9 @@ final class ContestController
 
     public function index(Request $request): void
     {
-        $user = $request->user();
-        $platform = trim((string) $request->query('platform', ''));
+        $user = $request->authUser ?? [];
+        $query = $request->query();
+        $platform = trim((string) ($query['platform'] ?? ''));
         $filter = $platform !== '' ? strtolower($platform) : null;
 
         $data = $this->service->getContests($filter, (int) ($user['id'] ?? 0), false);
@@ -27,8 +28,9 @@ final class ContestController
 
     public function sync(Request $request): void
     {
-        $user = $request->user();
-        $platform = trim((string) $request->query('platform', ''));
+        $user = $request->authUser ?? [];
+        $query = $request->query();
+        $platform = trim((string) ($query['platform'] ?? ''));
         $filter = $platform !== '' ? strtolower($platform) : null;
 
         $data = $this->service->getContests($filter, (int) ($user['id'] ?? 0), true);

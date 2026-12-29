@@ -48,6 +48,7 @@ interface MonthlyStreakGraphProps {
   monthLabel: string;
   days: StreakDayCell[];
   todayIso: string;
+  onBanner?: boolean;
 }
 
 export function MonthlyStreakGraph({
@@ -56,6 +57,7 @@ export function MonthlyStreakGraph({
   monthLabel,
   days,
   todayIso,
+  onBanner = false,
 }: MonthlyStreakGraphProps) {
   const byDate = new Map(days.map((d) => [d.date, d]));
   const columns = buildMonthWeekColumns(year, Math.max(0, month - 1), byDate);
@@ -63,10 +65,16 @@ export function MonthlyStreakGraph({
   return (
     <div
       data-testid="current-month-streak-graph"
-      className="flex flex-col items-end gap-1.5 px-3 py-2 rounded-2xl bg-app/75 border border-subtle shrink-0"
+      className={`flex flex-col items-end gap-1.5 px-3.5 py-2.5 rounded-2xl shrink-0 ${
+        onBanner
+          ? 'bg-slate-950/35 border border-white/25 backdrop-blur-md shadow-lg'
+          : 'bg-app/75 border border-subtle'
+      }`}
     >
       <div className="flex items-center justify-between w-full">
-        <span className="text-[11px] font-semibold text-main">{monthLabel}</span>
+        <span className={`text-[11px] font-semibold ${onBanner ? 'text-white' : 'text-main'}`}>
+          {monthLabel}
+        </span>
       </div>
       <div className="flex gap-1">
         {columns.map((col, colIdx) => (
@@ -78,10 +86,17 @@ export function MonthlyStreakGraph({
                   data-date={cell.date}
                   data-pct={cell.pct}
                   title={`${cell.date}: ${cell.completed}/${cell.total} tasks completed (${cell.pct}%)`}
-                  className={`w-2.5 h-2.5 rounded-[3px] transition-colors ${getStreakIntensityClass(
-                    cell.pct,
-                    cell.total
-                  )} ${cell.date === todayIso ? 'ring-1 ring-[#3730A3] ring-offset-1 ring-offset-app' : ''}`}
+                  className={`w-2.5 h-2.5 rounded-[3px] transition-colors ${
+                    onBanner && (cell.total <= 0 || cell.pct <= 0)
+                      ? 'bg-white/20 border border-white/30'
+                      : getStreakIntensityClass(cell.pct, cell.total)
+                  } ${
+                    cell.date === todayIso
+                      ? onBanner
+                        ? 'ring-1 ring-white ring-offset-1 ring-offset-indigo-900'
+                        : 'ring-1 ring-[#3730A3] ring-offset-1 ring-offset-app'
+                      : ''
+                  }`}
                 />
               ) : (
                 <div key={`pad-${colIdx}-${rowIdx}`} className="w-2.5 h-2.5" aria-hidden="true" />

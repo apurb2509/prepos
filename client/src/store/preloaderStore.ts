@@ -8,6 +8,7 @@ export const KNOWN_APP_ROUTES = [
   '/login',
   '/register',
   '/forgot-password',
+  '/home',
   '/dashboard',
   '/settings',
   '/dsa',

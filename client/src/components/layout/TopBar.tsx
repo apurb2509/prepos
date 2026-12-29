@@ -36,6 +36,7 @@ interface NavItemDef {
   to: string;
   label: string;
   icon: typeof LayoutDashboard;
+  hideIcon?: boolean;
 }
 
 interface NavGroupDef {
@@ -44,12 +45,18 @@ interface NavGroupDef {
   items: NavItemDef[];
 }
 
+export const HOME_NAV_ITEM: NavItemDef = {
+  to: '/home',
+  label: 'Home',
+  icon: LayoutDashboard,
+  hideIcon: true,
+};
+
 export const NAVBAR_GROUPS: NavGroupDef[] = [
   {
     key: 'core',
     label: 'Core',
     items: [
-      { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
       { to: '/dsa', label: 'DSA Library', icon: Code2 },
       { to: '/planner', label: 'Question Planner', icon: ListTodo },
       { to: '/exams', label: '3-Day Exams', icon: ClipboardCheck },
@@ -77,7 +84,7 @@ export const NAVBAR_GROUPS: NavGroupDef[] = [
 ];
 
 export const STANDALONE_NAV_ITEMS: NavItemDef[] = [
-  { to: '/contests', label: 'CP Contests', icon: Trophy },
+  { to: '/contests', label: 'CP Contests', icon: Trophy, hideIcon: true },
 ];
 
 const ACCOUNT_NAV_ITEMS: NavItemDef[] = [
@@ -300,7 +307,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
             </button>
           )}
 
-          <Link to="/dashboard" className="flex items-center gap-3 group shrink-0">
+          <Link to="/home" className="flex items-center gap-3 group shrink-0">
             <div className="w-10 h-10 rounded-full overflow-hidden border border-subtle bg-white shadow-sm shrink-0 transition-transform duration-200 group-hover:scale-105">
               <img
                 src="/POS_logo.png"
@@ -330,7 +337,23 @@ export function TopBar({ onMenuClick }: TopBarProps) {
               const pillIdx = hoveredDropdownIdx !== null ? hoveredDropdownIdx : activeRouteIdx;
 
               return (
-                <div key={group.key} className="relative">
+                <div key={group.key} className="contents">
+                  {group.key === 'preparation' && (
+                    <NavLink
+                      to={HOME_NAV_ITEM.to}
+                      className={({ isActive }) =>
+                        `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-semibold transition-colors whitespace-nowrap ${
+                          isActive
+                            ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white shadow-sm'
+                            : 'text-muted hover:text-[#3730A3] dark:hover:text-white hover:bg-[#3730A3]/10 dark:hover:bg-white/10'
+                        }`
+                      }
+                    >
+                      <span>{HOME_NAV_ITEM.label}</span>
+                    </NavLink>
+                  )}
+
+                  <div className="relative">
                   <button
                     type="button"
                     aria-expanded={isOpen}
@@ -393,6 +416,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                       </div>
                     </div>
                   )}
+                  </div>
                 </div>
               );
             })}
@@ -411,7 +435,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                     }`
                   }
                 >
-                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  {!item.hideIcon && <Icon className="w-3.5 h-3.5 shrink-0" />}
                   <span>{item.label}</span>
                 </NavLink>
               );

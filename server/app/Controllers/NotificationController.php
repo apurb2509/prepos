@@ -19,8 +19,8 @@ final class NotificationController
 
     public function index(Request $request): void
     {
-        $user = $request->user();
-        $userId = (int) $user['id'];
+        $user = $request->authUser ?? [];
+        $userId = (int) ($user['id'] ?? 0);
 
         // Ensure upcoming <=24h CP contest reminders are populated when user opens notifications
         $this->contests->syncIfStaleOrForced(false);
@@ -45,15 +45,15 @@ final class NotificationController
 
     public function markRead(Request $request, int $id): void
     {
-        $user = $request->user();
-        $this->repo->markRead((int) $user['id'], $id);
+        $user = $request->authUser ?? [];
+        $this->repo->markRead((int) ($user['id'] ?? 0), $id);
         Response::json(true, null, 'Notification marked as read.');
     }
 
     public function markAllRead(Request $request): void
     {
-        $user = $request->user();
-        $this->repo->markAllRead((int) $user['id']);
+        $user = $request->authUser ?? [];
+        $this->repo->markAllRead((int) ($user['id'] ?? 0));
         Response::json(true, null, 'All notifications marked as read.');
     }
 }

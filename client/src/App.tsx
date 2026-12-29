@@ -102,7 +102,8 @@ export function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/dsa/solve/:questionId" element={<SolveQuestionPage />} />
           <Route element={<AppShell />}>
-            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/home" element={<DashboardPage />} />
+            <Route path="/dashboard" element={<Navigate to="/home" replace />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/dsa" element={<DsaPage />} />
             <Route path="/planner" element={<QuestionPlannerPage />} />
@@ -191,7 +192,7 @@ export function App() {
           </Route>
         </Route>
 
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/" element={<Navigate to="/home" replace />} />
         <Route path="/404" element={<NotFoundPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
