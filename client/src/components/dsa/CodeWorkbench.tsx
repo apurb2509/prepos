@@ -62,29 +62,15 @@ const STARTER_CODE: Record<CompilerLang, (title?: string) => string> = {
   java: (title) => `// ${title || 'PrepOS Offline Playground'} (Java)\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        String input = sc.hasNextLine() ? sc.nextLine() : "<empty>";\n        System.out.println("Hello from Java! Input: " + input);\n    }\n}\n`,
 };
 
-export function buildPlatformRedirectLinks(
-  title: string,
+export function getPrimaryPlatformLink(
   externalUrl: string | null | undefined,
   primaryPlatform?: string | null
-) {
-  const query = encodeURIComponent(title.trim());
-  const links: Array<{ label: string; url: string; primary?: boolean }> = [];
-
-  if (externalUrl) {
-    links.push({
-      label: primaryPlatform ? `${primaryPlatform} (Exact)` : 'Exact Problem',
-      url: externalUrl,
-      primary: true,
-    });
-  }
-
-  links.push(
-    { label: 'LeetCode', url: `https://leetcode.com/problemset/?search=${query}` },
-    { label: 'Coding Ninjas', url: `https://www.naukri.com/code360/problems?search=${query}` },
-    { label: 'GFG', url: `https://www.geeksforgeeks.org/explore?search=${query}` }
-  );
-
-  return links;
+): { label: string; url: string } | null {
+  if (!externalUrl) return null;
+  return {
+    label: `Solve on ${primaryPlatform || 'Platform'}`,
+    url: externalUrl,
+  };
 }
 
 export function CodeWorkbench({
@@ -185,14 +171,9 @@ export function CodeWorkbench({
   };
 
   const activeRuntime = compilerStatus?.runtimes?.[language];
-  const redirectLinks = question
-    ? buildPlatformRedirectLinks(question.title, question.external_url, question.source_platform)
-    : [
-        { label: 'LeetCode', url: 'https://leetcode.com/problemset/' },
-        { label: 'Coding Ninjas', url: 'https://www.naukri.com/code360/problems' },
-        { label: 'GFG Practice', url: 'https://www.geeksforgeeks.org/explore' },
-        { label: 'HackerRank', url: 'https://www.hackerrank.com/domains/algorithms' },
-      ];
+  const primaryLink = question
+    ? getPrimaryPlatformLink(question.external_url, question.source_platform)
+    : null;
 
   const body = (
     <div
@@ -291,30 +272,23 @@ export function CodeWorkbench({
       {/* Split Pane: Problem / Redirects / Stdin on Left | Editor + Output on Right */}
       <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] flex-1 min-h-0 overflow-y-auto">
         <div className="p-4 border-b lg:border-b-0 lg:border-r border-subtle space-y-4 bg-app/30">
-          {/* Side-by-Side Platform Redirect Links */}
-          <div className="space-y-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-muted">
-              Open / Submit on Platform
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {redirectLinks.map((lnk) => (
-                <a
-                  key={lnk.label}
-                  href={lnk.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
-                    lnk.primary
-                      ? 'bg-primary text-white border-primary hover:opacity-90'
-                      : 'bg-card text-main border-subtle hover:border-primary/50 hover:text-primary'
-                  }`}
-                >
-                  {lnk.label}
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              ))}
+          {/* Single Direct Redirect Link from Excel */}
+          {primaryLink && (
+            <div className="space-y-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted">
+                Problem Link
+              </p>
+              <a
+                href={primaryLink.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-primary text-white hover:opacity-90 transition-opacity"
+              >
+                {primaryLink.label}
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
             </div>
-          </div>
+          )}
 
           {question?.mentor_notes && (
             <div className="p-2.5 rounded-xl bg-card border border-subtle text-xs text-muted">

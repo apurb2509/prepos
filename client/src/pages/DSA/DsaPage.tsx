@@ -34,7 +34,6 @@ import { EmptyState } from '../../components/common/EmptyState';
 import { Skeleton } from '../../components/common/Skeleton';
 import {
   CodeWorkbench,
-  buildPlatformRedirectLinks,
   type WorkbenchQuestion,
 } from '../../components/dsa/CodeWorkbench';
 
@@ -727,11 +726,6 @@ export function DsaPage() {
                   <tbody className="divide-y divide-subtle">
                     {libItems.map((q) => {
                       const meta = DIFF_META[q.difficulty] ?? DIFF_META.moderate;
-                      const redirects = buildPlatformRedirectLinks(
-                        q.title,
-                        q.external_url,
-                        q.source_platform
-                      );
                       return (
                         <tr key={q.id} className="hover:bg-app/60">
                           <td className="py-2.5 px-2 whitespace-nowrap font-mono text-muted">
@@ -799,23 +793,22 @@ export function DsaPage() {
                                     status: q.status,
                                   })
                                 }
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-primary text-white font-semibold hover:opacity-90"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary text-white font-semibold hover:opacity-90"
                               >
                                 <Terminal className="w-3 h-3" />
                                 Code
                               </button>
-                              {redirects.slice(0, 3).map((r) => (
+                              {q.external_url && (
                                 <a
-                                  key={r.label}
-                                  href={r.url}
+                                  href={q.external_url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg bg-app border border-subtle text-muted hover:text-primary hover:border-primary/40 font-medium"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/15 text-primary font-semibold hover:bg-primary/25 transition-colors"
                                 >
-                                  {r.primary ? 'Open' : r.label}
-                                  <ExternalLink className="w-2.5 h-2.5" />
+                                  Open
+                                  <ExternalLink className="w-3 h-3" />
                                 </a>
-                              ))}
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -953,7 +946,6 @@ function DailyQuestionCard({
 }: DailyQuestionCardProps) {
   const diffMeta = DIFF_META[item.normalized_difficulty] ?? DIFF_META.moderate;
   const isSolved = item.status === 'solved';
-  const redirects = buildPlatformRedirectLinks(item.title, item.external_url, item.source_platform);
 
   return (
     <Card className={`flex flex-col justify-between gap-4 ${isSolved ? 'border-success/50' : ''}`}>
@@ -987,10 +979,21 @@ function DailyQuestionCard({
 
       <div className="space-y-3 pt-2 border-t border-subtle">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Button size="sm" onClick={onOpenCompiler}>
-            <Terminal className="w-3.5 h-3.5 mr-1.5" />
-            Code Offline
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button size="sm" onClick={onOpenCompiler}>
+              <Terminal className="w-3.5 h-3.5 mr-1.5" />
+              Code Offline
+            </Button>
+            <a
+              href={item.external_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
+            >
+              Solve on {item.source_platform}
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          </div>
 
           <select
             aria-label={`Status for ${item.title}`}
@@ -1009,26 +1012,6 @@ function DailyQuestionCard({
               </option>
             ))}
           </select>
-        </div>
-
-        {/* Side-by-Side Platform Redirects */}
-        <div className="flex flex-wrap gap-1.5">
-          {redirects.map((r) => (
-            <a
-              key={r.label}
-              href={r.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold border ${
-                r.primary
-                  ? 'bg-primary/15 text-primary border-primary/30 hover:bg-primary/25'
-                  : 'bg-app text-muted border-subtle hover:text-primary hover:border-primary/40'
-              }`}
-            >
-              {r.primary ? item.source_platform : r.label}
-              <ExternalLink className="w-2.5 h-2.5" />
-            </a>
-          ))}
         </div>
 
         {editingNotes ? (

@@ -320,14 +320,11 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByRole('link', { name: /leetcode \(exact\)/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /solve on leetcode/i })).toHaveAttribute(
       'href',
       'https://leetcode.com/problems/two-sum/'
     );
-    expect(screen.getByRole('link', { name: /^coding ninjas$/i })).toHaveAttribute(
-      'href',
-      'https://www.naukri.com/code360/problems?search=Two%20Sum'
-    );
+    expect(screen.queryByRole('link', { name: /coding ninjas/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /^java$/i }));
     fireEvent.click(screen.getByRole('button', { name: /run offline/i }));
