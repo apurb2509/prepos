@@ -12,6 +12,7 @@ use PrepOS\Controllers\DashboardController;
 use PrepOS\Controllers\DsaController;
 use PrepOS\Controllers\HealthController;
 use PrepOS\Controllers\NotificationController;
+use PrepOS\Controllers\ProfileController;
 use PrepOS\Controllers\SettingsController;
 use PrepOS\Helpers\Logger;
 use PrepOS\Helpers\Request;
@@ -39,6 +40,11 @@ final class Router
 
             if ($method === 'GET' && $path === '/api/auth/check-username') {
                 (new AuthController())->checkUsername($request);
+                return;
+            }
+
+            if ($method === 'GET' && preg_match('#^/api/profiles/([a-zA-Z0-9_]{3,30})$#', $path, $matches)) {
+                (new ProfileController())->showPublic($request, $matches[1]);
                 return;
             }
 
@@ -280,6 +286,11 @@ final class Router
 
             if ($method === 'GET' && $path === '/api/coins') {
                 (new CoinController())->index($request);
+                return;
+            }
+
+            if ($method === 'POST' && $path === '/api/profile/qr') {
+                (new ProfileController())->saveQr($request);
                 return;
             }
 

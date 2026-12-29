@@ -20,6 +20,7 @@ import { SettingsPage } from './pages/Settings/SettingsPage';
 import { ContestsPage } from './pages/Contests/ContestsPage';
 import { NotificationsPage } from './pages/Notifications/NotificationsPage';
 import { CoinsPage } from './pages/Coins/CoinsPage';
+import { ProfilePage } from './pages/Profile/ProfilePage';
 import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
@@ -100,6 +101,7 @@ export function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<LoginPage initialMode="register" />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/profile/:username" element={<ProfilePage />} />
 
         <Route element={<ProtectedRoute />}>
           <Route path="/dsa/solve/:questionId" element={<SolveQuestionPage />} />

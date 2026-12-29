@@ -22,6 +22,7 @@ import {
   Settings,
   Sun,
   Trophy,
+  User as UserIcon,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -624,7 +625,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                     </div>
                   </div>
 
-                  {/* 1) Streak Graph + 2) POS Coins + 3) Settings + 4) Notifications with Smooth Vertical Tab-Pill Guide */}
+                  {/* 1) Profile Settings (opens /profile/[username] in new tab) + 2) Streak Graph + 3) POS Coins + 4) Settings + 5) Notifications */}
                   <div
                     className="relative flex flex-col"
                     onMouseLeave={() => setHoveredAccountIdx(null)}
@@ -633,13 +634,15 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                       const activeNavIdx = ACCOUNT_NAV_ITEMS.findIndex((it) =>
                         location.pathname.startsWith(it.to)
                       );
-                      const activeAccIdx = streakModalOpen
+                      const activeAccIdx = location.pathname.startsWith('/profile/')
                         ? 0
-                        : location.pathname.startsWith('/coins')
+                        : streakModalOpen
                           ? 1
-                          : activeNavIdx >= 0
-                            ? activeNavIdx + 2
-                            : -1;
+                          : location.pathname.startsWith('/coins')
+                            ? 2
+                            : activeNavIdx >= 0
+                              ? activeNavIdx + 3
+                              : -1;
                       const pillIdx =
                         hoveredAccountIdx !== null ? hoveredAccountIdx : activeAccIdx;
                       return (
@@ -655,14 +658,32 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                       );
                     })()}
 
-                    <button
-                      type="button"
+                    <a
+                      href={`/profile/${encodeURIComponent(user.username)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       role="menuitem"
                       onMouseEnter={() => setHoveredAccountIdx(0)}
                       onFocus={() => setHoveredAccountIdx(0)}
+                      onClick={() => setOpenMenu(null)}
+                      className={`relative z-10 h-10 w-full flex items-center gap-2.5 px-3 rounded-xl text-sm font-medium text-left transition-colors ${
+                        hoveredAccountIdx === 0 || location.pathname.startsWith('/profile/')
+                          ? 'text-primary'
+                          : 'text-main/85 hover:text-primary'
+                      }`}
+                    >
+                      <UserIcon className="w-4 h-4 shrink-0" />
+                      <span>Profile Settings</span>
+                    </a>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onMouseEnter={() => setHoveredAccountIdx(1)}
+                      onFocus={() => setHoveredAccountIdx(1)}
                       onClick={() => setStreakModalOpen(true)}
                       className={`relative z-10 h-10 w-full flex items-center gap-2.5 px-3 rounded-xl text-sm font-medium text-left transition-colors ${
-                        streakModalOpen || hoveredAccountIdx === 0
+                        streakModalOpen || hoveredAccountIdx === 1
                           ? 'text-primary'
                           : 'text-main/85 hover:text-primary'
                       }`}
@@ -674,12 +695,12 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                     <NavLink
                       to="/coins"
                       role="menuitem"
-                      onMouseEnter={() => setHoveredAccountIdx(1)}
-                      onFocus={() => setHoveredAccountIdx(1)}
+                      onMouseEnter={() => setHoveredAccountIdx(2)}
+                      onFocus={() => setHoveredAccountIdx(2)}
                       onClick={() => setOpenMenu(null)}
                       className={({ isActive }) =>
                         `relative z-10 h-10 flex items-center justify-between gap-2 px-3 rounded-xl text-sm font-medium transition-colors ${
-                          isActive || hoveredAccountIdx === 1
+                          isActive || hoveredAccountIdx === 2
                             ? 'text-primary'
                             : 'text-main/85 hover:text-primary'
                         }`
@@ -699,7 +720,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
 
                     {ACCOUNT_NAV_ITEMS.map((item, idx) => {
                       const Icon = item.icon;
-                      const itemIdx = idx + 2;
+                      const itemIdx = idx + 3;
                       return (
                         <NavLink
                           key={item.to}

@@ -11,6 +11,7 @@ export const KNOWN_APP_ROUTES = [
   '/home',
   '/dashboard',
   '/coins',
+  '/profile/:username',
   '/settings',
   '/dsa',
   '/dsa/solve/:questionId',

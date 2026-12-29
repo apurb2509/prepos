@@ -422,12 +422,15 @@ describe('PrepOS Auth & Design System', () => {
     expect(screen.getByText('Riya Sharma')).toBeInTheDocument();
     expect(screen.getByText('@riya_dev')).toBeInTheDocument();
     const menuItems = screen.getAllByRole('menuitem');
-    expect(menuItems[0]).toHaveTextContent(/streak graph/i);
-    expect(menuItems[1]).toHaveTextContent(/pos coins/i);
-    expect(menuItems[1]).toHaveAttribute('href', '/coins');
-    expect(menuItems[1].querySelector('[data-testid="pos-coin-icon"]')).toBeInTheDocument();
-    expect(menuItems[2]).toHaveTextContent(/settings/i);
-    expect(screen.getByRole('menuitem', { name: /settings/i })).toHaveAttribute('href', '/settings');
+    expect(menuItems[0]).toHaveTextContent(/profile settings/i);
+    expect(menuItems[0]).toHaveAttribute('href', '/profile/riya_dev');
+    expect(menuItems[0]).toHaveAttribute('target', '_blank');
+    expect(menuItems[1]).toHaveTextContent(/streak graph/i);
+    expect(menuItems[2]).toHaveTextContent(/pos coins/i);
+    expect(menuItems[2]).toHaveAttribute('href', '/coins');
+    expect(menuItems[2].querySelector('[data-testid="pos-coin-icon"]')).toBeInTheDocument();
+    expect(menuItems[3]).toHaveTextContent(/settings/i);
+    expect(screen.getByRole('menuitem', { name: /^settings$/i })).toHaveAttribute('href', '/settings');
     expect(screen.getByRole('menuitem', { name: /notifications/i })).toHaveAttribute('href', '/notifications');
 
     // Open Streak Graph modal -> shows 12 months, locks scroll, outside click doesn't close, cross returns to open menu
