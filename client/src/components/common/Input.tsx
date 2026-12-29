@@ -1,11 +1,12 @@
-import { forwardRef, type InputHTMLAttributes } from 'react';
+import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react';
 import { ErrorBubble } from './ErrorBubble';
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
   errorDisplay?: 'inline' | 'tooltip';
-  forceShowErrorTooltip?: boolean;
+  rightAdornment?: ReactNode;
+  jitter?: boolean;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
@@ -14,7 +15,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       label,
       error,
       errorDisplay = 'inline',
-      forceShowErrorTooltip = false,
+      rightAdornment,
+      jitter = false,
       id,
       className = '',
       ...rest
@@ -25,14 +27,17 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     const isTooltip = errorDisplay === 'tooltip';
 
     return (
-      <div className={`space-y-1.5 ${isTooltip ? 'relative group' : ''}`}>
+      <div className={`space-y-1 ${isTooltip ? 'relative group' : ''}`}>
         {label && (
           <label htmlFor={inputId} className="block text-xs font-medium text-muted">
             {label}
           </label>
         )}
-        <div className="relative">
-          {isTooltip && <ErrorBubble message={error} forceShow={forceShowErrorTooltip} />}
+        <div
+          className="relative"
+          style={jitter && error ? { animation: 'fieldJitter 360ms ease-in-out' } : undefined}
+        >
+          {isTooltip && <ErrorBubble message={error} />}
           <input
             ref={ref}
             id={inputId}
@@ -42,9 +47,16 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
                   ? '!border-[#DC2626] focus:!border-[#DC2626] !bg-red-50/75 focus:!ring-[#DC2626]/25 focus:!outline-none'
                   : 'border-error focus:ring-error/30'
                 : 'border-subtle focus:border-primary focus:ring-primary/25'
-            } text-main placeholder:text-muted/60 focus:outline-none focus:ring-2 ${className}`}
+            } text-main placeholder:text-muted/60 focus:outline-none focus:ring-2 ${
+              rightAdornment ? 'pr-9' : ''
+            } ${className}`}
             {...rest}
           />
+          {rightAdornment && (
+            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center">
+              {rightAdornment}
+            </div>
+          )}
         </div>
         {error && !isTooltip && <p className="text-xs text-error">{error}</p>}
       </div>

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-export type MiloMood = 'greeting' | 'watching' | 'hiding_eyes';
+export type MiloMood = 'greeting' | 'watching' | 'hiding_eyes' | 'sad';
 
 interface MiloMascotProps {
   mood: MiloMood;
@@ -10,6 +10,7 @@ interface MiloMascotProps {
 export function MiloMascot({ mood, lookProgress = 0 }: MiloMascotProps) {
   const isWatching = mood === 'watching';
   const isHiding = mood === 'hiding_eyes';
+  const isSad = mood === 'sad';
   const isGreeting = mood === 'greeting';
 
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -61,8 +62,8 @@ export function MiloMascot({ mood, lookProgress = 0 }: MiloMascotProps) {
   };
 
   // Turn Milo toward the login box on the right when watching user type
-  const baseYaw = isWatching ? 22 : isHiding ? 4 : 0;
-  const basePitch = isWatching ? -4 + lookProgress * 6 : isHiding ? 4 : 0;
+  const baseYaw = isWatching ? 22 : isHiding ? 4 : isSad ? 8 : 0;
+  const basePitch = isWatching ? -4 + lookProgress * 6 : isHiding ? 4 : isSad ? -6 : 0;
   const combinedRx = tilt.rx + basePitch;
   const combinedRy = tilt.ry + baseYaw;
 
@@ -85,9 +86,11 @@ export function MiloMascot({ mood, lookProgress = 0 }: MiloMascotProps) {
         <p className="text-xs font-semibold text-[#12165c] whitespace-nowrap">
           {isHiding
             ? 'Eyes covered!'
-            : isWatching
-              ? 'Watching you type...'
-              : "Hey, I'm Milo!"}
+            : isSad
+              ? 'Check the red box!'
+              : isWatching
+                ? 'Watching you type...'
+                : "Hey, I'm Milo!"}
         </p>
         <span
           aria-hidden="true"
@@ -307,15 +310,23 @@ export function MiloMascot({ mood, lookProgress = 0 }: MiloMascotProps) {
                 </g>
               ) : (
                 <g>
+                  {/* Sad worried eyebrows */}
+                  {isSad && (
+                    <g stroke="#FCA5A5" strokeWidth="2.8" strokeLinecap="round">
+                      <line x1="82" y1="73" x2="104" y2="69" />
+                      <line x1="158" y1="73" x2="136" y2="69" />
+                    </g>
+                  )}
+
                   {/* Left Eye Socket */}
-                  <ellipse cx="96" cy="87" rx="14" ry="15" fill="url(#miloIrisGrad)" />
+                  <ellipse cx="96" cy="87" rx="14" ry={isSad ? 12 : 15} fill="url(#miloIrisGrad)" />
                   {/* Right Eye Socket */}
-                  <ellipse cx="144" cy="87" rx="14" ry="15" fill="url(#miloIrisGrad)" />
+                  <ellipse cx="144" cy="87" rx="14" ry={isSad ? 12 : 15} fill="url(#miloIrisGrad)" />
 
                   {/* Directional Pupils & Specular Catchlights looking toward login box */}
                   <g
                     style={{
-                      transform: `translate(${gazeX.toFixed(1)}px, ${gazeY.toFixed(1)}px)`,
+                      transform: `translate(${gazeX.toFixed(1)}px, ${(isSad ? 3 : gazeY).toFixed(1)}px)`,
                       transition: 'transform 180ms ease-out',
                     }}
                   >
@@ -333,11 +344,13 @@ export function MiloMascot({ mood, lookProgress = 0 }: MiloMascotProps) {
                 d={
                   isHiding
                     ? 'M112 109 Q120 106 128 109'
-                    : isWatching
-                      ? 'M110 108 Q120 113 130 108'
-                      : 'M108 106 Q120 116 132 106'
+                    : isSad
+                      ? 'M105 113 Q120 103 135 113'
+                      : isWatching
+                        ? 'M110 108 Q120 115 130 108'
+                        : 'M108 106 Q120 116 132 106'
                 }
-                stroke="#C7D2FE"
+                stroke={isSad ? '#FCA5A5' : '#C7D2FE'}
                 strokeWidth="3"
                 strokeLinecap="round"
                 fill="none"

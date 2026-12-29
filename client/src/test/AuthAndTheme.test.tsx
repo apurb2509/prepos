@@ -143,16 +143,43 @@ describe('PrepOS Auth & Design System', () => {
     expect(card).toHaveAttribute('data-auth-mode', 'register');
     expect(screen.getByRole('heading', { name: /create your prepos account/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /choose profile photo/i })).toBeInTheDocument();
-    expect(screen.getByRole('radiogroup', { name: /gender/i })).toBeInTheDocument();
+    expect(screen.getByRole('tablist', { name: /gender/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/country extension/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/security question/i).querySelectorAll('option')).toHaveLength(6);
-    expect(screen.getByLabelText(/i align to the terms/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('combobox', { name: /security question/i }).querySelectorAll('option')
+    ).toHaveLength(6);
+    expect(screen.getByLabelText(/i agree to the terms and conditions/i)).toBeInTheDocument();
 
     fireEvent.focus(screen.getByLabelText(/create password/i));
     expect(screen.getByTestId('milo-mascot')).toHaveAttribute('data-milo-state', 'hiding_eyes');
 
     fireEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
     expect(card).toHaveAttribute('data-auth-mode', 'login');
+  });
+
+  it('turns Milo sad on faulty submit and happy again when fixed', async () => {
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>
+    );
+
+    const milo = screen.getByTestId('milo-mascot');
+    expect(milo).toHaveAttribute('data-milo-state', 'greeting');
+
+    fireEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
+
+    await waitFor(() => {
+      expect(milo).toHaveAttribute('data-milo-state', 'sad');
+    });
+
+    fireEvent.change(screen.getByLabelText(/email or username/i), { target: { value: 'apurb' } });
+    fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'Secret123' } });
+    fireEvent.focus(screen.getByLabelText(/email or username/i));
+
+    await waitFor(() => {
+      expect(milo).toHaveAttribute('data-milo-state', 'watching');
+    });
   });
 });
 

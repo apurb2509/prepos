@@ -10,14 +10,14 @@ export const SECURITY_QUESTIONS = [
 ] as const;
 
 export const COUNTRY_CODES = [
-  { code: '+91', label: 'IN (+91)' },
-  { code: '+1', label: 'US/CA (+1)' },
-  { code: '+44', label: 'UK (+44)' },
-  { code: '+61', label: 'AU (+61)' },
-  { code: '+65', label: 'SG (+65)' },
-  { code: '+971', label: 'AE (+971)' },
-  { code: '+49', label: 'DE (+49)' },
-  { code: '+81', label: 'JP (+81)' },
+  { code: '+91', label: '🇮🇳 +91' },
+  { code: '+1', label: '🇺🇸 +1' },
+  { code: '+44', label: '🇬🇧 +44' },
+  { code: '+61', label: '🇦🇺 +61' },
+  { code: '+65', label: '🇸🇬 +65' },
+  { code: '+971', label: '🇦🇪 +971' },
+  { code: '+49', label: '🇩🇪 +49' },
+  { code: '+81', label: '🇯🇵 +81' },
 ] as const;
 
 export const loginSchema = z.object({
