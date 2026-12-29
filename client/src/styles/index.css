@@ -76,3 +76,43 @@ body {
   }
 }
 
+@keyframes otpWavePulse {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0) scale(1.06);
+  }
+}
+
+@keyframes otpBoxVerifiedPop {
+  0% {
+    transform: scale(0.92);
+  }
+  55% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes telegramCheckDraw {
+  0% {
+    stroke-dashoffset: 36;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes telegramRingDraw {
+  0% {
+    stroke-dashoffset: 138;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+

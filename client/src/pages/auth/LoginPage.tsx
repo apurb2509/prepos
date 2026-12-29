@@ -13,11 +13,6 @@ import {
   EyeOff,
   Trophy,
 } from 'lucide-react';
-import landingImage1 from '../../images/landing_page_1.jpg';
-import landingImage2 from '../../images/landing_page_2.jpg';
-import landingImage3 from '../../images/landing_page_3.jpg';
-import landingImage4 from '../../images/landing_page_4.jpg';
-import landingImage5 from '../../images/landing_page_5.jpg';
 import { api, ensureCsrfToken } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 import { useToastStore } from '../../store/toastStore';
@@ -29,6 +24,7 @@ import {
   type LoginValues,
   type RegisterValues,
 } from '../../utils/authSchemas';
+import { AuthBackdrop } from '../../components/auth/AuthBackdrop';
 import { AvatarCropModal } from '../../components/auth/AvatarCropModal';
 import { AvatarPreviewModal } from '../../components/auth/AvatarPreviewModal';
 import { DobCalendarField } from '../../components/auth/DobCalendarField';
@@ -37,14 +33,6 @@ import { Button } from '../../components/common/Button';
 import { ErrorBubble } from '../../components/common/ErrorBubble';
 import { Input } from '../../components/common/Input';
 
-const LANDING_IMAGES = [
-  landingImage1,
-  landingImage2,
-  landingImage3,
-  landingImage4,
-  landingImage5,
-];
-const IMAGE_ROTATION_MS = 3500;
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 const GENDERS = ['M', 'F', 'Others'] as const;
 
@@ -95,7 +83,6 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [focusedField, setFocusedField] = useState<'none' | 'text' | 'password'>('none');
   const [typedLength, setTypedLength] = useState(0);
-  const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [jitterActive, setJitterActive] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -107,13 +94,6 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
   useEffect(() => {
     setMode(initialMode);
   }, [initialMode]);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setActiveImageIdx((prev) => (prev + 1) % LANDING_IMAGES.length);
-    }, IMAGE_ROTATION_MS);
-    return () => window.clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     return () => {
@@ -270,26 +250,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
 
   return (
     <div className="relative h-dvh w-screen overflow-hidden flex items-center justify-center p-2 sm:p-3 lg:px-6 lg:py-2 bg-[#F7F8FC] text-[#172033]">
-      {/* Rotating workspace background photos (3.5s interval) */}
-      {LANDING_IMAGES.map((src, idx) => (
-        <img
-          key={src}
-          src={src}
-          alt=""
-          aria-hidden="true"
-          data-testid="login-bg-image"
-          data-active={idx === activeImageIdx ? 'true' : 'false'}
-          className={`absolute inset-0 w-full h-full object-cover object-center scale-[1.01] blur-[1px] transition-opacity duration-1000 ease-in-out ${
-            idx === activeImageIdx ? 'opacity-100' : 'opacity-0'
-          }`}
-        />
-      ))}
-
-      {/* Light veil keeping photo visible beneath frosted glass panels */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-b from-white/65 via-white/35 to-white/60"
-      />
+      <AuthBackdrop />
 
       <div className="relative z-10 w-full max-w-[1440px] h-full mx-auto grid grid-cols-1 lg:grid-cols-[1fr_1px_1fr] items-center gap-6 lg:gap-8">
         {/* LEFT HALF (50%): Milo + 3D Flippable Card (Compact Login / Tall Register) */}
@@ -297,11 +258,10 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
           <div className="w-full flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-1">
             {/* Milo beside the card within left 50% */}
             <div
-              className={`shrink-0 z-20 hidden sm:block transition-all duration-500 ease-out ${
-                isRegister
-                  ? 'sm:-mr-4 sm:translate-y-2 sm:scale-[0.86]'
-                  : 'sm:-mr-2 sm:mt-8 scale-100'
-              }`}
+              className={`shrink-0 z-20 hidden sm:block transition-all duration-500 ease-out ${isRegister
+                ? 'sm:-mr-4 sm:translate-y-2 sm:scale-[0.86]'
+                : 'sm:-mr-2 sm:mt-8 scale-100'
+                }`}
             >
               <MiloMascot mood={miloMood} lookProgress={Math.min(1, typedLength / 24)} />
             </div>
@@ -310,9 +270,8 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
             <div
               data-testid="auth-flip-card"
               data-auth-mode={mode}
-              className={`w-full space-y-2 transition-[max-width] duration-500 ease-out ${
-                isRegister ? 'max-w-[535px]' : 'max-w-[385px]'
-              }`}
+              className={`w-full space-y-2 transition-[max-width] duration-500 ease-out ${isRegister ? 'max-w-[535px]' : 'max-w-[385px]'
+                }`}
               style={{ perspective: '1400px' }}
             >
               <h1 className="text-center text-lg sm:text-xl font-bold tracking-tight text-[#12165c]">
@@ -331,11 +290,10 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                 {/* FRONT FACE: Compact Login Box */}
                 <div
                   aria-hidden={isRegister}
-                  className={`${
-                    isRegister
-                      ? 'absolute inset-x-0 top-0 pointer-events-none'
-                      : '[grid-area:1/1] pointer-events-auto'
-                  } rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.16)] px-6 py-7 min-h-[385px] flex flex-col justify-center`}
+                  className={`${isRegister
+                    ? 'absolute inset-x-0 top-0 pointer-events-none'
+                    : '[grid-area:1/1] pointer-events-auto'
+                    } rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.16)] px-6 py-7 min-h-[385px] flex flex-col justify-center`}
                   style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}
                 >
                   <form
@@ -440,11 +398,10 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                 {/* BACK FACE: Tall Register Box filling the single frame cleanly */}
                 <div
                   aria-hidden={!isRegister}
-                  className={`${
-                    isRegister
-                      ? '[grid-area:1/1] pointer-events-auto'
-                      : 'absolute inset-x-0 top-0 pointer-events-none'
-                  } rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.16)] px-6 py-5 lg:min-h-[565px] flex flex-col justify-between`}
+                  className={`${isRegister
+                    ? '[grid-area:1/1] pointer-events-auto'
+                    : 'absolute inset-x-0 top-0 pointer-events-none'
+                    } rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.16)] px-6 py-5 lg:min-h-[565px] flex flex-col justify-between`}
                   style={{
                     backfaceVisibility: 'hidden',
                     WebkitBackfaceVisibility: 'hidden',
@@ -506,7 +463,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                       <Input
                         id="reg-first-name"
                         label="First Name"
-                        placeholder="Apurb"
+                        placeholder="First name"
                         tabIndex={isRegister ? 0 : -1}
                         className={`!py-1.5 !px-2.5 !text-xs ${inputBaseClass}`}
                         error={registerForm.formState.errors.first_name?.message}
@@ -527,7 +484,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                       <Input
                         id="reg-last-name"
                         label="Last Name"
-                        placeholder="Baba"
+                        placeholder="Last Name"
                         tabIndex={isRegister ? 0 : -1}
                         className={`!py-1.5 !px-2.5 !text-xs ${inputBaseClass}`}
                         error={registerForm.formState.errors.last_name?.message}
@@ -548,7 +505,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                       <Input
                         id="reg-username"
                         label="Username"
-                        placeholder="apurb_dev"
+                        placeholder="username_tech"
                         tabIndex={isRegister ? 0 : -1}
                         className={`!py-1.5 !px-2.5 !text-xs ${inputBaseClass}`}
                         error={registerForm.formState.errors.username?.message}
@@ -622,11 +579,10 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                             id="reg-phone"
                             placeholder="9876543210"
                             tabIndex={isRegister ? 0 : -1}
-                            className={`flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-xl border focus:outline-none focus:ring-2 ${inputBaseClass} ${
-                              registerForm.formState.errors.phone?.message
-                                ? '!border-[#DC2626] focus:!border-[#DC2626] !bg-red-50/75 focus:!ring-[#DC2626]/25'
-                                : ''
-                            }`}
+                            className={`flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-xl border focus:outline-none focus:ring-2 ${inputBaseClass} ${registerForm.formState.errors.phone?.message
+                              ? '!border-[#DC2626] focus:!border-[#DC2626] !bg-red-50/75 focus:!ring-[#DC2626]/25'
+                              : ''
+                              }`}
                             name={regPhone.name}
                             ref={regPhone.ref}
                             onFocus={() => setFocusedField('text')}
@@ -665,11 +621,10 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                               aria-selected={selectedGender === g}
                               tabIndex={isRegister ? 0 : -1}
                               onClick={() => registerForm.setValue('gender', g)}
-                              className={`relative z-10 py-1 text-[11px] font-semibold rounded-[10px] transition-colors ${
-                                selectedGender === g
-                                  ? 'text-white'
-                                  : 'text-[#334155] hover:text-[#12165c]'
-                              }`}
+                              className={`relative z-10 py-1 text-[11px] font-semibold rounded-[10px] transition-colors ${selectedGender === g
+                                ? 'text-white'
+                                : 'text-[#334155] hover:text-[#12165c]'
+                                }`}
                             >
                               {g}
                             </button>
@@ -706,11 +661,10 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                           id="reg-security-q"
                           aria-label="Security Question"
                           tabIndex={isRegister ? 0 : -1}
-                          className={`w-full px-2.5 py-1.5 text-xs rounded-xl bg-white/65 backdrop-blur-md text-[#0F172A] border focus:outline-none ${
-                            registerForm.formState.errors.security_question?.message
-                              ? '!border-[#DC2626] !bg-red-50/75'
-                              : 'border-white/85 focus:border-[#12165c]'
-                          }`}
+                          className={`w-full px-2.5 py-1.5 text-xs rounded-xl bg-white/65 backdrop-blur-md text-[#0F172A] border focus:outline-none ${registerForm.formState.errors.security_question?.message
+                            ? '!border-[#DC2626] !bg-red-50/75'
+                            : 'border-white/85 focus:border-[#12165c]'
+                            }`}
                           {...registerForm.register('security_question')}
                         >
                           {SECURITY_QUESTIONS.map((q) => (
@@ -809,11 +763,10 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
 
                     {/* Row 7: I agree to the Terms and Conditions */}
                     <div
-                      className={`relative group rounded-2xl border px-3 py-2 transition-colors ${
-                        registerForm.formState.errors.terms_accepted?.message
-                          ? 'bg-red-50/75 border-[#DC2626]'
-                          : 'bg-white/50 border-white/75'
-                      }`}
+                      className={`relative group rounded-2xl border px-3 py-2 transition-colors ${registerForm.formState.errors.terms_accepted?.message
+                        ? 'bg-red-50/75 border-[#DC2626]'
+                        : 'bg-white/50 border-white/75'
+                        }`}
                       style={
                         jitterActive && registerForm.formState.errors.terms_accepted?.message
                           ? { animation: 'fieldJitter 360ms ease-in-out' }
