@@ -32,6 +32,7 @@ import {
 import { AvatarCropModal } from '../../components/auth/AvatarCropModal';
 import { MiloMascot, type MiloMood } from '../../components/auth/MiloMascot';
 import { Button } from '../../components/common/Button';
+import { ErrorBubble } from '../../components/common/ErrorBubble';
 import { Input } from '../../components/common/Input';
 
 const LANDING_IMAGES = [
@@ -147,6 +148,9 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
 
   const isRegister = mode === 'register';
 
+  const firstLoginErrorKey = Object.keys(loginForm.formState.errors)[0];
+  const firstRegisterErrorKey = Object.keys(registerForm.formState.errors)[0];
+
   const miloMood: MiloMood =
     focusedField === 'password'
       ? 'hiding_eyes'
@@ -225,7 +229,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
   };
 
   const inputBaseClass =
-    '!bg-white/65 backdrop-blur-md !text-[#0F172A] !border-white/85 placeholder:!text-[#64748B] focus:!border-[#12165c] focus:!ring-[#12165c]/20 [&+p]:!text-[#DC2626]';
+    '!bg-white/65 backdrop-blur-md !text-[#0F172A] !border-white/85 placeholder:!text-[#64748B] focus:!border-[#12165c] focus:!ring-[#12165c]/20';
 
   return (
     <div className="relative h-dvh w-screen overflow-hidden flex items-center justify-center p-3 sm:p-4 lg:px-6 lg:py-3 bg-[#F7F8FC] text-[#172033]">
@@ -310,6 +314,8 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                       tabIndex={isRegister ? -1 : 0}
                       className={`!py-3 ${inputBaseClass}`}
                       error={loginForm.formState.errors.identifier?.message}
+                      errorDisplay="tooltip"
+                      forceShowErrorTooltip={firstLoginErrorKey === 'identifier'}
                       name={identifierField.name}
                       ref={identifierField.ref}
                       onFocus={() => setFocusedField('text')}
@@ -341,6 +347,8 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                         tabIndex={isRegister ? -1 : 0}
                         className={`!py-3 ${inputBaseClass}`}
                         error={loginForm.formState.errors.password?.message}
+                        errorDisplay="tooltip"
+                        forceShowErrorTooltip={firstLoginErrorKey === 'password'}
                         name={passwordField.name}
                         ref={passwordField.ref}
                         onBlur={passwordField.onBlur}
@@ -475,7 +483,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                     {/* 2-Column Register Fields */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3.5 gap-y-2">
                       {/* COLUMN 1: First name, Last name, Email, Phone (country dropdown), Create & Confirm Password */}
-                      <div className="space-y-2">
+                      <div className="space-y-2.5">
                         <div className="grid grid-cols-2 gap-2">
                           <Input
                             id="reg-first-name"
@@ -484,6 +492,8 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                             tabIndex={isRegister ? 0 : -1}
                             className={`!py-1.5 !px-2.5 !text-xs ${inputBaseClass}`}
                             error={registerForm.formState.errors.first_name?.message}
+                            errorDisplay="tooltip"
+                            forceShowErrorTooltip={firstRegisterErrorKey === 'first_name'}
                             name={regFirstName.name}
                             ref={regFirstName.ref}
                             onFocus={() => setFocusedField('text')}
@@ -503,6 +513,8 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                             tabIndex={isRegister ? 0 : -1}
                             className={`!py-1.5 !px-2.5 !text-xs ${inputBaseClass}`}
                             error={registerForm.formState.errors.last_name?.message}
+                            errorDisplay="tooltip"
+                            forceShowErrorTooltip={firstRegisterErrorKey === 'last_name'}
                             name={regLastName.name}
                             ref={regLastName.ref}
                             onFocus={() => setFocusedField('text')}
@@ -525,6 +537,8 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                           tabIndex={isRegister ? 0 : -1}
                           className={`!py-1.5 !px-2.5 !text-xs ${inputBaseClass}`}
                           error={registerForm.formState.errors.email?.message}
+                          errorDisplay="tooltip"
+                          forceShowErrorTooltip={firstRegisterErrorKey === 'email'}
                           name={regEmail.name}
                           ref={regEmail.ref}
                           onFocus={() => setFocusedField('text')}
@@ -538,11 +552,15 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                           }}
                         />
 
-                        <div className="space-y-1">
+                        <div className="space-y-1 relative group">
                           <label htmlFor="reg-phone" className="block text-[11px] font-semibold text-[#1E293B]">
                             Phone Number
                           </label>
-                          <div className="flex gap-1.5">
+                          <div className="relative flex gap-1.5">
+                            <ErrorBubble
+                              message={registerForm.formState.errors.phone?.message}
+                              forceShow={firstRegisterErrorKey === 'phone'}
+                            />
                             <select
                               aria-label="Country extension"
                               tabIndex={isRegister ? 0 : -1}
@@ -559,7 +577,11 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                               id="reg-phone"
                               placeholder="9876543210"
                               tabIndex={isRegister ? 0 : -1}
-                              className={`flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-xl border focus:outline-none focus:ring-2 ${inputBaseClass}`}
+                              className={`flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-xl border focus:outline-none focus:ring-2 ${inputBaseClass} ${
+                                registerForm.formState.errors.phone?.message
+                                  ? '!border-[#DC2626] !bg-red-50/75 focus:!ring-[#DC2626]/25'
+                                  : ''
+                              }`}
                               name={regPhone.name}
                               ref={regPhone.ref}
                               onFocus={() => setFocusedField('text')}
@@ -573,13 +595,10 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                               }}
                             />
                           </div>
-                          {registerForm.formState.errors.phone?.message && (
-                            <p className="text-xs text-[#DC2626]">{registerForm.formState.errors.phone.message}</p>
-                          )}
                         </div>
 
                         <div
-                          className="space-y-2"
+                          className="space-y-2.5"
                           onFocus={() => setFocusedField('password')}
                           onBlur={(e) => {
                             if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
@@ -596,6 +615,8 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                               tabIndex={isRegister ? 0 : -1}
                               className={`!py-1.5 !pl-2.5 !pr-8 !text-xs ${inputBaseClass}`}
                               error={registerForm.formState.errors.password?.message}
+                              errorDisplay="tooltip"
+                              forceShowErrorTooltip={firstRegisterErrorKey === 'password'}
                               name={regPassword.name}
                               ref={regPassword.ref}
                               onBlur={regPassword.onBlur}
@@ -624,6 +645,8 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                             tabIndex={isRegister ? 0 : -1}
                             className={`!py-1.5 !px-2.5 !text-xs ${inputBaseClass}`}
                             error={registerForm.formState.errors.confirm_password?.message}
+                            errorDisplay="tooltip"
+                            forceShowErrorTooltip={firstRegisterErrorKey === 'confirm_password'}
                             name={regConfirm.name}
                             ref={regConfirm.ref}
                             onBlur={regConfirm.onBlur}
@@ -633,8 +656,8 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                       </div>
 
                       {/* COLUMN 2: Username, Security Question (6 options), Security Answer (required), Terms & Conditions */}
-                      <div className="flex flex-col justify-between space-y-2">
-                        <div className="space-y-2">
+                      <div className="flex flex-col justify-between space-y-2.5">
+                        <div className="space-y-2.5">
                           <Input
                             id="reg-username"
                             label="Username"
@@ -642,6 +665,8 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                             tabIndex={isRegister ? 0 : -1}
                             className={`!py-1.5 !px-2.5 !text-xs ${inputBaseClass}`}
                             error={registerForm.formState.errors.username?.message}
+                            errorDisplay="tooltip"
+                            forceShowErrorTooltip={firstRegisterErrorKey === 'username'}
                             name={regUsername.name}
                             ref={regUsername.ref}
                             onFocus={() => setFocusedField('text')}
@@ -655,28 +680,33 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                             }}
                           />
 
-                          <div className="space-y-1">
+                          <div className="space-y-1 relative group">
                             <label htmlFor="reg-security-q" className="block text-[11px] font-semibold text-[#1E293B]">
                               Security Question (Required)
                             </label>
-                            <select
-                              id="reg-security-q"
-                              aria-label="Security Question"
-                              tabIndex={isRegister ? 0 : -1}
-                              className="w-full px-2.5 py-1.5 text-xs rounded-xl bg-white/65 backdrop-blur-md text-[#0F172A] border border-white/85 focus:outline-none focus:border-[#12165c]"
-                              {...registerForm.register('security_question')}
-                            >
-                              {SECURITY_QUESTIONS.map((q) => (
-                                <option key={q} value={q}>
-                                  {q}
-                                </option>
-                              ))}
-                            </select>
-                            {registerForm.formState.errors.security_question?.message && (
-                              <p className="text-xs text-[#DC2626]">
-                                {registerForm.formState.errors.security_question.message}
-                              </p>
-                            )}
+                            <div className="relative">
+                              <ErrorBubble
+                                message={registerForm.formState.errors.security_question?.message}
+                                forceShow={firstRegisterErrorKey === 'security_question'}
+                              />
+                              <select
+                                id="reg-security-q"
+                                aria-label="Security Question"
+                                tabIndex={isRegister ? 0 : -1}
+                                className={`w-full px-2.5 py-1.5 text-xs rounded-xl bg-white/65 backdrop-blur-md text-[#0F172A] border focus:outline-none ${
+                                  registerForm.formState.errors.security_question?.message
+                                    ? 'border-[#DC2626] bg-red-50/75'
+                                    : 'border-white/85 focus:border-[#12165c]'
+                                }`}
+                                {...registerForm.register('security_question')}
+                              >
+                                {SECURITY_QUESTIONS.map((q) => (
+                                  <option key={q} value={q}>
+                                    {q}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
                           </div>
 
                           <Input
@@ -686,6 +716,8 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                             tabIndex={isRegister ? 0 : -1}
                             className={`!py-1.5 !px-2.5 !text-xs ${inputBaseClass}`}
                             error={registerForm.formState.errors.security_answer?.message}
+                            errorDisplay="tooltip"
+                            forceShowErrorTooltip={firstRegisterErrorKey === 'security_answer'}
                             name={regSecurityAnswer.name}
                             ref={regSecurityAnswer.ref}
                             onFocus={() => setFocusedField('text')}
@@ -700,7 +732,17 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                           />
                         </div>
 
-                        <div className="rounded-2xl bg-white/50 border border-white/75 p-2.5 space-y-1">
+                        <div
+                          className={`relative group rounded-2xl border p-2.5 transition-colors ${
+                            registerForm.formState.errors.terms_accepted?.message
+                              ? 'bg-red-50/75 border-[#DC2626]'
+                              : 'bg-white/50 border-white/75'
+                          }`}
+                        >
+                          <ErrorBubble
+                            message={registerForm.formState.errors.terms_accepted?.message}
+                            forceShow={firstRegisterErrorKey === 'terms_accepted'}
+                          />
                           <label className="flex items-start gap-2 text-[11px] text-[#1E293B] font-medium cursor-pointer leading-snug">
                             <input
                               id="reg-terms"
@@ -711,11 +753,6 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                             />
                             <span>I align to the Terms & Conditions of PrepOS</span>
                           </label>
-                          {registerForm.formState.errors.terms_accepted?.message && (
-                            <p className="text-[11px] text-[#DC2626]">
-                              {registerForm.formState.errors.terms_accepted.message}
-                            </p>
-                          )}
                         </div>
                       </div>
                     </div>
