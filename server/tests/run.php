@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../app/bootstrap.php';
 
 use PrepOS\Helpers\Security;
+use PrepOS\Repositories\DsaRepository;
 use PrepOS\Services\DsaCourseImporter;
 use PrepOS\Services\StatelessOtpService;
 use PrepOS\Validators\AuthValidator;
@@ -129,6 +130,16 @@ $plan = DsaCourseImporter::buildPlanFromWorkbook(DsaCourseImporter::defaultWorkb
 assertTrue($plan['total_weeks'] === 12, 'Uploaded planner workbook parses all 12 weeks');
 assertTrue($plan['total_days'] >= 80 && $plan['total_questions'] >= 240, '12-week workbook schedules balanced days across all questions');
 assertTrue($plan['weeks'][8]['days'][0]['items'][0]['source_platform'] !== '', 'Week 9 LinkedList resolves valid platform and URL');
+
+// 8. Robust Multi-Word Search Query Builder
+$searchMeta = DsaRepository::buildRobustSearch('reverse list');
+assertTrue(
+    str_contains($searchMeta['where_sql'], ':ws_tok_0') &&
+    str_contains($searchMeta['where_sql'], ':ws_tok_1') &&
+    count($searchMeta['where_params']) === 4 &&
+    count($searchMeta['rank_params']) === 6,
+    'Robust search tokenizes multi-word queries with unique PDO placeholders and relevance rank'
+);
 
 echo "\nSummary: {$passed} passed, {$failed} failed.\n";
 exit($failed > 0 ? 1 : 0);

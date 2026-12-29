@@ -608,7 +608,7 @@ export function DsaPage() {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') void loadLibrary(1);
                 }}
-                placeholder="Search question name or code..."
+                placeholder="Search any word (name, topic, leetcode, phase-3)..."
                 className="w-full pl-8 pr-3 py-2 text-xs rounded-xl bg-app border border-subtle text-main focus:outline-none focus:border-primary"
               />
             </div>

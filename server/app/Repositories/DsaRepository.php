@@ -422,12 +422,16 @@ final class DsaRepository
             $params['topic_name'] = $filters['topic'];
         }
 
+        $rankExpr = '0';
+        $rankParams = [];
         if (!empty($filters['search'])) {
-            $where[] = '(q.title LIKE :q_title OR q.question_code LIKE :q_code OR q.subtopic LIKE :q_sub)';
-            $like = '%' . trim((string) $filters['search']) . '%';
-            $params['q_title'] = $like;
-            $params['q_code'] = $like;
-            $params['q_sub'] = $like;
+            $searchPlan = self::buildRobustSearch((string) $filters['search']);
+            if ($searchPlan['where_sql'] !== '') {
+                $where[] = $searchPlan['where_sql'];
+                $params = array_merge($params, $searchPlan['where_params']);
+                $rankExpr = $searchPlan['rank_sql'];
+                $rankParams = $searchPlan['rank_params'];
+            }
         }
 
         $whereSql = implode(' AND ', $where);
@@ -443,7 +447,9 @@ final class DsaRepository
             'name_asc' => 'q.title ASC, q.id ASC',
             'name_desc' => 'q.title DESC, q.id DESC',
             'difficulty_asc' => "FIELD(q.difficulty, 'easy', 'moderate', 'hard') ASC, COALESCE(q.course_day_number, 9999) ASC",
-            default => 'COALESCE(q.course_day_number, 9999) ASC, q.id ASC',
+            default => $rankParams !== []
+                ? "{$rankExpr} DESC, COALESCE(q.course_day_number, 9999) ASC, q.id ASC"
+                : 'COALESCE(q.course_day_number, 9999) ASC, q.id ASC',
         };
 
         $offset = ($page - 1) * $limit;
@@ -458,7 +464,7 @@ final class DsaRepository
                     LIMIT {$limit} OFFSET {$offset}";
 
         $stmt = $this->db->prepare($listSql);
-        $stmt->execute($params);
+        $stmt->execute(array_merge($params, $rankParams));
 
         return [
             'items' => $stmt->fetchAll(),
@@ -466,6 +472,104 @@ final class DsaRepository
             'page' => $page,
             'limit' => $limit,
             'total_pages' => max(1, (int) ceil($total / $limit)),
+        ];
+    }
+
+    /**
+     * Builds a multi-word, case-insensitive, separator-tolerant SQL search filter and relevance ranker.
+     * Any word matching in title, topic, platform, URL, code, or phase/day includes the question in results,
+     * while multi-word & exact-title matches rank highest.
+     *
+     * @return array{
+     *   where_sql: string,
+     *   where_params: array<string, string>,
+     *   rank_sql: string,
+     *   rank_params: array<string, string>
+     * }
+     */
+    public static function buildRobustSearch(string $rawSearch): array
+    {
+        $normalized = strtolower(trim(preg_replace('/\s+/', ' ', $rawSearch) ?: ''));
+        if ($normalized === '') {
+            return ['where_sql' => '', 'where_params' => [], 'rank_sql' => '0', 'rank_params' => []];
+        }
+
+        $realHaystack = "LOWER(CONCAT_WS(' ', "
+            . "q.title, COALESCE(q.subtopic, ''), COALESCE(qt.name, ''), "
+            . "COALESCE(q.source_platform, ''), q.question_code, COALESCE(q.external_url, '')"
+            . '))';
+
+        $phaseDayHaystack = "LOWER(CONCAT_WS(' ', "
+            . $realHaystack . ', '
+            . "CONCAT('phase-', COALESCE(q.course_week_number, 0)), "
+            . "CONCAT('day-', COALESCE(q.course_day_number, 0))"
+            . '))';
+
+        $compactTitle = "REPLACE(REPLACE(REPLACE(LOWER(q.title), ' ', ''), '-', ''), '_', '')";
+        $compactAll = "REPLACE(REPLACE(REPLACE({$phaseDayHaystack}, ' ', ''), '-', ''), '_', '')";
+
+        $rawTokens = preg_split('/[\s,;|\/\\\\\-_]+/', $normalized) ?: [];
+        $tokens = [];
+        foreach ($rawTokens as $tok) {
+            $tok = trim($tok);
+            if ($tok === '') {
+                continue;
+            }
+            if (!in_array($tok, $tokens, true)) {
+                $tokens[] = $tok;
+            }
+        }
+        $tokens = array_slice($tokens, 0, 8);
+
+        $whereClauses = [];
+        $whereParams = [];
+        $rankTerms = [];
+        $rankParams = [];
+
+        $compactQuery = preg_replace('/[\s\-_]+/', '', $normalized) ?: '';
+        if ($compactQuery !== '') {
+            $escCompact = addcslashes($compactQuery, '%_\\');
+            $whereClauses[] = "{$compactAll} LIKE :ws_compact";
+            $whereParams['ws_compact'] = '%' . $escCompact . '%';
+
+            $rankTerms[] = "(CASE WHEN {$compactTitle} LIKE :rs_compact THEN 120 ELSE 0 END)";
+            $rankParams['rs_compact'] = '%' . $escCompact . '%';
+        }
+
+        $escPhrase = addcslashes($normalized, '%_\\');
+        $whereClauses[] = "{$phaseDayHaystack} LIKE :ws_phrase";
+        $whereParams['ws_phrase'] = '%' . $escPhrase . '%';
+
+        $rankTerms[] = "(CASE WHEN LOWER(q.title) LIKE :rs_phrase THEN 100 ELSE 0 END)";
+        $rankParams['rs_phrase'] = '%' . $escPhrase . '%';
+
+        $isPhaseOrDayQuery = (bool) preg_match('/^(phase|day)[\s\-_]*\d+$/', $normalized);
+        if (!$isPhaseOrDayQuery) {
+            foreach ($tokens as $idx => $tok) {
+                if (strlen($tok) === 1 && count($tokens) > 1 && !ctype_digit($tok)) {
+                    continue;
+                }
+                $escTok = addcslashes($tok, '%_\\');
+                $likeTok = '%' . $escTok . '%';
+
+                $wKey = "ws_tok_{$idx}";
+                $whereClauses[] = "{$realHaystack} LIKE :{$wKey}";
+                $whereParams[$wKey] = $likeTok;
+
+                $rtKey = "rs_title_{$idx}";
+                $rhKey = "rs_hay_{$idx}";
+                $rankTerms[] = "(CASE WHEN LOWER(q.title) LIKE :{$rtKey} THEN 25 ELSE 0 END)";
+                $rankTerms[] = "(CASE WHEN {$realHaystack} LIKE :{$rhKey} THEN 6 ELSE 0 END)";
+                $rankParams[$rtKey] = $likeTok;
+                $rankParams[$rhKey] = $likeTok;
+            }
+        }
+
+        return [
+            'where_sql' => '(' . implode(' OR ', $whereClauses) . ')',
+            'where_params' => $whereParams,
+            'rank_sql' => '(' . implode(' + ', $rankTerms) . ')',
+            'rank_params' => $rankParams,
         ];
     }
 
