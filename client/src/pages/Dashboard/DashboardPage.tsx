@@ -448,7 +448,7 @@ export function DashboardPage() {
         </div>
 
         {/* Right Side: Interactive Milo Bot (hover to wave Hi!) */}
-        <div className="relative z-10 hidden sm:flex items-center justify-center lg:ml-auto shrink-0 pr-1">
+        <div className="relative z-10 hidden sm:flex items-end justify-center lg:ml-auto shrink-0 pr-1 translate-y-3">
           <MiloMascot mood="greeting" compact hoverWaveOnly />
         </div>
       </div>

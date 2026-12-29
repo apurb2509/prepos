@@ -132,7 +132,7 @@ export function MiloMascot({
             setTilt({ rx: 0, ry: 0 });
           }
         }}
-        title={hoverWaveOnly ? 'Hover Milo to say Hi!' : 'Hover to rotate or drag Milo in 3D'}
+        title={hoverWaveOnly ? undefined : 'Hover to rotate or drag Milo in 3D'}
         className={`relative flex items-center justify-center touch-none ${
           compact ? 'w-24 h-28 sm:w-28 sm:h-32' : 'w-36 h-48 sm:w-40 sm:h-52'
         } ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
