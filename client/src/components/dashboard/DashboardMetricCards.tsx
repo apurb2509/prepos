@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { DashboardData } from '../../types';
 import { Card } from '../common/Card';
+import { useCountUp, useMountAnimation } from '../../hooks/useCountUp';
 
 interface DashboardMetricCardsProps {
   data: DashboardData;
@@ -24,15 +25,6 @@ function formatStudyDuration(totalMinutes: number): string {
   const h = Math.floor(safe / 60);
   const m = safe % 60;
   return `${h}h ${m}m`;
-}
-
-function useAnimatedMount(): boolean {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    const id = window.requestAnimationFrame(() => setMounted(true));
-    return () => window.cancelAnimationFrame(id);
-  }, []);
-  return mounted;
 }
 
 function useExamCountdown(targetDateIso?: string | null) {
@@ -68,7 +60,7 @@ const CARD_CLASS =
   'group relative overflow-hidden flex flex-col justify-between gap-2.5 p-4 sm:p-5 h-full border-subtle transition-all duration-300 hover:bg-[#3730A3]/[0.05] dark:hover:bg-[#818CF8]/[0.09] hover:border-[#3730A3]/45 dark:hover:border-[#818CF8]/45';
 
 export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
-  const mounted = useAnimatedMount();
+  const mounted = useMountAnimation();
   const { metrics, charts } = data;
   const [hoveredDayIdx, setHoveredDayIdx] = useState<number | null>(null);
 
@@ -76,16 +68,22 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
   const dsaTotal = Math.max(1, metrics.total_dsa_questions);
   const dsaPct = Math.min(100, Math.round((metrics.total_dsa_solved / dsaTotal) * 100));
   const weeklyDsaDelta = Math.min(metrics.total_dsa_solved, metrics.weekly_dsa_delta ?? 0);
+  const animDsaSolved = useCountUp(metrics.total_dsa_solved, 900);
+  const animDsaDelta = useCountUp(weeklyDsaDelta, 750);
 
   // Card 2: Total Study Hours & 7-day miniature bars
   const totalStudyMinutes =
     metrics.total_study_minutes ?? Math.round(metrics.total_study_hours * 60);
   const studyDeltaPct = metrics.weekly_study_delta_pct ?? 0;
+  const animStudyMinutes = useCountUp(totalStudyMinutes, 950);
+  const animStudyDelta = useCountUp(studyDeltaPct, 800);
   const weeklySeries = charts.weekly_activity.slice(-7);
   const maxHours = Math.max(1, ...weeklySeries.map((d) => d.study_hours));
 
   // Card 3: Current DSA Streak
   const bestStreak = Math.max(metrics.current_dsa_streak, metrics.longest_dsa_streak ?? 0);
+  const animStreak = useCountUp(metrics.current_dsa_streak, 800);
+  const animBestStreak = useCountUp(bestStreak, 900);
   const streakDots =
     metrics.seven_day_streak_dots && metrics.seven_day_streak_dots.length > 0
       ? metrics.seven_day_streak_dots
@@ -108,9 +106,14 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
   const weeklyCompleted = metrics.weekly_completed_tasks ?? data.welcome.completed_tasks;
   const weeklyPlanned = metrics.weekly_planned_tasks ?? data.welcome.total_tasks;
   const weeklyDelta = metrics.weekly_completion_delta_pct ?? 0;
+  const animWeeklyRate = useCountUp(weeklyRate, 900);
+  const animWeeklyCompleted = useCountUp(weeklyCompleted, 850);
+  const animWeeklyPlanned = useCountUp(weeklyPlanned, 850);
+  const animWeeklyDelta = useCountUp(weeklyDelta, 800);
 
   // Card 6: Placement Readiness
   const readiness = Math.max(0, Math.min(100, metrics.placement_readiness_score));
+  const animReadiness = useCountUp(readiness, 950);
   const breakdown = metrics.readiness_breakdown;
   const ringSize = 62;
   const ringStroke = 6;
@@ -140,7 +143,7 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
             <span className="text-xs sm:text-sm font-semibold text-main">DSA Problems Solved</span>
           </div>
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#3730A3]/12 dark:bg-[#818CF8]/15 text-[#3730A3] dark:text-[#A5B4FC] text-[10px] font-semibold shrink-0">
-            <TrendingUp className="w-2.5 h-2.5" />+{weeklyDsaDelta} this week
+            <TrendingUp className="w-2.5 h-2.5" />+{animDsaDelta} this week
           </span>
         </div>
 
@@ -148,7 +151,7 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
           <div className="flex-1 min-w-0 space-y-2">
             <div className="flex items-baseline gap-1.5">
               <span className="text-2xl font-extrabold text-main tabular-nums">
-                {metrics.total_dsa_solved}
+                {animDsaSolved}
               </span>
               <span className="text-[11px] font-medium text-muted">
                 / {metrics.total_dsa_questions} tracked
@@ -229,13 +232,13 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
           </div>
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#3730A3]/12 dark:bg-[#818CF8]/15 text-[#3730A3] dark:text-[#A5B4FC] text-[10px] font-semibold shrink-0">
             <TrendingUp className="w-2.5 h-2.5" />
-            {studyDeltaPct >= 0 ? `+${studyDeltaPct}%` : `${studyDeltaPct}%`}
+            {animStudyDelta >= 0 ? `+${animStudyDelta}%` : `${animStudyDelta}%`}
           </span>
         </div>
 
         <div className="relative z-10 space-y-1.5">
           <p className="text-2xl font-extrabold text-main tabular-nums">
-            {formatStudyDuration(totalStudyMinutes)}
+            {formatStudyDuration(animStudyMinutes)}
           </p>
 
           <div className="grid grid-cols-7 gap-1 items-end h-9 pt-1">
@@ -295,11 +298,11 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
           <div className="space-y-1.5 flex-1 min-w-0">
             <div>
               <p className="text-2xl font-extrabold text-main tabular-nums">
-                {metrics.current_dsa_streak} {metrics.current_dsa_streak === 1 ? 'Day' : 'Days'}
+                {animStreak} {metrics.current_dsa_streak === 1 ? 'Day' : 'Days'}
               </p>
               <p className="text-[11px] text-muted flex items-center gap-1 mt-0.5">
                 <Award className="w-3 h-3 text-[#3730A3] dark:text-[#818CF8] shrink-0" />
-                <span>Best: {bestStreak} Days</span>
+                <span>Best: {animBestStreak} Days</span>
               </p>
             </div>
 
@@ -435,11 +438,11 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
           <div className="flex-1 min-w-0 space-y-1.5">
             <div className="flex items-center gap-2">
               <span className="text-2xl font-extrabold text-main tabular-nums">
-                {weeklyRate}%
+                {animWeeklyRate}%
               </span>
               <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#3730A3]/12 dark:bg-[#818CF8]/15 text-[#3730A3] dark:text-[#A5B4FC] text-[10px] font-semibold">
                 <TrendingUp className="w-2.5 h-2.5" />
-                {weeklyDelta >= 0 ? `+${weeklyDelta}%` : `${weeklyDelta}%`}
+                {animWeeklyDelta >= 0 ? `+${animWeeklyDelta}%` : `${animWeeklyDelta}%`}
               </span>
             </div>
 
@@ -450,8 +453,8 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
               />
             </div>
 
-            <p className="text-[11px] text-muted">
-              {weeklyCompleted} Completed / {weeklyPlanned} Planned
+            <p className="text-[11px] text-muted tabular-nums">
+              {animWeeklyCompleted} Completed / {animWeeklyPlanned} Planned
             </p>
           </div>
 
@@ -492,7 +495,7 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
         <div className="relative z-10 flex items-center justify-between gap-3">
           <div className="flex-1 min-w-0 space-y-2">
             <span className="text-2xl font-extrabold text-main tabular-nums block">
-              {readiness}%
+              {animReadiness}%
             </span>
 
             <div className="grid grid-cols-5 gap-1">
@@ -501,7 +504,7 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
                   <div className="h-1.5 w-full rounded-full bg-[#3730A3]/15 overflow-hidden">
                     <div
                       className="h-full rounded-full bg-[#3730A3] dark:bg-[#818CF8] transition-all duration-700"
-                      style={{ width: `${Math.max(8, Math.min(100, comp.value))}%` }}
+                      style={{ width: `${mounted ? Math.max(8, Math.min(100, comp.value)) : 0}%` }}
                     />
                   </div>
                   <p className="text-[8.5px] text-muted truncate">{comp.label}</p>

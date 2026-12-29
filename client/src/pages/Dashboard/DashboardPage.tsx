@@ -13,9 +13,6 @@ import {
   YAxis,
   Tooltip,
   CartesianGrid,
-  PieChart,
-  Pie,
-  Cell,
 } from 'recharts';
 import { api } from '../../services/api';
 import { useOfflineStore } from '../../store/offlineStore';
@@ -32,9 +29,10 @@ import { MonthlyStreakGraph } from '../../components/common/StreakHeatmap';
 import { EmptyState } from '../../components/common/EmptyState';
 import { MiloMascot } from '../../components/auth/MiloMascot';
 import { DashboardMetricCards } from '../../components/dashboard/DashboardMetricCards';
+import { LeetCodeDifficultyRing } from '../../components/dashboard/LeetCodeDifficultyRing';
+import { useCountUp, useMountAnimation } from '../../hooks/useCountUp';
 
 const DASHBOARD_CACHE_KEY = 'prepos_dashboard_cache';
-const DIFFICULTY_COLORS = ['#22C55E', '#F59E0B', '#EF4444'];
 
 function DynamicCompletionRing({
   percentage,
@@ -45,12 +43,19 @@ function DynamicCompletionRing({
 }) {
   const clamped = Math.max(0, Math.min(100, percentage));
   const [displayPct, setDisplayPct] = useState(0);
+  const animPct = useCountUp(clamped, 850);
 
   useEffect(() => {
-    const id = window.requestAnimationFrame(() => {
-      setDisplayPct(clamped);
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        setDisplayPct(clamped);
+      });
     });
-    return () => window.cancelAnimationFrame(id);
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
   }, [clamped]);
 
   const size = 68;
@@ -94,7 +99,7 @@ function DynamicCompletionRing({
           onBanner ? 'text-white' : 'text-[#3730A3] dark:text-[#818CF8]'
         }`}
       >
-        {clamped}%
+        {animPct}%
       </span>
     </div>
   );
@@ -111,6 +116,9 @@ export function DashboardPage() {
   const authUser = useAuthStore((s) => s.user);
   const miloReaction = useCoinStore((s) => s.miloMood);
   const pushToast = useToastStore((s) => s.push);
+  const mounted = useMountAnimation();
+  const animBannerStreak = useCountUp(data?.welcome.streak ?? 0, 750);
+  const animBannerCompleted = useCountUp(data?.welcome.completed_tasks ?? 0, 750);
 
   const loadDashboard = async () => {
     setLoading(true);
@@ -389,12 +397,12 @@ export function DashboardPage() {
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow-sm">
               Welcome back, {authUser?.full_name || data.welcome.full_name}
             </h1>
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white text-[#3730A3] text-xs font-bold shadow-sm">
-              {data.welcome.streak}d streak
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white text-[#3730A3] text-xs font-bold shadow-sm tabular-nums">
+              {animBannerStreak}d streak
             </span>
           </div>
-          <p className="text-sm font-medium text-indigo-100/95">
-            {data.welcome.date} · {data.welcome.completed_tasks} of{' '}
+          <p className="text-sm font-medium text-indigo-100/95 tabular-nums">
+            {data.welcome.date} · {animBannerCompleted} of{' '}
             {data.welcome.total_tasks} daily items completed
           </p>
         </div>
@@ -404,8 +412,8 @@ export function DashboardPage() {
           <div className="flex items-center gap-3 shrink-0">
             <div className="text-right">
               <p className="text-xs font-medium text-indigo-100 drop-shadow-sm">Today’s Completion</p>
-              <p className="text-xs font-bold text-white drop-shadow-sm">
-                {data.welcome.completed_tasks}/{data.welcome.total_tasks} tasks
+              <p className="text-xs font-bold text-white drop-shadow-sm tabular-nums">
+                {animBannerCompleted}/{data.welcome.total_tasks} tasks
               </p>
             </div>
             <DynamicCompletionRing percentage={data.welcome.today_completion_pct} onBanner />
@@ -528,33 +536,12 @@ export function DashboardPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Card>
               <h2 className="text-base font-semibold text-main mb-3">DSA Difficulty Breakdown</h2>
-              <div className="h-44">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={data.charts.difficulty_distribution}
-                      dataKey="solved"
-                      nameKey="name"
-                      innerRadius={42}
-                      outerRadius={68}
-                      paddingAngle={4}
-                    >
-                      {data.charts.difficulty_distribution.map((entry, idx) => (
-                        <Cell key={entry.name} fill={DIFFICULTY_COLORS[idx % DIFFICULTY_COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="flex justify-center gap-4 text-xs text-muted">
-                {data.charts.difficulty_distribution.map((d, i) => (
-                  <span key={d.name} className="inline-flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full" style={{ background: DIFFICULTY_COLORS[i] }} />
-                    {d.name}: {d.solved}
-                  </span>
-                ))}
-              </div>
+              <LeetCodeDifficultyRing
+                distribution={data.charts.difficulty_distribution}
+                totalSolved={data.metrics.total_dsa_solved}
+                totalQuestions={data.metrics.total_dsa_questions}
+                attempting={data.metrics.total_dsa_attempting ?? 0}
+              />
             </Card>
 
             <Card>
@@ -564,10 +551,13 @@ export function DashboardPage() {
                   <div key={key} className="space-y-1">
                     <div className="flex justify-between text-xs">
                       <span className="capitalize text-muted">{key.replace('_', ' ')}</span>
-                      <span className="font-medium text-main">{val}%</span>
+                      <span className="font-medium text-main tabular-nums">{val}%</span>
                     </div>
-                    <div className="h-2 rounded-full bg-app overflow-hidden">
-                      <div className="h-full bg-primary rounded-full" style={{ width: `${val}%` }} />
+                    <div className="h-2 rounded-full bg-[#3730A3]/15 overflow-hidden">
+                      <div
+                        className="h-full bg-[#3730A3] dark:bg-[#6366F1] rounded-full transition-all duration-700 ease-out"
+                        style={{ width: `${mounted ? val : 0}%` }}
+                      />
                     </div>
                   </div>
                 ))}

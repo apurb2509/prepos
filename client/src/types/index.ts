@@ -75,6 +75,7 @@ export interface DashboardData {
   metrics: {
     total_dsa_solved: number;
     total_dsa_questions: number;
+    total_dsa_attempting?: number;
     weekly_dsa_delta?: number;
     total_study_hours: number;
     total_study_minutes?: number;
@@ -118,6 +119,7 @@ export interface DashboardData {
     difficulty_distribution: Array<{
       name: string;
       solved: number;
+      total?: number;
     }>;
     topic_completion: Array<{
       name: string;

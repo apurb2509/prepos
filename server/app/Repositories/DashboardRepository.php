@@ -20,7 +20,8 @@ final class DashboardRepository
     {
         $stmt = $this->db->prepare(
             'SELECT difficulty, COUNT(*) AS total,
-                    SUM(CASE WHEN status = "solved" THEN 1 ELSE 0 END) AS solved
+                    SUM(CASE WHEN status = "solved" THEN 1 ELSE 0 END) AS solved,
+                    SUM(CASE WHEN status = "attempted" THEN 1 ELSE 0 END) AS attempting
              FROM questions
              WHERE user_id = :uid
              GROUP BY difficulty'
@@ -28,12 +29,25 @@ final class DashboardRepository
         $stmt->execute(['uid' => $userId]);
         $rows = $stmt->fetchAll();
 
-        $summary = ['easy' => 0, 'moderate' => 0, 'hard' => 0, 'total_solved' => 0, 'total_questions' => 0];
+        $summary = [
+            'easy' => 0,
+            'moderate' => 0,
+            'hard' => 0,
+            'easy_total' => 0,
+            'moderate_total' => 0,
+            'hard_total' => 0,
+            'attempting' => 0,
+            'total_solved' => 0,
+            'total_questions' => 0,
+        ];
         foreach ($rows as $row) {
             $diff = (string) $row['difficulty'];
             $solved = (int) $row['solved'];
             $total = (int) $row['total'];
+            $attempting = (int) ($row['attempting'] ?? 0);
             $summary[$diff] = $solved;
+            $summary[$diff . '_total'] = $total;
+            $summary['attempting'] += $attempting;
             $summary['total_solved'] += $solved;
             $summary['total_questions'] += $total;
         }

@@ -75,6 +75,7 @@ final class DashboardService
             'metrics' => [
                 'total_dsa_solved' => $dsa['total_solved'],
                 'total_dsa_questions' => $dsa['total_questions'],
+                'total_dsa_attempting' => $dsa['attempting'],
                 'weekly_dsa_delta' => $weeklyDsaDelta,
                 'total_study_hours' => $studyHours,
                 'total_study_minutes' => $studyBreakdown['total_minutes'],
@@ -94,9 +95,9 @@ final class DashboardService
             'charts' => [
                 'weekly_activity' => $this->repo->getWeeklyActivitySeries($userId),
                 'difficulty_distribution' => [
-                    ['name' => 'Easy', 'solved' => $dsa['easy']],
-                    ['name' => 'Moderate', 'solved' => $dsa['moderate']],
-                    ['name' => 'Hard', 'solved' => $dsa['hard']],
+                    ['name' => 'Easy', 'solved' => $dsa['easy'], 'total' => $dsa['easy_total']],
+                    ['name' => 'Moderate', 'solved' => $dsa['moderate'], 'total' => $dsa['moderate_total']],
+                    ['name' => 'Hard', 'solved' => $dsa['hard'], 'total' => $dsa['hard_total']],
                 ],
                 'topic_completion' => $this->repo->getTopicCompletion($userId),
                 'current_month_streak' => $this->buildMonthHeatmap(
