@@ -6,6 +6,7 @@ namespace PrepOS\Routes;
 
 use PrepOS\Controllers\AuthController;
 use PrepOS\Controllers\DashboardController;
+use PrepOS\Controllers\DsaController;
 use PrepOS\Controllers\HealthController;
 use PrepOS\Controllers\SettingsController;
 use PrepOS\Helpers\Logger;
@@ -148,6 +149,41 @@ final class Router
 
             if ($method === 'GET' && $path === '/api/settings/export') {
                 (new SettingsController())->exportData($request);
+                return;
+            }
+
+            if ($method === 'GET' && $path === '/api/dsa/course') {
+                (new DsaController())->courseOverview($request);
+                return;
+            }
+
+            if ($method === 'POST' && $path === '/api/dsa/course/start') {
+                (new DsaController())->startCourse($request);
+                return;
+            }
+
+            if ($method === 'GET' && $path === '/api/dsa/course/day') {
+                (new DsaController())->courseDay($request);
+                return;
+            }
+
+            if ($method === 'POST' && $path === '/api/dsa/course/import') {
+                (new DsaController())->importWorkbook($request);
+                return;
+            }
+
+            if ($method === 'GET' && $path === '/api/dsa/questions') {
+                (new DsaController())->listQuestions($request);
+                return;
+            }
+
+            if ($method === 'POST' && $path === '/api/dsa/questions') {
+                (new DsaController())->addQuestions($request);
+                return;
+            }
+
+            if ($method === 'PATCH' && preg_match('#^/api/dsa/questions/(\d+)$#', $path, $matches)) {
+                (new DsaController())->updateQuestion($request, (int) $matches[1]);
                 return;
             }
 

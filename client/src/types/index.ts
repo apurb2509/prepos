@@ -104,3 +104,114 @@ export interface DashboardData {
   };
 }
 
+export type QuestionDifficulty = 'easy' | 'moderate' | 'hard';
+export type QuestionStatus =
+  | 'not_started'
+  | 'attempted'
+  | 'solved'
+  | 'needs_revision'
+  | 'failed'
+  | 'skipped';
+
+export interface CourseStudyResource {
+  label: string;
+  url: string | null;
+  notes: string | null;
+}
+
+export interface CourseDayItem {
+  id: number;
+  question_id: number | null;
+  question_code: string;
+  day_number: number;
+  week_number: number;
+  slot_order: number;
+  target_tier: QuestionDifficulty;
+  original_difficulty: string;
+  normalized_difficulty: QuestionDifficulty;
+  title: string;
+  topic_name: string;
+  source_platform: string;
+  external_url: string;
+  importance: number;
+  mentor_notes: string | null;
+  status: QuestionStatus;
+  personal_notes: string | null;
+  completed_at: string | null;
+  scheduled_date: string | null;
+}
+
+export interface CourseDay {
+  id: number;
+  day_number: number;
+  week_number: number;
+  day_in_week: number;
+  topic_focus: string;
+  week_title?: string;
+  week_topic?: string;
+  study_resources?: CourseStudyResource[];
+  items: CourseDayItem[];
+}
+
+export interface CourseWeekSummary {
+  id: number;
+  week_number: number;
+  title: string;
+  topic_label: string;
+  start_day_number: number;
+  end_day_number: number;
+  question_count: number;
+  solved_count: number;
+  study_resources: CourseStudyResource[];
+}
+
+export interface DsaCourseOverview {
+  track: {
+    id: number;
+    slug: string;
+    title: string;
+    description: string | null;
+    source_filename: string | null;
+    total_weeks: number;
+    total_days: number;
+    total_questions: number;
+    prerequisites: Array<{ title: string; url: string | null; estimate: string | null }>;
+    resources: Record<string, Array<{ label: string; url: string }>>;
+  };
+  journey: {
+    started: boolean;
+    started_date: string | null;
+    today_date: string;
+    current_day_number: number;
+    active_day_number: number;
+    active_week_number: number;
+    progress_pct: number;
+    counts: {
+      total: number;
+      solved: number;
+      attempted: number;
+      needs_revision: number;
+    };
+  };
+  active_day: CourseDay | null;
+  weeks: CourseWeekSummary[];
+  active_week_days: CourseDay[];
+}
+
+export interface LibraryQuestion {
+  id: number;
+  question_code: string;
+  title: string;
+  difficulty: QuestionDifficulty;
+  topic_name: string | null;
+  importance: number | null;
+  source_platform: string | null;
+  external_url: string | null;
+  status: QuestionStatus;
+  scheduled_date: string | null;
+  course_day_number: number | null;
+  course_week_number: number | null;
+  personal_notes: string | null;
+  completed_at: string | null;
+}
+

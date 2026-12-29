@@ -47,6 +47,10 @@ api.interceptors.request.use(async (config) => {
     config.headers.Authorization = `Bearer ${storedToken}`;
   }
 
+  if (config.data instanceof FormData && config.headers) {
+    delete config.headers['Content-Type'];
+  }
+
   if (['post', 'put', 'patch', 'delete'].includes(method)) {
     const csrf = csrfTokenCache || readCookie('prepos_csrf') || (await ensureCsrfToken());
     if (csrf) {

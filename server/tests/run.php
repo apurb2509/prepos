@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../app/bootstrap.php';
 
 use PrepOS\Helpers\Security;
+use PrepOS\Services\DsaCourseImporter;
 use PrepOS\Services\StatelessOtpService;
 use PrepOS\Validators\AuthValidator;
 
@@ -104,6 +105,30 @@ assertTrue(isset($badLogin['identifier'], $badLogin['password']), 'Login validat
 // 6. Email masking
 assertTrue(Security::maskEmail('itsapurb45@gmail.com') === 'it*****45@gmail.com', 'Email masking preserves prefix/suffix and hides middle characters');
 assertTrue(Security::maskEmail('ab@gmail.com') === 'a***@gmail.com', 'Short local-part email masking works cleanly');
+
+// 7. 12-Week DSA XLSX Course Importer & Daily Approximation
+$syntheticQuestions = [
+    ['title' => 'E1', 'normalized_difficulty' => 'easy'],
+    ['title' => 'E2', 'normalized_difficulty' => 'easy'],
+    ['title' => 'M1', 'normalized_difficulty' => 'moderate'],
+    ['title' => 'M2', 'normalized_difficulty' => 'moderate'],
+    ['title' => 'H1', 'normalized_difficulty' => 'hard'],
+    ['title' => 'H2', 'normalized_difficulty' => 'hard'],
+];
+$distributed = DsaCourseImporter::distributeWeekQuestions($syntheticQuestions, 2);
+assertTrue(count($distributed) === 2, 'Distributes 6 questions into 2 consecutive days');
+assertTrue(
+    count($distributed[0]) === 3 &&
+    $distributed[0][0]['normalized_difficulty'] === 'easy' &&
+    $distributed[0][1]['normalized_difficulty'] === 'moderate' &&
+    $distributed[0][2]['normalized_difficulty'] === 'hard',
+    'Day 1 pairs 1 Easy, 1 Moderate, 1 Hard cleanly'
+);
+
+$plan = DsaCourseImporter::buildPlanFromWorkbook(DsaCourseImporter::defaultWorkbookPath());
+assertTrue($plan['total_weeks'] === 12, 'Uploaded planner workbook parses all 12 weeks');
+assertTrue($plan['total_days'] >= 80 && $plan['total_questions'] >= 240, '12-week workbook schedules balanced days across all questions');
+assertTrue($plan['weeks'][8]['days'][0]['items'][0]['source_platform'] !== '', 'Week 9 LinkedList resolves valid platform and URL');
 
 echo "\nSummary: {$passed} passed, {$failed} failed.\n";
 exit($failed > 0 ? 1 : 0);

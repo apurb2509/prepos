@@ -11,6 +11,8 @@ import { ProtectedRoute } from './routes/ProtectedRoute';
 import { LoginPage } from './pages/auth/LoginPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { DashboardPage } from './pages/Dashboard/DashboardPage';
+import { DsaPage } from './pages/DSA/DsaPage';
+import { QuestionPlannerPage } from './pages/DSA/QuestionPlannerPage';
 import { SettingsPage } from './pages/Settings/SettingsPage';
 import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 
@@ -66,26 +68,8 @@ export function App() {
           <Route element={<AppShell />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/settings" element={<SettingsPage />} />
-            <Route
-              path="/dsa"
-              element={
-                <ModulePlaceholderPage
-                  title="DSA Question Library"
-                  phase="Phase 2 — DSA"
-                  description="Server-side paginated question bank, multi-filter search, attempt history, and daily 3-question engine."
-                />
-              }
-            />
-            <Route
-              path="/planner"
-              element={
-                <ModulePlaceholderPage
-                  title="Question Planner"
-                  phase="Phase 2 — DSA"
-                  description="Upload personal questions (TXT, MD, PDF, CSV, JSON) and schedule future practice sessions."
-                />
-              }
-            />
+            <Route path="/dsa" element={<DsaPage />} />
+            <Route path="/planner" element={<QuestionPlannerPage />} />
             <Route
               path="/exams"
               element={

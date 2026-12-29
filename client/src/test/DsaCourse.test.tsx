@@ -1,0 +1,215 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DsaPage } from '../pages/DSA/DsaPage';
+import { QuestionPlannerPage } from '../pages/DSA/QuestionPlannerPage';
+import { api } from '../services/api';
+
+const mockNotStartedOverview = {
+  track: {
+    id: 1,
+    slug: 'prepos-12-week-dsa',
+    title: '12-Week Placement DSA Mastery',
+    description: 'Topic-wise 12-week plan',
+    source_filename: 'planner_file_excel.xlsx',
+    total_weeks: 12,
+    total_days: 87,
+    total_questions: 251,
+    prerequisites: [{ title: 'Loops & OOPS', url: null, estimate: '2 days' }],
+    resources: {
+      'C++': [{ label: 'DSA Playlist', url: 'https://youtube.com/example' }],
+    },
+  },
+  journey: {
+    started: false,
+    started_date: null,
+    today_date: '2026-12-29',
+    current_day_number: 1,
+    active_day_number: 1,
+    active_week_number: 1,
+    progress_pct: 0,
+    counts: { total: 251, solved: 0, attempted: 0, needs_revision: 0 },
+  },
+  active_day: {
+    id: 1,
+    day_number: 1,
+    week_number: 1,
+    day_in_week: 1,
+    topic_focus: 'Math',
+    week_title: 'Week 1: Maths + Time Complexity',
+    week_topic: 'Maths + Time Complexity',
+    study_resources: [],
+    items: [
+      {
+        id: 1,
+        question_id: null,
+        question_code: 'W01-Q01',
+        day_number: 1,
+        week_number: 1,
+        slot_order: 1,
+        target_tier: 'easy',
+        original_difficulty: 'Basic',
+        normalized_difficulty: 'easy',
+        title: 'Addition Of Two Numbers',
+        topic_name: 'Math',
+        source_platform: 'GeeksforGeeks',
+        external_url: 'https://practice.geeksforgeeks.org/problems/addition-of-two-numbers0812/1',
+        importance: 2,
+        mentor_notes: null,
+        status: 'not_started',
+        personal_notes: null,
+        completed_at: null,
+        scheduled_date: null,
+      },
+      {
+        id: 2,
+        question_id: null,
+        question_code: 'W01-Q15',
+        day_number: 1,
+        week_number: 1,
+        slot_order: 2,
+        target_tier: 'moderate',
+        original_difficulty: 'Medium',
+        normalized_difficulty: 'moderate',
+        title: 'Multiply Two Strings',
+        topic_name: 'Math',
+        source_platform: 'GeeksforGeeks',
+        external_url: 'https://practice.geeksforgeeks.org/problems/multiply-two-strings/1',
+        importance: 3,
+        mentor_notes: 'Also try with trie',
+        status: 'not_started',
+        personal_notes: null,
+        completed_at: null,
+        scheduled_date: null,
+      },
+      {
+        id: 3,
+        question_id: null,
+        question_code: 'W02-Q21',
+        day_number: 1,
+        week_number: 1,
+        slot_order: 3,
+        target_tier: 'hard',
+        original_difficulty: 'Hard',
+        normalized_difficulty: 'hard',
+        title: 'Count Of Smaller Numbers After Self',
+        topic_name: 'Sorting',
+        source_platform: 'LeetCode',
+        external_url: 'https://leetcode.com/problems/count-of-smaller-numbers-after-self/',
+        importance: 4,
+        mentor_notes: null,
+        status: 'not_started',
+        personal_notes: null,
+        completed_at: null,
+        scheduled_date: null,
+      },
+    ],
+  },
+  weeks: [
+    {
+      id: 1,
+      week_number: 1,
+      title: 'Week 1: Maths + Time Complexity',
+      topic_label: 'Maths + Time Complexity',
+      start_day_number: 1,
+      end_day_number: 6,
+      question_count: 18,
+      solved_count: 0,
+      study_resources: [],
+    },
+  ],
+  active_week_days: [],
+};
+
+describe('Phase 2: 12-Week DSA Course & Planner', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('starts 12-week journey from Day 1 and marks a question solved', async () => {
+    const startedOverview = {
+      ...mockNotStartedOverview,
+      journey: {
+        ...mockNotStartedOverview.journey,
+        started: true,
+        started_date: '2026-12-29',
+      },
+      active_day: {
+        ...mockNotStartedOverview.active_day,
+        items: mockNotStartedOverview.active_day.items.map((it, idx) => ({
+          ...it,
+          question_id: 100 + idx,
+        })),
+      },
+    };
+
+    let started = false;
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+      if (url === '/auth/csrf') return { data: { data: { csrf_token: 'csrf-1' } } };
+      if (url === '/dsa/course') {
+        return { data: { data: started ? startedOverview : mockNotStartedOverview } };
+      }
+      return { data: { data: {} } };
+    });
+
+    const postSpy = vi.spyOn(api, 'post').mockImplementation(async (url: string) => {
+      if (url === '/dsa/course/start') {
+        started = true;
+        return { data: { data: startedOverview } };
+      }
+      return { data: { data: {} } };
+    });
+
+    const patchSpy = vi.spyOn(api, 'patch').mockResolvedValue({ data: { data: {} } });
+
+    render(
+      <MemoryRouter>
+        <DsaPage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/12-week placement dsa mastery/i)).toBeInTheDocument();
+      expect(screen.getByText(/addition of two numbers/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /start 12-week journey/i }));
+
+    await waitFor(() => {
+      expect(postSpy).toHaveBeenCalledWith('/dsa/course/start');
+      expect(screen.getByText(/day 1 active/i)).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText(/status for addition of two numbers/i), {
+      target: { value: 'solved' },
+    });
+
+    await waitFor(() => {
+      expect(patchSpy).toHaveBeenCalledWith('/dsa/questions/100', { status: 'solved' });
+    });
+  });
+
+  it('allows adding a personal question on QuestionPlannerPage', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({ data: { data: { csrf_token: 'csrf-1' } } });
+    const postSpy = vi.spyOn(api, 'post').mockResolvedValue({
+      data: { data: { created_count: 1, items: [] } },
+    });
+
+    render(
+      <MemoryRouter>
+        <QuestionPlannerPage />
+      </MemoryRouter>
+    );
+
+    fireEvent.change(screen.getByLabelText(/question title/i), { target: { value: 'LRU Cache' } });
+    fireEvent.click(screen.getByRole('button', { name: /add to library/i }));
+
+    await waitFor(() => {
+      expect(postSpy).toHaveBeenCalledWith(
+        '/dsa/questions',
+        expect.objectContaining({ title: 'LRU Cache' })
+      );
+    });
+  });
+});
+

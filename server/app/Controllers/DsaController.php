@@ -1,0 +1,130 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PrepOS\Controllers;
+
+use PrepOS\Helpers\Request;
+use PrepOS\Helpers\Response;
+use PrepOS\Services\DsaService;
+
+final class DsaController
+{
+    public function __construct(
+        private readonly DsaService $service = new DsaService(),
+    ) {
+    }
+
+    public function courseOverview(Request $request): void
+    {
+        $userId = (int) $request->authUser['id'];
+        $query = $request->query();
+        $week = isset($query['week']) && is_numeric($query['week']) ? (int) $query['week'] : null;
+        $day = isset($query['day']) && is_numeric($query['day']) ? (int) $query['day'] : null;
+
+        try {
+            $data = $this->service->getCourseOverview($userId, $week, $day);
+            Response::json(true, $data, '12-week DSA course loaded.');
+        } catch (\Throwable $e) {
+            Response::json(false, null, $e->getMessage(), 500);
+        }
+    }
+
+    public function startCourse(Request $request): void
+    {
+        $userId = (int) $request->authUser['id'];
+        try {
+            $data = $this->service->startJourney($userId);
+            Response::json(true, $data, 'Your 12-week DSA journey has started — today is Day 1!');
+        } catch (\Throwable $e) {
+            Response::json(false, null, $e->getMessage(), 500);
+        }
+    }
+
+    public function courseDay(Request $request): void
+    {
+        $userId = (int) $request->authUser['id'];
+        $dayNum = (int) ($request->query()['day'] ?? 1);
+
+        try {
+            $data = $this->service->getDay($userId, $dayNum);
+            Response::json(true, $data, "Day {$dayNum} loaded.");
+        } catch (\Throwable $e) {
+            Response::json(false, null, $e->getMessage(), 500);
+        }
+    }
+
+    public function importWorkbook(Request $request): void
+    {
+        $userId = (int) $request->authUser['id'];
+        $file = $_FILES['file'] ?? null;
+
+        if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            Response::json(false, null, 'Please select a valid .xlsx workbook file to upload.', 422);
+            return;
+        }
+
+        $origName = (string) ($file['name'] ?? 'planner.xlsx');
+        if (!str_ends_with(strtolower($origName), '.xlsx')) {
+            Response::json(false, null, 'Only .xlsx Excel workbooks are supported.', 422);
+            return;
+        }
+
+        if ((int) ($file['size'] ?? 0) > 10 * 1024 * 1024) {
+            Response::json(false, null, 'Excel workbook must be smaller than 10 MB.', 422);
+            return;
+        }
+
+        $title = isset($_POST['title']) ? trim((string) $_POST['title']) : null;
+
+        try {
+            $data = $this->service->importUploadedWorkbook($userId, (string) $file['tmp_name'], $origName, $title);
+            Response::json(true, $data, 'Excel workbook parsed and scheduled week-by-week!', 201);
+        } catch (\Throwable $e) {
+            Response::json(false, null, 'Failed to parse workbook: ' . $e->getMessage(), 422);
+        }
+    }
+
+    public function listQuestions(Request $request): void
+    {
+        $userId = (int) $request->authUser['id'];
+        $data = $this->service->listLibraryQuestions($userId, $request->query());
+        Response::json(true, $data, 'Questions fetched.');
+    }
+
+    public function addQuestions(Request $request): void
+    {
+        $userId = (int) $request->authUser['id'];
+        try {
+            $data = $this->service->addQuestions($userId, $request->json());
+            Response::json(true, $data, 'Questions added to your planner.', 201);
+        } catch (\InvalidArgumentException $e) {
+            Response::json(false, null, $e->getMessage(), 422);
+        } catch (\Throwable $e) {
+            Response::json(false, null, $e->getMessage(), 500);
+        }
+    }
+
+    public function updateQuestion(Request $request, int $questionId): void
+    {
+        $userId = (int) $request->authUser['id'];
+        $body = $request->json();
+        $status = trim((string) ($body['status'] ?? ''));
+
+        if (!in_array($status, ['not_started', 'attempted', 'solved', 'needs_revision', 'failed', 'skipped'], true)) {
+            Response::json(false, null, 'Invalid status value.', 422);
+            return;
+        }
+
+        $notes = array_key_exists('personal_notes', $body) ? (string) $body['personal_notes'] : null;
+
+        try {
+            $updated = $this->service->updateQuestionStatus($userId, $questionId, $status, $notes);
+            Response::json(true, ['question' => $updated], 'Question progress updated.');
+        } catch (\RuntimeException $e) {
+            $code = $e->getCode() === 404 ? 404 : 400;
+            Response::json(false, null, $e->getMessage(), $code);
+        }
+    }
+}
+

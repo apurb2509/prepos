@@ -1,0 +1,282 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PrepOS\Services;
+
+use PrepOS\Repositories\DsaRepository;
+use PrepOS\Repositories\SettingsRepository;
+
+final class DsaService
+{
+    public function __construct(
+        private readonly DsaRepository $repo = new DsaRepository(),
+        private readonly SettingsRepository $settings = new SettingsRepository(),
+    ) {
+    }
+
+    public function getCourseOverview(int $userId, ?int $requestedWeek = null, ?int $requestedDay = null): array
+    {
+        $track = $this->ensureTrackExists($userId);
+        $trackId = (int) $track['id'];
+
+        $prefs = $this->settings->getProfileAndSettings($userId);
+        $timezone = (string) ($prefs['settings']['timezone'] ?? 'Asia/Kolkata');
+        $today = (new \DateTimeImmutable('now', new \DateTimeZone($timezone)))->format('Y-m-d');
+
+        $enrollment = $this->repo->getEnrollment($userId, $trackId);
+        $currentDay = 1;
+        $startedDate = null;
+
+        if ($enrollment !== null) {
+            $startedDate = (string) $enrollment['started_date'];
+            $startDt = new \DateTimeImmutable($startedDate, new \DateTimeZone($timezone));
+            $todayDt = new \DateTimeImmutable($today, new \DateTimeZone($timezone));
+            $diffDays = (int) $startDt->diff($todayDt)->format('%r%a');
+            $currentDay = max(1, min((int) $track['total_days'], $diffDays + 1));
+
+            // Keep today's 3-question set synced for enrolled user
+            $this->repo->syncDailySetForDate($userId, $trackId, $currentDay, $today);
+        }
+
+        $activeDayNum = $requestedDay !== null
+            ? max(1, min((int) $track['total_days'], $requestedDay))
+            : $currentDay;
+
+        $activeDay = $this->repo->getDayWithItems($trackId, $activeDayNum, $userId);
+
+        $weeks = $this->repo->getWeeks($trackId);
+        $weekProgress = $this->repo->getWeekProgressMap($trackId, $userId);
+        foreach ($weeks as &$w) {
+            $wNum = (int) $w['week_number'];
+            $w['study_resources'] = json_decode((string) ($w['study_resources_json'] ?? '[]'), true) ?: [];
+            unset($w['study_resources_json']);
+            $wp = $weekProgress[$wNum] ?? ['total' => (int) $w['question_count'], 'solved' => 0];
+            $w['solved_count'] = $wp['solved'];
+        }
+
+        $activeWeekNum = $requestedWeek !== null
+            ? $requestedWeek
+            : (int) ($activeDay['week_number'] ?? 1);
+        $weekDays = $this->repo->getWeekDaysWithItems($trackId, $activeWeekNum, $userId);
+
+        $overall = $this->repo->getTrackProgressCounts($trackId, $userId);
+        $progressPct = $overall['total'] > 0
+            ? (int) round(($overall['solved'] / $overall['total']) * 100)
+            : 0;
+
+        return [
+            'track' => [
+                'id' => $trackId,
+                'slug' => $track['slug'],
+                'title' => $track['title'],
+                'description' => $track['description'],
+                'source_filename' => $track['source_filename'],
+                'total_weeks' => (int) $track['total_weeks'],
+                'total_days' => (int) $track['total_days'],
+                'total_questions' => (int) $track['total_questions'],
+                'prerequisites' => json_decode((string) ($track['prerequisites_json'] ?? '[]'), true) ?: [],
+                'resources' => json_decode((string) ($track['resources_json'] ?? '[]'), true) ?: [],
+            ],
+            'journey' => [
+                'started' => $enrollment !== null,
+                'started_date' => $startedDate,
+                'today_date' => $today,
+                'current_day_number' => $currentDay,
+                'active_day_number' => $activeDayNum,
+                'active_week_number' => $activeWeekNum,
+                'progress_pct' => $progressPct,
+                'counts' => $overall,
+            ],
+            'active_day' => $activeDay,
+            'weeks' => $weeks,
+            'active_week_days' => $weekDays,
+        ];
+    }
+
+    public function startJourney(int $userId): array
+    {
+        $track = $this->ensureTrackExists($userId);
+        $trackId = (int) $track['id'];
+
+        $prefs = $this->settings->getProfileAndSettings($userId);
+        $timezone = (string) ($prefs['settings']['timezone'] ?? 'Asia/Kolkata');
+        $today = (new \DateTimeImmutable('now', new \DateTimeZone($timezone)))->format('Y-m-d');
+
+        $this->repo->upsertEnrollment($userId, $trackId, $today);
+        $this->repo->materializeTrackQuestionsForUser($userId, $trackId, $today);
+        $this->repo->syncDailySetForDate($userId, $trackId, 1, $today);
+
+        return $this->getCourseOverview($userId, 1, 1);
+    }
+
+    public function getDay(int $userId, int $dayNumber): array
+    {
+        $track = $this->ensureTrackExists($userId);
+        $trackId = (int) $track['id'];
+        $clamped = max(1, min((int) $track['total_days'], $dayNumber));
+        $day = $this->repo->getDayWithItems($trackId, $clamped, $userId);
+        return [
+            'day' => $day,
+            'total_days' => (int) $track['total_days'],
+        ];
+    }
+
+    public function importUploadedWorkbook(int $userId, string $tmpPath, string $originalName, ?string $customTitle = null): array
+    {
+        $uploadDir = dirname(__DIR__, 2) . '/storage/uploads/planners';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0775, true);
+        }
+
+        $safeBase = preg_replace('/[^a-zA-Z0-9._-]/', '_', pathinfo($originalName, PATHINFO_FILENAME)) ?: 'dsa_planner';
+        $destPath = $uploadDir . '/' . $safeBase . '_' . $userId . '_' . time() . '.xlsx';
+
+        if (!move_uploaded_file($tmpPath, $destPath) && !copy($tmpPath, $destPath)) {
+            throw new \RuntimeException('Failed to save uploaded Excel workbook.');
+        }
+
+        $slug = 'user-' . $userId . '-' . strtolower(substr(preg_replace('/[^a-z0-9]+/i', '-', $safeBase) ?: 'planner', 0, 40));
+        $title = trim((string) $customTitle) !== '' ? trim((string) $customTitle) : 'Custom 12-Week DSA Planner (' . $safeBase . ')';
+
+        $summary = DsaCourseImporter::importIntoDatabase(
+            $destPath,
+            $userId,
+            $slug,
+            $title,
+            false
+        );
+
+        $prefs = $this->settings->getProfileAndSettings($userId);
+        $timezone = (string) ($prefs['settings']['timezone'] ?? 'Asia/Kolkata');
+        $today = (new \DateTimeImmutable('now', new \DateTimeZone($timezone)))->format('Y-m-d');
+
+        $trackId = (int) $summary['track_id'];
+        $this->repo->upsertEnrollment($userId, $trackId, $today);
+        $this->repo->materializeTrackQuestionsForUser($userId, $trackId, $today);
+        $this->repo->syncDailySetForDate($userId, $trackId, 1, $today);
+
+        return $this->getCourseOverview($userId, 1, 1);
+    }
+
+    public function listLibraryQuestions(int $userId, array $query): array
+    {
+        $page = max(1, (int) ($query['page'] ?? 1));
+        $limit = max(5, min(50, (int) ($query['limit'] ?? 20)));
+        $filters = [
+            'difficulty' => trim((string) ($query['difficulty'] ?? '')),
+            'status' => trim((string) ($query['status'] ?? '')),
+            'topic' => trim((string) ($query['topic'] ?? '')),
+            'platform' => trim((string) ($query['platform'] ?? '')),
+            'week' => trim((string) ($query['week'] ?? '')),
+            'search' => trim((string) ($query['search'] ?? '')),
+        ];
+
+        $result = $this->repo->getPaginatedQuestions($userId, $filters, $page, $limit);
+        $result['meta'] = $this->repo->getQuestionFilterMeta($userId);
+        return $result;
+    }
+
+    public function updateQuestionStatus(int $userId, int $questionId, string $status, ?string $notes = null): array
+    {
+        $updated = $this->repo->updateQuestionStatus($userId, $questionId, $status, $notes, true);
+        if ($updated === null) {
+            throw new \RuntimeException('Question not found.', 404);
+        }
+        return $updated;
+    }
+
+    public function addQuestions(int $userId, array $payload): array
+    {
+        $items = [];
+        if (isset($payload['items']) && is_array($payload['items'])) {
+            $items = $payload['items'];
+        } elseif (!empty($payload['bulk_text']) && is_string($payload['bulk_text'])) {
+            $items = $this->parseBulkText((string) $payload['bulk_text']);
+        } elseif (!empty($payload['title'])) {
+            $items = [$payload];
+        }
+
+        if ($items === []) {
+            throw new \InvalidArgumentException('Please provide at least one question title or valid bulk lines.');
+        }
+
+        $created = $this->repo->createPersonalQuestions($userId, $items);
+        return [
+            'created_count' => count($created),
+            'items' => $created,
+        ];
+    }
+
+    /**
+     * Parses CSV/Markdown/plain-line batches:
+     * e.g. "Two Sum | Easy | Arrays | https://leetcode.com/problems/two-sum/"
+     * or CSV: "Title,Difficulty,Topic,URL"
+     *
+     * @return array<int, array<string, string>>
+     */
+    private function parseBulkText(string $raw): array
+    {
+        $lines = preg_split('/\r\n|\r|\n/', trim($raw)) ?: [];
+        $parsed = [];
+
+        foreach ($lines as $idx => $line) {
+            $trimmed = trim($line);
+            if ($trimmed === '' || str_starts_with($trimmed, '#')) {
+                continue;
+            }
+            $trimmed = ltrim($trimmed, "-* \t");
+            if ($idx === 0 && stripos($trimmed, 'title') !== false && (str_contains($trimmed, ',') || str_contains($trimmed, '|'))) {
+                continue;
+            }
+
+            $parts = str_contains($trimmed, '|')
+                ? array_map('trim', explode('|', $trimmed))
+                : str_getcsv($trimmed);
+
+            $title = trim((string) ($parts[0] ?? ''));
+            if ($title === '') {
+                continue;
+            }
+
+            $diffRaw = strtolower(trim((string) ($parts[1] ?? 'moderate')));
+            $diff = str_contains($diffRaw, 'easy') || str_contains($diffRaw, 'basic')
+                ? 'easy'
+                : (str_contains($diffRaw, 'hard') ? 'hard' : 'moderate');
+
+            $topic = trim((string) ($parts[2] ?? 'Custom')) ?: 'Custom';
+            $url = trim((string) ($parts[3] ?? ''));
+
+            $parsed[] = [
+                'title' => $title,
+                'difficulty' => $diff,
+                'topic' => $topic,
+                'external_url' => $url,
+            ];
+        }
+
+        return $parsed;
+    }
+
+    private function ensureTrackExists(int $userId): array
+    {
+        $track = $this->repo->getPreferredTrack($userId);
+        if ($track !== null) {
+            return $track;
+        }
+
+        $defaultPath = DsaCourseImporter::defaultWorkbookPath();
+        if (!is_file($defaultPath)) {
+            throw new \RuntimeException('No DSA course track imported yet and default planner workbook is missing.');
+        }
+
+        DsaCourseImporter::importIntoDatabase($defaultPath);
+        $track = $this->repo->getPreferredTrack($userId);
+        if ($track === null) {
+            throw new \RuntimeException('Failed to load imported DSA course track.');
+        }
+
+        return $track;
+    }
+}
+

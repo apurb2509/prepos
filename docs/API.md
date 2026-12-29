@@ -33,3 +33,12 @@ Response format:
 - `DELETE /api/settings/sessions` — Logout all other sessions
 - `GET /api/settings/export` — Export account data (JSON or CSV)
 
+## Implemented Phase 2 Endpoints (12-Week DSA Course & Question Library)
+- `GET /api/dsa/course` — Load 12-week DSA course overview, weeks, Day `N` questions, prerequisites & study playlists
+- `POST /api/dsa/course/start` — Start (or restart) user journey (`started_date` = today = **Day 1**) and materialize course questions
+- `GET /api/dsa/course/day?day=N` — Fetch Day `N`'s approximated Easy / Medium / Hard questions
+- `POST /api/dsa/course/import` — Upload `.xlsx` weekly DSA workbook (`multipart/form-data`), save under `server/storage/uploads/planners/`, parse & enroll Day 1
+- `GET /api/dsa/questions` — Server-side paginated & filtered Question Library (`difficulty`, `status`, `topic`, `platform`, `week`, `search`)
+- `POST /api/dsa/questions` — Add personal questions (single payload or bulk CSV/Markdown/lines)
+- `PATCH /api/dsa/questions/{id}` — Update solve status, log attempt for streaks, and save personal notes
+
