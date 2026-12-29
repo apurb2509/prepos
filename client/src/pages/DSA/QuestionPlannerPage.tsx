@@ -13,7 +13,7 @@ export function QuestionPlannerPage() {
 
   // Excel 12-week workbook upload state
   const [excelFile, setExcelFile] = useState<File | null>(null);
-  const [courseTitle, setCourseTitle] = useState('My Custom 12-Week DSA Course');
+  const [courseTitle, setCourseTitle] = useState('My Custom 12-Phase DSA Course');
   const [uploadingExcel, setUploadingExcel] = useState(false);
 
   // Single question form state
@@ -46,8 +46,8 @@ export function QuestionPlannerPage() {
       await api.post('/dsa/course/import', formData);
       pushToast({
         variant: 'success',
-        title: '12-Week Course Ready!',
-        description: 'Questions scheduled week-by-week (1 Easy, 1 Medium, 1 Hard/day). Day 1 started!',
+        title: '12-Phase Course Ready!',
+        description: 'Questions scheduled phase-by-phase (1 Easy, 1 Medium, 1 Hard/day). Day 1 started!',
       });
       navigate('/dsa');
     } catch (err: unknown) {
@@ -117,7 +117,7 @@ export function QuestionPlannerPage() {
       <div>
         <h1 className="text-2xl font-bold text-main tracking-tight">Question & Course Planner</h1>
         <p className="text-sm text-muted mt-1">
-          Upload a 12-week Excel DSA workbook (saved to <code>server/storage/uploads/planners/</code>) or add custom questions.
+          Upload a phase-wise Excel DSA workbook (saved to <code>server/storage/uploads/planners/</code>) or add custom questions.
         </p>
       </div>
 
@@ -128,9 +128,9 @@ export function QuestionPlannerPage() {
             <FileSpreadsheet className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base font-bold text-main">Upload Weekly Excel DSA Sheet (.xlsx)</h2>
+            <h2 className="text-base font-bold text-main">Upload Phase-Wise Excel DSA Sheet (.xlsx)</h2>
             <p className="text-xs text-muted">
-              Automatically organizes <code>Week-1</code>..<code>Week-12</code> tabs into consecutive days (~1 Easy, 1 Medium, 1 Hard per day) starting Day 1 today.
+              Automatically organizes all phase/week tabs into consecutive days (~1 Easy, 1 Medium, 1 Hard per day) starting Day 1 today.
             </p>
           </div>
         </div>
@@ -141,7 +141,7 @@ export function QuestionPlannerPage() {
             label="Course Track Title"
             value={courseTitle}
             onChange={(e) => setCourseTitle(e.target.value)}
-            placeholder="e.g. 12-Week Placement DSA Mastery"
+            placeholder="e.g. 12-Phase Placement DSA Mastery"
           />
 
           <div className="space-y-1">

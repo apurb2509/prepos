@@ -202,11 +202,24 @@ final class DsaRepository
         return $days;
     }
 
+    public function hasTrackQuestionsForUser(int $userId, int $trackId): bool
+    {
+        $stmt = $this->db->prepare(
+            'SELECT 1
+             FROM questions q
+             INNER JOIN course_day_items ci ON ci.id = q.course_item_id
+             WHERE q.user_id = :uid AND ci.track_id = :tid
+             LIMIT 1'
+        );
+        $stmt->execute(['uid' => $userId, 'tid' => $trackId]);
+        return $stmt->fetchColumn() !== false;
+    }
+
     /**
      * Materializes all course_day_items into the user's `questions` bank in fast batches
      * so Question Library filtering, Daily Engine, 3-Day Exams, and Dashboard analytics stay synced.
      */
-    public function materializeTrackQuestionsForUser(int $userId, int $trackId, string $startedDate): void
+    public function materializeTrackQuestionsForUser(int $userId, int $trackId, ?string $startedDate = null): void
     {
         $itemsStmt = $this->db->prepare(
             'SELECT * FROM course_day_items WHERE track_id = :tid ORDER BY day_number ASC, slot_order ASC'
@@ -228,14 +241,14 @@ final class DsaRepository
         $existingStmt->execute(['uid' => $userId]);
         $existingCodes = array_flip($existingStmt->fetchAll(PDO::FETCH_COLUMN));
 
-        $startDt = new \DateTimeImmutable($startedDate);
+        $startDt = $startedDate !== null ? new \DateTimeImmutable($startedDate) : null;
         $toInsert = [];
         $toUpdate = [];
 
         foreach ($courseItems as $ci) {
             $code = (string) $ci['question_code'];
             $dayNum = (int) $ci['day_number'];
-            $scheduled = $startDt->modify('+' . ($dayNum - 1) . ' days')->format('Y-m-d');
+            $scheduled = $startDt !== null ? $startDt->modify('+' . ($dayNum - 1) . ' days')->format('Y-m-d') : null;
             $topicName = (string) $ci['topic_name'];
             $topicSlug = $this->slugify($topicName);
             $topicId = $topicMap[$topicSlug] ?? null;
@@ -257,7 +270,7 @@ final class DsaRepository
                 'question_code' => $code,
                 'title' => (string) $ci['title'],
                 'problem_statement' => sprintf(
-                    "Week %d · Day %d (%s)\nPlatform: %s (%s)\nNotes: %s",
+                    "Phase-%d · Day %d (%s)\nPlatform: %s (%s)\nNotes: %s",
                     (int) $ci['week_number'],
                     $dayNum,
                     $topicName,
@@ -425,6 +438,14 @@ final class DsaRepository
         $countStmt->execute($params);
         $total = (int) $countStmt->fetchColumn();
 
+        $sort = (string) ($filters['sort'] ?? 'day_asc');
+        $orderSql = match ($sort) {
+            'name_asc' => 'q.title ASC, q.id ASC',
+            'name_desc' => 'q.title DESC, q.id DESC',
+            'difficulty_asc' => "FIELD(q.difficulty, 'easy', 'moderate', 'hard') ASC, COALESCE(q.course_day_number, 9999) ASC",
+            default => 'COALESCE(q.course_day_number, 9999) ASC, q.id ASC',
+        };
+
         $offset = ($page - 1) * $limit;
         $listSql = "SELECT q.id, q.question_code, q.title, q.difficulty, q.subtopic AS topic_name,
                            q.importance, q.source_platform, q.external_url, q.status,
@@ -433,7 +454,7 @@ final class DsaRepository
                     FROM questions q
                     LEFT JOIN question_topics qt ON qt.id = q.topic_id
                     WHERE {$whereSql}
-                    ORDER BY COALESCE(q.course_day_number, 9999) ASC, q.id ASC
+                    ORDER BY {$orderSql}
                     LIMIT {$limit} OFFSET {$offset}";
 
         $stmt = $this->db->prepare($listSql);

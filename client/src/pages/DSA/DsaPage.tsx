@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
+  ArrowRight,
   BookOpen,
   CalendarDays,
   CheckCircle2,
@@ -48,44 +49,74 @@ const STATUS_LABEL: Record<QuestionStatus, string> = {
   skipped: 'Skipped',
 };
 
+function formatPhaseTitle(rawTitle: string | undefined, phaseNum: number): string {
+  if (!rawTitle) return `Phase-${phaseNum}`;
+  return rawTitle.replace(/^Week[\s\-_]*(\d+)/i, 'Phase-$1');
+}
+
 export function DsaPage() {
   const pushToast = useToastStore((s) => s.push);
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [tab, setTab] = useState<DsaTab>('today');
+  const initialTab = (searchParams.get('tab') as DsaTab) || 'today';
+  const [tab, setTab] = useState<DsaTab>(
+    ['today', 'roadmap', 'library', 'resources'].includes(initialTab) ? initialTab : 'today'
+  );
   const [overview, setOverview] = useState<DsaCourseOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
 
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
-  const [selectedWeek, setSelectedWeek] = useState<number | null>(null);
+  const [selectedPhase, setSelectedPhase] = useState<number | null>(null);
   const [editingNoteId, setEditingNoteId] = useState<number | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
   const [updatingQuestionId, setUpdatingQuestionId] = useState<number | null>(null);
 
-  // Library state
+  // Question Library state (always populated, filters: name, topic, difficulty, phase, status, sort)
   const [libItems, setLibItems] = useState<LibraryQuestion[]>([]);
+  const [libTopics, setLibTopics] = useState<string[]>([]);
   const [libLoading, setLibLoading] = useState(false);
   const [libPage, setLibPage] = useState(1);
   const [libTotalPages, setLibTotalPages] = useState(1);
   const [libTotal, setLibTotal] = useState(0);
-  const [libSearch, setLibSearch] = useState('');
-  const [libDifficulty, setLibDifficulty] = useState('');
-  const [libStatus, setLibStatus] = useState('');
-  const [libWeek, setLibWeek] = useState('');
+  const [libSearch, setLibSearch] = useState(searchParams.get('search') || '');
+  const [libDifficulty, setLibDifficulty] = useState(searchParams.get('difficulty') || '');
+  const [libStatus, setLibStatus] = useState(searchParams.get('status') || '');
+  const [libPhase, setLibPhase] = useState(searchParams.get('phase') || '');
+  const [libTopic, setLibTopic] = useState(searchParams.get('topic') || '');
+  const [libSort, setLibSort] = useState(searchParams.get('sort') || 'day_asc');
 
-  const loadCourse = async (weekParam?: number | null, dayParam?: number | null) => {
+  const switchTab = (nextTab: DsaTab) => {
+    setTab(nextTab);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('tab', nextTab);
+    setSearchParams(nextParams, { replace: true });
+  };
+
+  const openLibraryWithFilters = (opts?: { phase?: string; topic?: string }) => {
+    if (opts?.phase !== undefined) setLibPhase(opts.phase);
+    if (opts?.topic !== undefined) setLibTopic(opts.topic);
+    const nextParams = new URLSearchParams();
+    nextParams.set('tab', 'library');
+    if (opts?.phase) nextParams.set('phase', opts.phase);
+    if (opts?.topic) nextParams.set('topic', opts.topic);
+    setSearchParams(nextParams, { replace: true });
+    setTab('library');
+  };
+
+  const loadCourse = async (phaseParam?: number | null, dayParam?: number | null) => {
     setLoading(true);
     try {
       const params: Record<string, number> = {};
-      if (weekParam) params.week = weekParam;
+      if (phaseParam) params.week = phaseParam;
       if (dayParam) params.day = dayParam;
       const res = await api.get('/dsa/course', { params });
       const data = res.data?.data as DsaCourseOverview;
       setOverview(data);
       setSelectedDay(data.journey.active_day_number);
-      setSelectedWeek(data.journey.active_week_number);
+      setSelectedPhase(data.journey.active_week_number);
     } catch {
-      pushToast({ variant: 'error', title: 'Could not load 12-week DSA course' });
+      pushToast({ variant: 'error', title: 'Could not load 12-Phase DSA course' });
     } finally {
       setLoading(false);
     }
@@ -97,15 +128,20 @@ export function DsaPage() {
       const res = await api.get('/dsa/questions', {
         params: {
           page,
-          limit: 15,
+          limit: 25,
           search: libSearch || undefined,
           difficulty: libDifficulty || undefined,
           status: libStatus || undefined,
-          week: libWeek || undefined,
+          phase: libPhase || undefined,
+          topic: libTopic || undefined,
+          sort: libSort || undefined,
         },
       });
       const payload = res.data?.data;
       setLibItems(payload?.items ?? []);
+      if (Array.isArray(payload?.meta?.topics)) {
+        setLibTopics(payload.meta.topics);
+      }
       setLibPage(payload?.page ?? 1);
       setLibTotalPages(payload?.total_pages ?? 1);
       setLibTotal(payload?.total ?? 0);
@@ -121,10 +157,12 @@ export function DsaPage() {
   }, []);
 
   useEffect(() => {
-    if (tab === 'library') {
+    if (tab !== 'library') return;
+    const timer = window.setTimeout(() => {
       void loadLibrary(1);
-    }
-  }, [tab, libDifficulty, libStatus, libWeek]);
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [tab, libSearch, libDifficulty, libStatus, libPhase, libTopic, libSort]);
 
   const handleStartJourney = async () => {
     setStarting(true);
@@ -134,11 +172,11 @@ export function DsaPage() {
       const data = res.data?.data as DsaCourseOverview;
       setOverview(data);
       setSelectedDay(data.journey.active_day_number);
-      setSelectedWeek(data.journey.active_week_number);
+      setSelectedPhase(data.journey.active_week_number);
       pushToast({
         variant: 'success',
         title: 'Day 1 started!',
-        description: 'Your 12-week DSA journey begins today. Good luck!',
+        description: 'Your 12-Phase DSA journey begins today. Good luck!',
       });
     } catch {
       pushToast({ variant: 'error', title: 'Could not start journey' });
@@ -155,8 +193,8 @@ export function DsaPage() {
     if (!questionId) {
       pushToast({
         variant: 'info',
-        title: 'Start your journey first',
-        description: 'Click "Start 12-Week Journey" so Day 1 is tracked on your profile.',
+        title: 'Loading question record',
+        description: 'Please refresh once to sync your question profile.',
       });
       return;
     }
@@ -172,7 +210,7 @@ export function DsaPage() {
         variant: 'success',
         title: nextStatus === 'solved' ? 'Marked solved!' : 'Progress saved',
       });
-      await loadCourse(selectedWeek, selectedDay);
+      await loadCourse(selectedPhase, selectedDay);
       if (tab === 'library') {
         await loadLibrary(libPage);
       }
@@ -183,6 +221,19 @@ export function DsaPage() {
       setEditingNoteId(null);
     }
   };
+
+  const clearLibraryFilters = () => {
+    setLibSearch('');
+    setLibDifficulty('');
+    setLibStatus('');
+    setLibPhase('');
+    setLibTopic('');
+    setLibSort('day_asc');
+  };
+
+  const hasActiveLibraryFilters = Boolean(
+    libSearch || libDifficulty || libStatus || libPhase || libTopic || libSort !== 'day_asc'
+  );
 
   if (loading && !overview) {
     return (
@@ -202,23 +253,23 @@ export function DsaPage() {
       <EmptyState
         icon={<BookOpen className="w-8 h-8" />}
         title="DSA Curriculum unavailable"
-        description="Upload your 12-week Excel planner in Question Planner to generate daily sets."
+        description="Upload your phase-wise Excel planner in Question Planner to generate daily sets."
       />
     );
   }
 
-  const { track, journey, active_day, weeks, active_week_days } = overview;
+  const { track, journey, active_day, weeks: phases, active_week_days } = overview;
 
   return (
     <div className="space-y-6">
-      {/* Top 12-Week Course Header & Journey Control */}
+      {/* Top 12-Phase Course Header & Journey Control */}
       <Card className="relative overflow-hidden border-primary/20">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="primary">
                 <GraduationCap className="w-3.5 h-3.5 mr-1" />
-                {track.total_weeks}-Week Course
+                {track.total_weeks}-Phase Course
               </Badge>
               <Badge variant="default">
                 {track.total_days} Days · {track.total_questions} Questions
@@ -230,19 +281,21 @@ export function DsaPage() {
                 </Badge>
               )}
             </div>
-            <h1 className="text-2xl font-bold text-main tracking-tight">{track.title}</h1>
+            <h1 className="text-2xl font-bold text-main tracking-tight">
+              {track.title.replace(/12-Week/gi, '12-Phase')}
+            </h1>
             <p className="text-sm text-muted max-w-2xl">
               {journey.started
-                ? `Started on ${journey.started_date}. Each day gives up to 3 topic-wise problems (1 Easy, 1 Medium, 1 Hard approximated per week).`
-                : 'Topic-wise 12-week roadmap imported cleanly from your Excel sheet. Start whenever ready — that day becomes Day 1.'}
+                ? `Started on ${journey.started_date}. Each day gives up to 3 topic-wise problems (1 Easy, 1 Medium, 1 Hard approximated per phase).`
+                : 'Topic-wise 12-phase roadmap (5–10 days per phase) imported cleanly from your Excel sheet. Start whenever ready — that day becomes Day 1.'}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             {!journey.started ? (
               <Button onClick={handleStartJourney} loading={starting}>
                 <Play className="w-4 h-4 mr-1.5" />
-                Start 12-Week Journey (Today = Day 1)
+                Start 12-Phase Journey (Today = Day 1)
               </Button>
             ) : (
               <div className="flex items-center gap-4">
@@ -259,10 +312,19 @@ export function DsaPage() {
               </div>
             )}
 
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => openLibraryWithFilters()}
+            >
+              All {track.total_questions} Questions
+              <ArrowRight className="w-3.5 h-3.5 ml-1" />
+            </Button>
+
             <Link to="/planner">
               <Button variant="ghost" size="sm">
                 <Upload className="w-4 h-4 mr-1.5" />
-                Upload / Add Questions
+                Upload / Add
               </Button>
             </Link>
           </div>
@@ -282,14 +344,14 @@ export function DsaPage() {
       <div className="flex flex-wrap items-center gap-2 border-b border-subtle pb-3">
         {[
           { id: 'today' as const, label: `Daily Engine (Day ${journey.active_day_number})`, icon: Sparkles },
-          { id: 'roadmap' as const, label: '12-Week Topic Roadmap', icon: CalendarDays },
-          { id: 'library' as const, label: 'Question Library', icon: Filter },
+          { id: 'roadmap' as const, label: `${track.total_weeks}-Phase Topic Roadmap`, icon: CalendarDays },
+          { id: 'library' as const, label: 'DSA Question Library', icon: Filter },
           { id: 'resources' as const, label: 'Pre-Requisites & Videos', icon: BookOpen },
         ].map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             type="button"
-            onClick={() => setTab(id)}
+            onClick={() => switchTab(id)}
             className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors ${
               tab === id
                 ? 'bg-primary text-white shadow-sm'
@@ -308,7 +370,7 @@ export function DsaPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                {active_day.week_title}
+                {formatPhaseTitle(active_day.week_title, active_day.week_number)}
               </p>
               <h2 className="text-xl font-bold text-main">
                 Day {active_day.day_number} · {active_day.topic_focus}
@@ -376,7 +438,7 @@ export function DsaPage() {
             <Card>
               <h3 className="text-sm font-semibold text-main mb-3 flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-primary" />
-                Week {active_day.week_number} Study Playlists & Guidance
+                Phase-{active_day.week_number} Study Playlists & Guidance
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                 {active_day.study_resources.map((res, idx) => (
@@ -407,32 +469,46 @@ export function DsaPage() {
         </div>
       )}
 
-      {/* TAB 2: 12-WEEK ROADMAP */}
+      {/* TAB 2: 12-PHASE TOPIC ROADMAP */}
       {tab === 'roadmap' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap gap-2">
-            {weeks.map((w) => {
-              const active = w.week_number === selectedWeek;
-              return (
-                <button
-                  key={w.id}
-                  type="button"
-                  onClick={() => void loadCourse(w.week_number, selectedDay)}
-                  className={`px-3 py-2 rounded-xl text-left border transition-colors ${
-                    active
-                      ? 'bg-primary text-white border-primary'
-                      : 'bg-card text-main border-subtle hover:border-primary/50'
-                  }`}
-                >
-                  <p className="text-xs font-bold">
-                    Week {w.week_number} ({w.solved_count}/{w.question_count})
-                  </p>
-                  <p className={`text-[11px] truncate max-w-[160px] ${active ? 'text-white/85' : 'text-muted'}`}>
-                    {w.topic_label}
-                  </p>
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2">
+              {phases.map((p) => {
+                const active = p.week_number === selectedPhase;
+                const phaseDaysCount = Math.max(1, p.end_day_number - p.start_day_number + 1);
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => void loadCourse(p.week_number, selectedDay)}
+                    className={`px-3 py-2 rounded-xl text-left border transition-colors ${
+                      active
+                        ? 'bg-primary text-white border-primary'
+                        : 'bg-card text-main border-subtle hover:border-primary/50'
+                    }`}
+                  >
+                    <p className="text-xs font-bold">
+                      Phase-{p.week_number} ({p.solved_count}/{p.question_count}) · {phaseDaysCount}d
+                    </p>
+                    <p className={`text-[11px] truncate max-w-[165px] ${active ? 'text-white/85' : 'text-muted'}`}>
+                      {p.topic_label}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {selectedPhase && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => openLibraryWithFilters({ phase: String(selectedPhase) })}
+              >
+                View Phase-{selectedPhase} in Library
+                <ArrowRight className="w-3.5 h-3.5 ml-1" />
+              </Button>
+            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -443,13 +519,15 @@ export function DsaPage() {
                     <h3 className="text-sm font-bold text-main">
                       Day {day.day_number} · {day.topic_focus}
                     </h3>
-                    <p className="text-xs text-muted">Week {day.week_number}, Day {day.day_in_week}</p>
+                    <p className="text-xs text-muted">
+                      Phase-{day.week_number}, Day {day.day_in_week}
+                    </p>
                   </div>
                   <Button
                     size="sm"
                     variant="ghost"
                     onClick={() => {
-                      setTab('today');
+                      switchTab('today');
                       void loadCourse(day.week_number, day.day_number);
                     }}
                   >
@@ -502,72 +580,104 @@ export function DsaPage() {
         </div>
       )}
 
-      {/* TAB 3: QUESTION LIBRARY (SERVER-SIDE FILTER + PAGINATION) */}
+      {/* TAB 3: DSA QUESTION LIBRARY (ALWAYS POPULATED + NAME, TOPIC, DIFFICULTY, PHASE, STATUS FILTERS + DIRECT LINKS) */}
       {tab === 'library' && (
         <Card className="space-y-4">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-main">DSA Question Library</h2>
               <p className="text-xs text-muted">
-                {journey.started
-                  ? `${libTotal} total questions synced to your profile (Week 1–12 + personal additions).`
-                  : 'Start your 12-week journey first to populate and track all 251 course questions here.'}
+                {libTotal} problem(s) across Phases 1–{track.total_weeks}. Click any question title or &quot;Open&quot; to jump directly to the problem.
               </p>
             </div>
+            {hasActiveLibraryFilters && (
+              <Button size="sm" variant="ghost" onClick={clearLibraryFilters}>
+                Clear Filters
+              </Button>
+            )}
+          </div>
 
-            <div className="flex flex-wrap gap-2">
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  value={libSearch}
-                  onChange={(e) => setLibSearch(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') void loadLibrary(1);
-                  }}
-                  placeholder="Search title or topic..."
-                  className="pl-8 pr-3 py-1.5 text-xs rounded-xl bg-app border border-subtle text-main focus:outline-none focus:border-primary"
-                />
-              </div>
+          {/* Multi-filter grid: Name Search, Topic, Difficulty, Phase, Status, Sort */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+            <div className="relative lg:col-span-2">
+              <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                aria-label="Search by question name"
+                value={libSearch}
+                onChange={(e) => setLibSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void loadLibrary(1);
+                }}
+                placeholder="Search question name or code..."
+                className="w-full pl-8 pr-3 py-2 text-xs rounded-xl bg-app border border-subtle text-main focus:outline-none focus:border-primary"
+              />
+            </div>
 
+            <select
+              aria-label="Filter by topic"
+              value={libTopic}
+              onChange={(e) => setLibTopic(e.target.value)}
+              className="px-2.5 py-2 text-xs rounded-xl bg-app border border-subtle text-main focus:outline-none focus:border-primary"
+            >
+              <option value="">All Topics</option>
+              {libTopics.map((topicName) => (
+                <option key={topicName} value={topicName}>
+                  {topicName}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filter by difficulty"
+              value={libDifficulty}
+              onChange={(e) => setLibDifficulty(e.target.value)}
+              className="px-2.5 py-2 text-xs rounded-xl bg-app border border-subtle text-main focus:outline-none focus:border-primary"
+            >
+              <option value="">All Difficulties</option>
+              <option value="easy">Easy</option>
+              <option value="moderate">Medium</option>
+              <option value="hard">Hard</option>
+            </select>
+
+            <select
+              aria-label="Filter by phase"
+              value={libPhase}
+              onChange={(e) => setLibPhase(e.target.value)}
+              className="px-2.5 py-2 text-xs rounded-xl bg-app border border-subtle text-main focus:outline-none focus:border-primary"
+            >
+              <option value="">All Phases</option>
+              {phases.map((p) => (
+                <option key={p.week_number} value={String(p.week_number)}>
+                  Phase-{p.week_number}: {p.topic_label}
+                </option>
+              ))}
+            </select>
+
+            <div className="grid grid-cols-2 gap-2">
               <select
-                value={libDifficulty}
-                onChange={(e) => setLibDifficulty(e.target.value)}
-                className="px-2.5 py-1.5 text-xs rounded-xl bg-app border border-subtle text-main"
-              >
-                <option value="">All Difficulties</option>
-                <option value="easy">Easy</option>
-                <option value="moderate">Medium</option>
-                <option value="hard">Hard</option>
-              </select>
-
-              <select
+                aria-label="Filter by status"
                 value={libStatus}
                 onChange={(e) => setLibStatus(e.target.value)}
-                className="px-2.5 py-1.5 text-xs rounded-xl bg-app border border-subtle text-main"
+                className="px-2 py-2 text-xs rounded-xl bg-app border border-subtle text-main focus:outline-none focus:border-primary"
               >
-                <option value="">All Statuses</option>
+                <option value="">All Status</option>
                 <option value="not_started">Not Started</option>
                 <option value="attempted">Attempted</option>
                 <option value="solved">Solved</option>
-                <option value="needs_revision">Needs Revision</option>
+                <option value="needs_revision">Revision</option>
               </select>
 
               <select
-                value={libWeek}
-                onChange={(e) => setLibWeek(e.target.value)}
-                className="px-2.5 py-1.5 text-xs rounded-xl bg-app border border-subtle text-main"
+                aria-label="Sort questions"
+                value={libSort}
+                onChange={(e) => setLibSort(e.target.value)}
+                className="px-2 py-2 text-xs rounded-xl bg-app border border-subtle text-main focus:outline-none focus:border-primary"
               >
-                <option value="">All Weeks</option>
-                {weeks.map((w) => (
-                  <option key={w.week_number} value={String(w.week_number)}>
-                    Week {w.week_number}
-                  </option>
-                ))}
+                <option value="day_asc">Phase Order</option>
+                <option value="name_asc">Name (A-Z)</option>
+                <option value="name_desc">Name (Z-A)</option>
+                <option value="difficulty_asc">Difficulty</option>
               </select>
-
-              <Button size="sm" variant="secondary" onClick={() => void loadLibrary(1)}>
-                Apply
-              </Button>
             </div>
           </div>
 
@@ -577,11 +687,7 @@ export function DsaPage() {
             <EmptyState
               icon={<Search className="w-8 h-8" />}
               title="No matching questions found"
-              description={
-                journey.started
-                  ? 'Try clearing your filters or upload custom questions in Question Planner.'
-                  : 'Click "Start 12-Week Journey" above to activate your question bank.'
-              }
+              description="Try clearing or adjusting your topic, difficulty, phase, or name filters."
             />
           ) : (
             <>
@@ -589,11 +695,12 @@ export function DsaPage() {
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-subtle text-muted">
-                      <th className="py-2.5 px-2">Day / Code</th>
-                      <th className="py-2.5 px-2">Question</th>
+                      <th className="py-2.5 px-2">Phase / Day</th>
+                      <th className="py-2.5 px-2">Question Name</th>
                       <th className="py-2.5 px-2">Topic</th>
                       <th className="py-2.5 px-2">Difficulty</th>
                       <th className="py-2.5 px-2">Status</th>
+                      <th className="py-2.5 px-2 text-right">Solve Link</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-subtle">
@@ -602,7 +709,9 @@ export function DsaPage() {
                       return (
                         <tr key={q.id} className="hover:bg-app/60">
                           <td className="py-2.5 px-2 whitespace-nowrap font-mono text-muted">
-                            {q.course_day_number ? `Day ${q.course_day_number}` : q.question_code}
+                            {q.course_week_number && q.course_day_number
+                              ? `Phase-${q.course_week_number} · D${q.course_day_number}`
+                              : q.question_code}
                           </td>
                           <td className="py-2.5 px-2">
                             {q.external_url ? (
@@ -610,24 +719,30 @@ export function DsaPage() {
                                 href={q.external_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="font-semibold text-main hover:text-primary inline-flex items-center gap-1"
+                                className="font-semibold text-main hover:text-primary hover:underline"
                               >
                                 {q.title}
-                                <ExternalLink className="w-3 h-3 text-muted" />
                               </a>
                             ) : (
                               <span className="font-semibold text-main">{q.title}</span>
                             )}
-                            <span className="ml-2 text-[11px] text-muted">
-                              {q.source_platform}
-                            </span>
+                            <span className="ml-2 text-[11px] text-muted">{q.source_platform}</span>
                           </td>
-                          <td className="py-2.5 px-2 text-muted">{q.topic_name || 'General'}</td>
+                          <td className="py-2.5 px-2">
+                            <button
+                              type="button"
+                              onClick={() => setLibTopic(q.topic_name || '')}
+                              className="text-muted hover:text-primary hover:underline text-left"
+                            >
+                              {q.topic_name || 'General'}
+                            </button>
+                          </td>
                           <td className="py-2.5 px-2">
                             <Badge variant={meta.badge}>{meta.label}</Badge>
                           </td>
                           <td className="py-2.5 px-2">
                             <select
+                              aria-label={`Library status for ${q.title}`}
                               value={q.status}
                               disabled={updatingQuestionId === q.id}
                               onChange={(e) =>
@@ -641,6 +756,21 @@ export function DsaPage() {
                                 </option>
                               ))}
                             </select>
+                          </td>
+                          <td className="py-2.5 px-2 text-right whitespace-nowrap">
+                            {q.external_url ? (
+                              <a
+                                href={q.external_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/15 text-primary font-semibold hover:bg-primary/25 transition-colors"
+                              >
+                                Open
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
+                            ) : (
+                              <span className="text-muted">—</span>
+                            )}
                           </td>
                         </tr>
                       );
@@ -854,4 +984,3 @@ function DailyQuestionCard({
     </Card>
   );
 }
-

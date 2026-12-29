@@ -24,7 +24,7 @@ final class DsaController
 
         try {
             $data = $this->service->getCourseOverview($userId, $week, $day);
-            Response::json(true, $data, '12-week DSA course loaded.');
+            Response::json(true, $data, '12-Phase DSA course loaded.');
         } catch (\Throwable $e) {
             Response::json(false, null, $e->getMessage(), 500);
         }
@@ -35,7 +35,7 @@ final class DsaController
         $userId = (int) $request->authUser['id'];
         try {
             $data = $this->service->startJourney($userId);
-            Response::json(true, $data, 'Your 12-week DSA journey has started — today is Day 1!');
+            Response::json(true, $data, 'Your 12-Phase DSA journey has started — today is Day 1!');
         } catch (\Throwable $e) {
             Response::json(false, null, $e->getMessage(), 500);
         }
@@ -79,7 +79,7 @@ final class DsaController
 
         try {
             $data = $this->service->importUploadedWorkbook($userId, (string) $file['tmp_name'], $origName, $title);
-            Response::json(true, $data, 'Excel workbook parsed and scheduled week-by-week!', 201);
+            Response::json(true, $data, 'Excel workbook parsed and scheduled phase-by-phase!', 201);
         } catch (\Throwable $e) {
             Response::json(false, null, 'Failed to parse workbook: ' . $e->getMessage(), 422);
         }

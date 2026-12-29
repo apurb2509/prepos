@@ -68,7 +68,7 @@ final class DsaCourseImporter
     public static function buildPlanFromWorkbook(
         string $filePath,
         string $slug = 'prepos-12-week-dsa',
-        string $title = '12-Week Placement DSA Mastery'
+        string $title = '12-Phase Placement DSA Mastery'
     ): array {
         $parsed = SimpleXlsxReader::parseFile($filePath, static function (string $sheetName): bool {
             $trimmed = trim($sheetName);
@@ -98,7 +98,7 @@ final class DsaCourseImporter
                 $extracted = self::extractWeekData($sheet['rows'], $weekNum, $cleanTopic);
                 $rawWeeks[$weekNum] = [
                     'week_number' => $weekNum,
-                    'title' => "Week {$weekNum}: {$cleanTopic}",
+                    'title' => "Phase-{$weekNum}: {$cleanTopic}",
                     'topic_label' => $cleanTopic,
                     'study_resources' => $extracted['study_resources'],
                     'questions' => $extracted['questions'],
@@ -188,7 +188,7 @@ final class DsaCourseImporter
         string $filePath,
         ?int $userId = null,
         string $slug = 'prepos-12-week-dsa',
-        string $title = '12-Week Placement DSA Mastery',
+        string $title = '12-Phase Placement DSA Mastery',
         bool $isSystem = true,
         ?PDO $pdo = null
     ): array {
@@ -217,7 +217,7 @@ final class DsaCourseImporter
                 );
                 $upd->execute([
                     'title' => $plan['title'],
-                    'description' => 'Structured 12-week topic-wise DSA course approximating 1 Easy, 1 Moderate, and 1 Hard problem per day from Day 1.',
+                    'description' => 'Structured 12-phase topic-wise DSA course approximating 1 Easy, 1 Medium, and 1 Hard problem per day from Day 1.',
                     'source_filename' => $plan['source_filename'],
                     'total_weeks' => $plan['total_weeks'],
                     'total_days' => $plan['total_days'],
@@ -240,7 +240,7 @@ final class DsaCourseImporter
                     'user_id' => $userId,
                     'slug' => $plan['slug'],
                     'title' => $plan['title'],
-                    'description' => 'Structured 12-week topic-wise DSA course approximating 1 Easy, 1 Moderate, and 1 Hard problem per day from Day 1.',
+                    'description' => 'Structured 12-phase topic-wise DSA course approximating 1 Easy, 1 Medium, and 1 Hard problem per day from Day 1.',
                     'source_filename' => $plan['source_filename'],
                     'total_weeks' => $plan['total_weeks'],
                     'total_days' => $plan['total_days'],

@@ -9,8 +9,8 @@ const mockNotStartedOverview = {
   track: {
     id: 1,
     slug: 'prepos-12-week-dsa',
-    title: '12-Week Placement DSA Mastery',
-    description: 'Topic-wise 12-week plan',
+    title: '12-Phase Placement DSA Mastery',
+    description: 'Topic-wise 12-phase plan',
     source_filename: 'planner_file_excel.xlsx',
     total_weeks: 12,
     total_days: 87,
@@ -36,7 +36,7 @@ const mockNotStartedOverview = {
     week_number: 1,
     day_in_week: 1,
     topic_focus: 'Math',
-    week_title: 'Week 1: Maths + Time Complexity',
+    week_title: 'Phase-1: Maths + Time Complexity',
     week_topic: 'Maths + Time Complexity',
     study_resources: [],
     items: [
@@ -109,7 +109,7 @@ const mockNotStartedOverview = {
     {
       id: 1,
       week_number: 1,
-      title: 'Week 1: Maths + Time Complexity',
+      title: 'Phase-1: Maths + Time Complexity',
       topic_label: 'Maths + Time Complexity',
       start_day_number: 1,
       end_day_number: 6,
@@ -121,12 +121,12 @@ const mockNotStartedOverview = {
   active_week_days: [],
 };
 
-describe('Phase 2: 12-Week DSA Course & Planner', () => {
+describe('Phase 2: 12-Phase DSA Course & Planner', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('starts 12-week journey from Day 1 and marks a question solved', async () => {
+  it('starts 12-phase journey from Day 1, marks solved, and lists questions with topic/phase/name filters', async () => {
     const startedOverview = {
       ...mockNotStartedOverview,
       journey: {
@@ -144,10 +144,41 @@ describe('Phase 2: 12-Week DSA Course & Planner', () => {
     };
 
     let started = false;
-    vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+    const getSpy = vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
       if (url === '/auth/csrf') return { data: { data: { csrf_token: 'csrf-1' } } };
       if (url === '/dsa/course') {
         return { data: { data: started ? startedOverview : mockNotStartedOverview } };
+      }
+      if (url === '/dsa/questions') {
+        return {
+          data: {
+            data: {
+              items: [
+                {
+                  id: 100,
+                  question_code: 'W01-Q01',
+                  title: 'Addition Of Two Numbers',
+                  difficulty: 'easy',
+                  topic_name: 'Math',
+                  importance: 2,
+                  source_platform: 'GeeksforGeeks',
+                  external_url: 'https://practice.geeksforgeeks.org/problems/addition-of-two-numbers0812/1',
+                  status: 'solved',
+                  scheduled_date: '2026-12-29',
+                  course_day_number: 1,
+                  course_week_number: 1,
+                  personal_notes: null,
+                  completed_at: null,
+                },
+              ],
+              total: 1,
+              page: 1,
+              limit: 25,
+              total_pages: 1,
+              meta: { topics: ['Math', 'DP'], platforms: ['GeeksforGeeks'] },
+            },
+          },
+        };
       }
       return { data: { data: {} } };
     });
@@ -169,11 +200,11 @@ describe('Phase 2: 12-Week DSA Course & Planner', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/12-week placement dsa mastery/i)).toBeInTheDocument();
+      expect(screen.getByText(/12-phase placement dsa mastery/i)).toBeInTheDocument();
       expect(screen.getByText(/addition of two numbers/i)).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /start 12-week journey/i }));
+    fireEvent.click(screen.getByRole('button', { name: /start 12-phase journey/i }));
 
     await waitFor(() => {
       expect(postSpy).toHaveBeenCalledWith('/dsa/course/start');
@@ -186,6 +217,29 @@ describe('Phase 2: 12-Week DSA Course & Planner', () => {
 
     await waitFor(() => {
       expect(patchSpy).toHaveBeenCalledWith('/dsa/questions/100', { status: 'solved' });
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /dsa question library/i }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/filter by topic/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/filter by phase/i)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /open/i })).toHaveAttribute(
+        'href',
+        'https://practice.geeksforgeeks.org/problems/addition-of-two-numbers0812/1'
+      );
+    });
+
+    fireEvent.change(screen.getByLabelText(/filter by topic/i), { target: { value: 'Math' } });
+    fireEvent.change(screen.getByLabelText(/sort questions/i), { target: { value: 'name_asc' } });
+
+    await waitFor(() => {
+      expect(getSpy).toHaveBeenCalledWith(
+        '/dsa/questions',
+        expect.objectContaining({
+          params: expect.objectContaining({ topic: 'Math', sort: 'name_asc' }),
+        })
+      );
     });
   });
 

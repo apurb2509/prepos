@@ -20,6 +20,10 @@ final class DsaService
         $track = $this->ensureTrackExists($userId);
         $trackId = (int) $track['id'];
 
+        if (!$this->repo->hasTrackQuestionsForUser($userId, $trackId)) {
+            $this->repo->materializeTrackQuestionsForUser($userId, $trackId, null);
+        }
+
         $prefs = $this->settings->getProfileAndSettings($userId);
         $timezone = (string) ($prefs['settings']['timezone'] ?? 'Asia/Kolkata');
         $today = (new \DateTimeImmutable('now', new \DateTimeZone($timezone)))->format('Y-m-d');
@@ -161,15 +165,22 @@ final class DsaService
 
     public function listLibraryQuestions(int $userId, array $query): array
     {
+        $track = $this->ensureTrackExists($userId);
+        $trackId = (int) $track['id'];
+        if (!$this->repo->hasTrackQuestionsForUser($userId, $trackId)) {
+            $this->repo->materializeTrackQuestionsForUser($userId, $trackId, null);
+        }
+
         $page = max(1, (int) ($query['page'] ?? 1));
-        $limit = max(5, min(50, (int) ($query['limit'] ?? 20)));
+        $limit = max(5, min(100, (int) ($query['limit'] ?? 25)));
         $filters = [
             'difficulty' => trim((string) ($query['difficulty'] ?? '')),
             'status' => trim((string) ($query['status'] ?? '')),
             'topic' => trim((string) ($query['topic'] ?? '')),
             'platform' => trim((string) ($query['platform'] ?? '')),
-            'week' => trim((string) ($query['week'] ?? '')),
+            'week' => trim((string) ($query['week'] ?? $query['phase'] ?? '')),
             'search' => trim((string) ($query['search'] ?? '')),
+            'sort' => trim((string) ($query['sort'] ?? 'day_asc')),
         ];
 
         $result = $this->repo->getPaginatedQuestions($userId, $filters, $page, $limit);
