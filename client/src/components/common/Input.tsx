@@ -39,7 +39,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             className={`w-full px-3.5 py-2.5 text-sm rounded-xl bg-app border ${
               error
                 ? isTooltip
-                  ? '!border-[#DC2626] !bg-red-50/75 focus:!ring-[#DC2626]/25'
+                  ? '!border-[#DC2626] focus:!border-[#DC2626] !bg-red-50/75 focus:!ring-[#DC2626]/25 focus:!outline-none'
                   : 'border-error focus:ring-error/30'
                 : 'border-subtle focus:border-primary focus:ring-primary/25'
             } text-main placeholder:text-muted/60 focus:outline-none focus:ring-2 ${className}`}

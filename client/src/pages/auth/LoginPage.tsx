@@ -111,11 +111,13 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
 
   const loginForm = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
+    reValidateMode: 'onChange',
     defaultValues: { identifier: '', password: '', remember_me: false },
   });
 
   const registerForm = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
+    reValidateMode: 'onChange',
     defaultValues: {
       first_name: '',
       last_name: '',
@@ -229,7 +231,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
   };
 
   const inputBaseClass =
-    '!bg-white/65 backdrop-blur-md !text-[#0F172A] !border-white/85 placeholder:!text-[#64748B] focus:!border-[#12165c] focus:!ring-[#12165c]/20';
+    '!bg-white/65 backdrop-blur-md !text-[#0F172A] border-white/85 placeholder:!text-[#64748B] focus:border-[#12165c] focus:ring-[#12165c]/20';
 
   return (
     <div className="relative h-dvh w-screen overflow-hidden flex items-center justify-center p-3 sm:p-4 lg:px-6 lg:py-3 bg-[#F7F8FC] text-[#172033]">
@@ -579,7 +581,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                               tabIndex={isRegister ? 0 : -1}
                               className={`flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-xl border focus:outline-none focus:ring-2 ${inputBaseClass} ${
                                 registerForm.formState.errors.phone?.message
-                                  ? '!border-[#DC2626] !bg-red-50/75 focus:!ring-[#DC2626]/25'
+                                  ? '!border-[#DC2626] focus:!border-[#DC2626] !bg-red-50/75 focus:!ring-[#DC2626]/25'
                                   : ''
                               }`}
                               name={regPhone.name}
