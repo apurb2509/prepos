@@ -111,37 +111,37 @@ export function NotFoundPage() {
       key: 'front',
       transform: 'translateZ(var(--cube-half))',
       surfaceClass:
-        'bg-white/75 dark:bg-slate-200/50 border-slate-400/80 dark:border-white/75',
+        'bg-white/[0.10] dark:bg-white/[0.06] border-slate-400/75 dark:border-white/65',
     },
     {
       key: 'back',
       transform: 'rotateY(180deg) translateZ(var(--cube-half))',
       surfaceClass:
-        'bg-slate-200/70 dark:bg-slate-400/40 border-slate-400/70 dark:border-white/60',
+        'bg-slate-200/[0.06] dark:bg-white/[0.03] border-slate-400/60 dark:border-white/45',
     },
     {
       key: 'right',
       transform: 'rotateY(90deg) translateZ(var(--cube-half))',
       surfaceClass:
-        'bg-slate-100/72 dark:bg-slate-300/45 border-slate-400/75 dark:border-white/70',
+        'bg-slate-100/[0.08] dark:bg-white/[0.04] border-slate-400/70 dark:border-white/55',
     },
     {
       key: 'left',
       transform: 'rotateY(-90deg) translateZ(var(--cube-half))',
       surfaceClass:
-        'bg-slate-100/72 dark:bg-slate-300/45 border-slate-400/75 dark:border-white/70',
+        'bg-slate-100/[0.08] dark:bg-white/[0.04] border-slate-400/70 dark:border-white/55',
     },
     {
       key: 'top',
       transform: 'rotateX(90deg) translateZ(var(--cube-half))',
       surfaceClass:
-        'bg-white/85 dark:bg-white/55 border-slate-300/90 dark:border-white/85',
+        'bg-white/[0.16] dark:bg-white/[0.10] border-slate-300/85 dark:border-white/75',
     },
     {
       key: 'bottom',
       transform: 'rotateX(-90deg) translateZ(var(--cube-half))',
       surfaceClass:
-        'bg-slate-300/70 dark:bg-slate-500/40 border-slate-400/75 dark:border-white/55',
+        'bg-slate-300/[0.06] dark:bg-white/[0.03] border-slate-400/60 dark:border-white/40',
     },
   ];
 
@@ -164,17 +164,17 @@ export function NotFoundPage() {
         <div className="w-[580px] h-[580px] rounded-full bg-[#3730A3]/10 dark:bg-[#3730A3]/20 blur-[120px]" />
       </div>
 
-      {/* Centered wide 4 [Interactive Less-Translucent Sharp Ice Cube over 0] 4 Composition */}
+      {/* Centered wide 4 [Interactive Crystal-Translucent Sharp Ice Cube over 0] 4 Composition */}
       <div className="relative z-10 flex w-full max-w-7xl items-center justify-center px-4 sm:px-10">
         <div
           aria-label="404"
-          className="relative flex w-full items-center justify-center gap-4 sm:gap-10 md:gap-14 font-black tracking-tight leading-none text-[clamp(9.5rem,30vw,24rem)] text-main/90"
+          className="relative flex w-full items-center justify-center gap-4 sm:gap-10 md:gap-14 font-black tracking-tight leading-none text-[clamp(9.5rem,30vw,24rem)] text-main/95"
         >
           <span className="inline-block">4</span>
 
-          {/* Center 0 with crisp sharp-cornered frosted 3D Ice Cube layered directly in front */}
+          {/* Center 0 with crisp crystal-translucent 3D Ice Cube layered directly in front */}
           <span className="relative inline-flex items-center justify-center px-4 sm:px-10">
-            <span className="opacity-65">0</span>
+            <span className="opacity-95">0</span>
 
             <div
               data-testid="ice-cube-404"
@@ -195,18 +195,18 @@ export function NotFoundPage() {
                 {faces.map((face) => (
                   <div
                     key={face.key}
-                    className={`absolute inset-0 rounded-none border-[1.5px] backdrop-blur-[16px] ${face.surfaceClass}`}
+                    className={`absolute inset-0 rounded-none border-[1.5px] backdrop-blur-[2px] ${face.surfaceClass}`}
                     style={{
                       transform: face.transform,
                       backfaceVisibility: 'visible',
                       boxShadow:
-                        'inset 0 0 0 1px rgba(255, 255, 255, 0.5), inset 0 0 40px rgba(255, 255, 255, 0.35), 0 16px 44px rgba(15, 23, 42, 0.22)',
+                        'inset 0 0 0 1px rgba(255, 255, 255, 0.25), inset 0 0 22px rgba(255, 255, 255, 0.14), 0 12px 32px rgba(15, 23, 42, 0.12)',
                     }}
                   >
                     {/* Crisp edge-to-vertex ice specular sheen */}
                     <div
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-none bg-gradient-to-br from-white/50 via-white/15 to-slate-900/12 pointer-events-none"
+                      className="absolute inset-0 rounded-none bg-gradient-to-br from-white/25 via-transparent to-slate-900/5 pointer-events-none"
                     />
                     {/* Sharp vertex corner glints where cube edges intersect */}
                     {vertexCornerClasses.map((posClass) => (
@@ -226,8 +226,8 @@ export function NotFoundPage() {
         </div>
       </div>
 
-      {/* Minimal caption + return button below */}
-      <div className="relative z-10 mt-10 flex flex-col items-center gap-4 text-center px-4">
+      {/* Minimal caption + return button spaced cleanly below so rotating cube never overlaps */}
+      <div className="relative z-10 mt-[clamp(4.5rem,11vh,7.5rem)] flex flex-col items-center gap-4 text-center px-4">
         <p className="text-lg sm:text-xl font-medium tracking-wide text-muted">
           Page not found
         </p>
