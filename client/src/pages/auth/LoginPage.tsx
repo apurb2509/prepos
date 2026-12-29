@@ -80,8 +80,8 @@ export function LoginPage() {
         className="absolute inset-0 bg-gradient-to-b from-white/65 via-white/35 to-white/60"
       />
 
-      <div className="relative z-10 w-full max-w-4xl space-y-6">
-        {/* PrepOS brand header above the login area */}
+      <div className="relative z-10 w-full max-w-md mx-auto space-y-6">
+        {/* PrepOS brand header centered above the login box */}
         <div className="text-center space-y-2">
           <div className="inline-flex justify-center">
             <BrandLogo size="md" variant="light" />
@@ -94,13 +94,13 @@ export function LoginPage() {
           </p>
         </div>
 
-        {/* Milo Mascot + Frosted Glass Login Box */}
-        <div className="flex flex-col md:flex-row items-center justify-center gap-6 md:gap-10">
-          <div className="shrink-0">
+        {/* Centered Frosted Glass Login Box with Milo perched right beside it */}
+        <div className="relative">
+          <div className="mb-3 flex justify-center md:mb-0 md:block md:absolute md:-left-[188px] md:top-1/2 md:-translate-y-1/2 z-20">
             <MiloMascot mood={miloMood} lookProgress={Math.min(1, identifierLength / 24)} />
           </div>
 
-          <div className="w-full max-w-md space-y-4">
+          <div className="space-y-4">
             <div className="rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.16)] p-6 sm:p-7">
               <form
                 onSubmit={handleSubmit(onSubmit)}
