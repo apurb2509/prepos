@@ -176,7 +176,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
     '!bg-white/65 backdrop-blur-md !text-[#0F172A] !border-white/85 placeholder:!text-[#64748B] focus:!border-[#12165c] focus:!ring-[#12165c]/20 [&+p]:!text-[#DC2626]';
 
   return (
-    <div className="relative h-dvh w-screen overflow-hidden flex items-center justify-center p-4 sm:p-6 lg:px-10 lg:py-6 bg-[#F7F8FC] text-[#172033]">
+    <div className="relative h-dvh w-screen overflow-hidden flex items-center justify-center p-4 sm:p-5 lg:px-8 lg:py-4 bg-[#F7F8FC] text-[#172033]">
       {/* Rotating workspace background photos (3.5s interval) */}
       {LANDING_IMAGES.map((src, idx) => (
         <img
@@ -215,7 +215,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
             <div
               data-testid="auth-flip-card"
               data-auth-mode={mode}
-              className="w-full max-w-[395px] space-y-3"
+              className="w-full max-w-[420px] space-y-2.5"
               style={{ perspective: '1400px' }}
             >
               <h1 className="text-center text-xl font-bold tracking-tight text-[#12165c]">
@@ -234,7 +234,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                 {/* FRONT FACE: Login Box */}
                 <div
                   aria-hidden={isRegister}
-                  className={`[grid-area:1/1] rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.16)] px-6 py-7 min-h-[395px] flex flex-col justify-center ${
+                  className={`[grid-area:1/1] rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.16)] px-6 py-8 min-h-[455px] flex flex-col justify-center ${
                     isRegister ? 'pointer-events-none' : 'pointer-events-auto'
                   }`}
                   style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}
@@ -333,10 +333,10 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                   </form>
                 </div>
 
-                {/* BACK FACE: Register Box (fits cleanly inside left 50% & single screen) */}
+                {/* BACK FACE: Register Box (generous height & breathing space inside left 50%) */}
                 <div
                   aria-hidden={!isRegister}
-                  className={`[grid-area:1/1] rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.16)] px-5 py-6 min-h-[395px] flex flex-col justify-center ${
+                  className={`[grid-area:1/1] rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.16)] px-6 py-8 min-h-[455px] flex flex-col justify-center ${
                     isRegister ? 'pointer-events-auto' : 'pointer-events-none'
                   }`}
                   style={{
@@ -347,16 +347,16 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                 >
                   <form
                     onSubmit={registerForm.handleSubmit(onRegisterSubmit)}
-                    className="space-y-3 [&_label]:!text-[#1E293B] [&_label]:!font-semibold"
+                    className="space-y-4 [&_label]:!text-[#1E293B] [&_label]:!font-semibold"
                     noValidate
                   >
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-2 gap-3">
                       <Input
                         id="reg-full-name"
                         label="Full Name"
                         placeholder="Apurb Baba"
                         tabIndex={isRegister ? 0 : -1}
-                        className={`!py-2 !px-3 ${inputBaseClass}`}
+                        className={`!py-2.5 !px-3.5 ${inputBaseClass}`}
                         error={registerForm.formState.errors.full_name?.message}
                         name={regFullName.name}
                         ref={regFullName.ref}
@@ -375,7 +375,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                         label="Username"
                         placeholder="apurb_dev"
                         tabIndex={isRegister ? 0 : -1}
-                        className={`!py-2 !px-3 ${inputBaseClass}`}
+                        className={`!py-2.5 !px-3.5 ${inputBaseClass}`}
                         error={registerForm.formState.errors.username?.message}
                         name={regUsername.name}
                         ref={regUsername.ref}
@@ -391,14 +391,14 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                       />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-2 gap-3">
                       <Input
                         id="reg-email"
                         label="Email Address"
                         type="email"
                         placeholder="you@example.com"
                         tabIndex={isRegister ? 0 : -1}
-                        className={`!py-2 !px-3 ${inputBaseClass}`}
+                        className={`!py-2.5 !px-3.5 ${inputBaseClass}`}
                         error={registerForm.formState.errors.email?.message}
                         name={regEmail.name}
                         ref={regEmail.ref}
@@ -417,7 +417,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                         label="Phone (Optional)"
                         placeholder="+91 9876543210"
                         tabIndex={isRegister ? 0 : -1}
-                        className={`!py-2 !px-3 ${inputBaseClass}`}
+                        className={`!py-2.5 !px-3.5 ${inputBaseClass}`}
                         error={registerForm.formState.errors.phone?.message}
                         name={regPhone.name}
                         ref={regPhone.ref}
@@ -434,7 +434,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                     </div>
 
                     <div
-                      className="grid grid-cols-2 gap-2.5"
+                      className="grid grid-cols-2 gap-3"
                       onFocus={() => setFocusedField('password')}
                       onBlur={(e) => {
                         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
@@ -449,7 +449,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                           type={showRegPassword ? 'text' : 'password'}
                           placeholder="Min 8 chars"
                           tabIndex={isRegister ? 0 : -1}
-                          className={`!py-2 !pl-3 !pr-8 ${inputBaseClass}`}
+                          className={`!py-2.5 !pl-3.5 !pr-9 ${inputBaseClass}`}
                           error={registerForm.formState.errors.password?.message}
                           name={regPassword.name}
                           ref={regPassword.ref}
@@ -464,10 +464,10 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                             setFocusedField('password');
                             setShowRegPassword((prev) => !prev);
                           }}
-                          className="absolute right-2.5 top-[28px] text-[#475569] hover:text-[#12165c] p-0.5"
+                          className="absolute right-2.5 top-[31px] text-[#475569] hover:text-[#12165c] p-0.5"
                           aria-label={showRegPassword ? 'Hide new password' : 'Show new password'}
                         >
-                          {showRegPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                          {showRegPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>
                       </div>
 
@@ -477,7 +477,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                         type={showRegPassword ? 'text' : 'password'}
                         placeholder="Repeat password"
                         tabIndex={isRegister ? 0 : -1}
-                        className={`!py-2 !px-3 ${inputBaseClass}`}
+                        className={`!py-2.5 !px-3.5 ${inputBaseClass}`}
                         error={registerForm.formState.errors.confirm_password?.message}
                         name={regConfirm.name}
                         ref={regConfirm.ref}
@@ -489,7 +489,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                     <Button
                       type="submit"
                       tabIndex={isRegister ? 0 : -1}
-                      className="w-full !py-2.5 !bg-[#12165c] hover:!bg-[#1b217a] !text-white shadow-lg shadow-[#12165c]/25"
+                      className="w-full !py-3 !mt-1 !bg-[#12165c] hover:!bg-[#1b217a] !text-white shadow-lg shadow-[#12165c]/25"
                       loading={registerForm.formState.isSubmitting}
                     >
                       Create Account
