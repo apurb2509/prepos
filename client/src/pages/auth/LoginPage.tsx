@@ -17,7 +17,6 @@ import landingImage from '../../images/landing_page.jpg';
 import { api, ensureCsrfToken } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 import { useToastStore } from '../../store/toastStore';
-import { BrandLogo } from '../../components/common/BrandLogo';
 import { MiloMascot, type MiloMood } from '../../components/auth/MiloMascot';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
@@ -123,24 +122,19 @@ export function LoginPage() {
       />
 
       <div className="relative z-10 w-full max-w-7xl h-full mx-auto grid grid-cols-1 lg:grid-cols-[1fr_1px_1fr] items-center gap-6 lg:gap-8">
-        {/* LEFT HALF: Centered Brand Header + Milo + Taller Frosted Glass Login Box */}
-        <section className="w-full h-full flex flex-col items-center justify-center space-y-4">
-          <div className="text-center space-y-1">
-            <div className="inline-flex justify-center">
-              <BrandLogo size="md" variant="light" />
-            </div>
-            <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[#12165c]">
-              Sign in to your workspace
-            </h1>
-          </div>
-
+        {/* LEFT HALF: Milo + Centered Login Box with Heading Directly Above */}
+        <section className="w-full h-full flex items-center justify-center sm:pl-4">
           <div className="w-full flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-1">
             {/* Milo perched right on the side of the login box */}
-            <div className="shrink-0 sm:-mr-2 z-20 hidden sm:block">
+            <div className="shrink-0 sm:-mr-2 sm:mt-8 z-20 hidden sm:block">
               <MiloMascot mood={miloMood} lookProgress={Math.min(1, identifierLength / 24)} />
             </div>
 
-            <div className="w-full max-w-[380px] space-y-3">
+            <div className="w-full max-w-[380px] space-y-3.5">
+              <h1 className="text-center text-xl font-bold tracking-tight text-[#12165c]">
+                Sign in to your workspace
+              </h1>
+
               <div className="rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.16)] px-6 py-8 sm:px-7 sm:py-9 min-h-[380px] flex flex-col justify-center">
                 <form
                   onSubmit={handleSubmit(onSubmit)}
@@ -249,7 +243,7 @@ export function LoginPage() {
           <div className="w-full max-w-lg rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.14)] p-6 space-y-4">
             <div className="space-y-1">
               <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold tracking-[0.16em] uppercase bg-[#12165c]/10 text-[#12165c]">
-                Personal Placement OS
+                Why PrepOS stands out?
               </span>
               <h2 className="text-xl font-bold tracking-tight text-[#12165c]">
                 Built for disciplined preparation
