@@ -24,12 +24,73 @@ final class UserRepository
     public function findById(int $id): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, first_name, last_name, full_name, username, email, phone_country_code, phone_number, phone, gender, dob, email_verified_at, phone_verified_at, status, locked_until, last_login_at, created_at
+            'SELECT id, first_name, last_name, full_name, username, username_change_count, username_changed_at, email, phone_country_code, phone_number, phone, gender, dob, email_verified_at, phone_verified_at, status, locked_until, last_login_at, created_at
              FROM users WHERE id = :id LIMIT 1'
         );
         $stmt->execute(['id' => $id]);
         $row = $stmt->fetch();
         return is_array($row) ? $row : null;
+    }
+
+    public function isUsernameAvailable(string $username, ?int $excludeUserId = null): bool
+    {
+        $clean = strtolower(trim($username));
+        if ($clean === '') {
+            return false;
+        }
+        if ($excludeUserId !== null && $excludeUserId > 0) {
+            $stmt = $this->db->prepare(
+                'SELECT 1 FROM users WHERE LOWER(username) = :u AND id != :eid LIMIT 1'
+            );
+            $stmt->execute(['u' => $clean, 'eid' => $excludeUserId]);
+        } else {
+            $stmt = $this->db->prepare('SELECT 1 FROM users WHERE LOWER(username) = :u LIMIT 1');
+            $stmt->execute(['u' => $clean]);
+        }
+        return $stmt->fetchColumn() === false;
+    }
+
+    public function createRememberedLogin(int $userId, int $days = 30): string
+    {
+        $rawToken = bin2hex(random_bytes(32));
+        $hash = hash('sha256', $rawToken);
+        $expiresAt = date('Y-m-d H:i:s', time() + ($days * 86400));
+
+        $stmt = $this->db->prepare(
+            'INSERT INTO remembered_logins (user_id, token_hash, expires_at) VALUES (:uid, :hash, :exp)'
+        );
+        $stmt->execute([
+            'uid' => $userId,
+            'hash' => $hash,
+            'exp' => $expiresAt,
+        ]);
+
+        return $rawToken;
+    }
+
+    public function findUserIdByRememberToken(string $rawToken): ?int
+    {
+        $clean = trim($rawToken);
+        if ($clean === '') {
+            return null;
+        }
+        $hash = hash('sha256', $clean);
+        $stmt = $this->db->prepare(
+            'SELECT user_id FROM remembered_logins
+             WHERE token_hash = :hash AND revoked_at IS NULL AND expires_at > NOW()
+             LIMIT 1'
+        );
+        $stmt->execute(['hash' => $hash]);
+        $uid = $stmt->fetchColumn();
+        return $uid !== false ? (int) $uid : null;
+    }
+
+    public function revokeRememberedLoginsForUser(int $userId): void
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE remembered_logins SET revoked_at = NOW() WHERE user_id = :uid AND revoked_at IS NULL'
+        );
+        $stmt->execute(['uid' => $userId]);
     }
 
     /**

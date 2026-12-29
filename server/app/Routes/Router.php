@@ -34,6 +34,11 @@ final class Router
                 return;
             }
 
+            if ($method === 'GET' && $path === '/api/auth/check-username') {
+                (new AuthController())->checkUsername($request);
+                return;
+            }
+
             // Public Auth POST routes (CSRF verified via cookie/header double-submit)
             if ($method === 'POST' && $path === '/api/auth/register') {
                 if (CsrfMiddleware::verify($request)) {
@@ -59,6 +64,13 @@ final class Router
             if ($method === 'POST' && $path === '/api/auth/login') {
                 if (CsrfMiddleware::verify($request)) {
                     (new AuthController())->login($request);
+                }
+                return;
+            }
+
+            if ($method === 'POST' && $path === '/api/auth/quick-login') {
+                if (CsrfMiddleware::verify($request)) {
+                    (new AuthController())->quickLogin($request);
                 }
                 return;
             }
@@ -108,6 +120,11 @@ final class Router
                 return;
             }
 
+            if ($method === 'POST' && $path === '/api/auth/remember-me') {
+                (new AuthController())->setRememberPreference($request);
+                return;
+            }
+
             if ($method === 'GET' && $path === '/api/dashboard') {
                 (new DashboardController())->index($request);
                 return;
@@ -125,6 +142,11 @@ final class Router
 
             if ($method === 'GET' && $path === '/api/settings') {
                 (new SettingsController())->index($request);
+                return;
+            }
+
+            if ($method === 'GET' && $path === '/api/settings/check-username') {
+                (new SettingsController())->checkUsername($request);
                 return;
             }
 

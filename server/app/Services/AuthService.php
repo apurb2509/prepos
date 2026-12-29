@@ -299,6 +299,79 @@ final class AuthService
         return ['ok' => true, 'status' => 200, 'message' => 'Password updated. You may now sign in.'];
     }
 
+    public function setRememberLoginPreference(int $userId, bool $enabled): array
+    {
+        if (!$enabled) {
+            $this->users->revokeRememberedLoginsForUser($userId);
+            return [
+                'ok' => true,
+                'status' => 200,
+                'message' => 'Trusted quick-login disabled.',
+                'data' => ['remembered' => false, 'remember_token' => null],
+            ];
+        }
+
+        $rawToken = $this->users->createRememberedLogin($userId, 30);
+        $user = $this->users->findById($userId);
+        $profileSettings = $this->settings->getProfileAndSettings($userId);
+
+        return [
+            'ok' => true,
+            'status' => 200,
+            'message' => 'Remember me enabled for passwordless next login.',
+            'data' => [
+                'remembered' => true,
+                'remember_token' => $rawToken,
+                'account' => [
+                    'full_name' => $user['full_name'] ?? '',
+                    'username' => $user['username'] ?? '',
+                    'gender' => $user['gender'] ?? null,
+                    'avatar_url' => $profileSettings['profile']['avatar_url'] ?? null,
+                ],
+            ],
+        ];
+    }
+
+    public function quickLogin(string $rememberToken, string $ip, string $userAgent): array
+    {
+        $rateKey = 'quick_login_' . hash('sha256', $ip);
+        if ($this->rateLimits->isBlocked('quick_login', $rateKey)) {
+            return ['ok' => false, 'status' => 429, 'message' => 'Too many quick-login attempts. Please sign in normally.'];
+        }
+
+        $userId = $this->users->findUserIdByRememberToken($rememberToken);
+        if ($userId === null) {
+            $this->rateLimits->incrementWindow('quick_login', $rateKey, 300, 10, 600);
+            return ['ok' => false, 'status' => 401, 'message' => 'Saved login session expired. Please enter your password.'];
+        }
+
+        $user = $this->users->findAuthRecordById($userId);
+        if ($user === null || ($user['status'] ?? 'active') !== 'active' || empty($user['email_verified_at'])) {
+            return ['ok' => false, 'status' => 403, 'message' => 'Account cannot use quick login. Please sign in normally.'];
+        }
+
+        $this->rateLimits->reset('quick_login', $rateKey);
+        return $this->issueSessionForUser((int) $user['id'], true, $ip, $userAgent, 'Welcome back to PrepOS.');
+    }
+
+    public function checkUsernameAvailability(string $username): array
+    {
+        $clean = trim($username);
+        if (!preg_match('/^[a-zA-Z0-9_]{3,30}$/', $clean)) {
+            return [
+                'valid' => false,
+                'available' => false,
+                'message' => '3-30 chars (letters, numbers, _)',
+            ];
+        }
+        $available = $this->users->isUsernameAvailable($clean);
+        return [
+            'valid' => true,
+            'available' => $available,
+            'message' => $available ? 'Username available' : 'Username is already taken',
+        ];
+    }
+
     private function sendStatelessOtpChallenge(
         int $userId,
         string $purpose,

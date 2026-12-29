@@ -40,29 +40,88 @@ final class SettingsRepository
     {
         $this->db->beginTransaction();
         try {
-            $userStmt = $this->db->prepare(
-                'UPDATE users SET full_name = :full_name, phone = :phone WHERE id = :uid'
-            );
-            $userStmt->execute([
-                'full_name' => $data['full_name'],
-                'phone' => $data['phone'] !== '' ? $data['phone'] : null,
-                'uid' => $userId,
-            ]);
+            $curStmt = $this->db->prepare('SELECT username, username_change_count, username_changed_at FROM users WHERE id = :uid LIMIT 1');
+            $curStmt->execute(['uid' => $userId]);
+            $current = $curStmt->fetch();
+            if (!is_array($current)) {
+                throw new \RuntimeException('User not found.', 404);
+            }
 
-            $profStmt = $this->db->prepare(
-                'UPDATE user_profiles
-                 SET bio = :bio, target_role = :target_role, target_companies = :target_companies,
-                     preferred_language = :preferred_language, daily_study_goal_minutes = :daily_goal
-                 WHERE user_id = :uid'
-            );
-            $profStmt->execute([
-                'bio' => $data['bio'] ?? null,
-                'target_role' => $data['target_role'] ?? null,
-                'target_companies' => $data['target_companies'] ?? null,
-                'preferred_language' => $data['preferred_language'] ?? 'cpp',
-                'daily_goal' => (int) ($data['daily_study_goal_minutes'] ?? 180),
-                'uid' => $userId,
-            ]);
+            $requestedUsername = isset($data['username']) ? trim((string) $data['username']) : (string) $current['username'];
+            $isChangingUsername = strcasecmp($requestedUsername, (string) $current['username']) !== 0;
+
+            if ($isChangingUsername) {
+                if ((int) ($current['username_change_count'] ?? 0) >= 1 || !empty($current['username_changed_at'])) {
+                    throw new \InvalidArgumentException('Username has already been changed once and cannot be changed again.');
+                }
+                if (!preg_match('/^[a-zA-Z0-9_]{3,30}$/', $requestedUsername)) {
+                    throw new \InvalidArgumentException('Username must be 3-30 characters using letters, numbers, or underscores.');
+                }
+                $dupStmt = $this->db->prepare('SELECT 1 FROM users WHERE LOWER(username) = :u AND id != :uid LIMIT 1');
+                $dupStmt->execute(['u' => strtolower($requestedUsername), 'uid' => $userId]);
+                if ($dupStmt->fetchColumn() !== false) {
+                    throw new \InvalidArgumentException('Username is already taken.');
+                }
+
+                $userStmt = $this->db->prepare(
+                    'UPDATE users
+                     SET full_name = :full_name,
+                         phone = :phone,
+                         username = :username,
+                         username_change_count = 1,
+                         username_changed_at = NOW()
+                     WHERE id = :uid'
+                );
+                $userStmt->execute([
+                    'full_name' => $data['full_name'],
+                    'phone' => $data['phone'] !== '' ? $data['phone'] : null,
+                    'username' => $requestedUsername,
+                    'uid' => $userId,
+                ]);
+            } else {
+                $userStmt = $this->db->prepare(
+                    'UPDATE users SET full_name = :full_name, phone = :phone WHERE id = :uid'
+                );
+                $userStmt->execute([
+                    'full_name' => $data['full_name'],
+                    'phone' => $data['phone'] !== '' ? $data['phone'] : null,
+                    'uid' => $userId,
+                ]);
+            }
+
+            if (array_key_exists('avatar_url', $data)) {
+                $profStmt = $this->db->prepare(
+                    'UPDATE user_profiles
+                     SET bio = :bio, target_role = :target_role, target_companies = :target_companies,
+                         preferred_language = :preferred_language, daily_study_goal_minutes = :daily_goal,
+                         avatar_url = :avatar_url
+                     WHERE user_id = :uid'
+                );
+                $profStmt->execute([
+                    'bio' => $data['bio'] ?? null,
+                    'target_role' => $data['target_role'] ?? null,
+                    'target_companies' => $data['target_companies'] ?? null,
+                    'preferred_language' => $data['preferred_language'] ?? 'cpp',
+                    'daily_goal' => (int) ($data['daily_study_goal_minutes'] ?? 180),
+                    'avatar_url' => $data['avatar_url'],
+                    'uid' => $userId,
+                ]);
+            } else {
+                $profStmt = $this->db->prepare(
+                    'UPDATE user_profiles
+                     SET bio = :bio, target_role = :target_role, target_companies = :target_companies,
+                         preferred_language = :preferred_language, daily_study_goal_minutes = :daily_goal
+                     WHERE user_id = :uid'
+                );
+                $profStmt->execute([
+                    'bio' => $data['bio'] ?? null,
+                    'target_role' => $data['target_role'] ?? null,
+                    'target_companies' => $data['target_companies'] ?? null,
+                    'preferred_language' => $data['preferred_language'] ?? 'cpp',
+                    'daily_goal' => (int) ($data['daily_study_goal_minutes'] ?? 180),
+                    'uid' => $userId,
+                ]);
+            }
 
             $this->db->commit();
         } catch (\Throwable $e) {

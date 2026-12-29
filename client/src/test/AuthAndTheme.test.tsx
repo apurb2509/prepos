@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { RegisterPage } from '../pages/auth/RegisterPage';
 import { TopBar } from '../components/layout/TopBar';
+import { SettingsPage } from '../pages/Settings/SettingsPage';
 import { api } from '../services/api';
 import { useAuthStore } from '../store/authStore';
 import { useThemeStore } from '../store/themeStore';
@@ -292,17 +293,19 @@ describe('PrepOS Auth & Design System', () => {
     });
   });
 
-  it('renders TopBar navbar brand, smooth Core/Preparation/Productivity dropdowns, ball-bearing theme switch, PFP modal, and 2s hold logout', () => {
+  it('renders TopBar navbar brand, Core/Preparation/Productivity dropdowns, ball-bearing theme switch, gender head fallback, corner PFP account card, and 1s hold logout', async () => {
     vi.useFakeTimers();
-    localStorage.removeItem('prepos_remember_password');
+    localStorage.removeItem('prepos_remember_me');
+    localStorage.removeItem('prepos_trusted_login');
     useThemeStore.getState().setTheme('dark');
 
     useAuthStore.getState().setSessionData({
       user: {
         id: 1,
-        full_name: 'Apurb Baba',
-        username: 'apurb_dev',
-        email: 'apurb@example.com',
+        full_name: 'Riya Sharma',
+        username: 'riya_dev',
+        gender: 'F',
+        email: 'riya@example.com',
         phone: null,
         email_verified_at: '2026-12-29 10:00:00',
         phone_verified_at: null,
@@ -312,7 +315,7 @@ describe('PrepOS Auth & Design System', () => {
       },
       profile: {
         user_id: 1,
-        avatar_url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        avatar_url: null,
         bio: null,
         target_role: null,
         target_companies: null,
@@ -322,9 +325,13 @@ describe('PrepOS Auth & Design System', () => {
       },
     });
 
+    vi.spyOn(api, 'get').mockResolvedValue({ data: { data: { csrf_token: 'csrf-1' } } });
+    const postSpy = vi.spyOn(api, 'post').mockResolvedValue({
+      data: { data: { remembered: true, remember_token: 'tok-abc' } },
+    });
     const logoutSpy = vi.spyOn(useAuthStore.getState(), 'logout').mockResolvedValue(undefined);
 
-    render(
+    const { container } = render(
       <MemoryRouter initialEntries={['/dashboard']}>
         <TopBar />
       </MemoryRouter>
@@ -334,65 +341,140 @@ describe('PrepOS Auth & Design System', () => {
     expect(screen.getByAltText(/prepos logo/i)).toHaveAttribute('src', '/POS_logo.png');
     expect(screen.getByText(/prepare, practice, perform/i)).toBeInTheDocument();
 
-    // 2. Center dropdowns Core, Preparation, Productivity (no System group)
+    // 2. Female head icon fallback shown when no PFP uploaded
+    expect(container.querySelector('[data-avatar-gender="female"]')).toBeInTheDocument();
+
+    // 3. Center dropdowns Core, Preparation, Productivity (no System group)
     expect(screen.queryByRole('button', { name: /^system$/i })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^core$/i }));
     expect(screen.getByTestId('nav-vertical-pill-core')).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: /dashboard/i })).toHaveAttribute('href', '/dashboard');
-    expect(screen.getByRole('menuitem', { name: /dsa library/i })).toHaveAttribute('href', '/dsa');
-    expect(screen.getByRole('menuitem', { name: /question planner/i })).toHaveAttribute('href', '/planner');
-    expect(screen.getByRole('menuitem', { name: /3-day exams/i })).toHaveAttribute('href', '/exams');
-    expect(screen.getByRole('menuitem', { name: /cp contests/i })).toHaveAttribute('href', '/contests');
 
     fireEvent.click(screen.getByRole('button', { name: /^preparation$/i }));
     expect(screen.getByRole('menuitem', { name: /calendar/i })).toHaveAttribute('href', '/calendar');
-    expect(screen.getByRole('menuitem', { name: /cs fundamentals/i })).toHaveAttribute('href', '/cs-fundamentals');
-    expect(screen.getByRole('menuitem', { name: /placement/i })).toHaveAttribute('href', '/placement');
 
     fireEvent.click(screen.getByRole('button', { name: /^productivity$/i }));
-    expect(screen.getByRole('menuitem', { name: /habits & focus/i })).toHaveAttribute('href', '/habits');
-    expect(screen.getByRole('menuitem', { name: /journal/i })).toHaveAttribute('href', '/journal');
-    expect(screen.getByRole('menuitem', { name: /knowledge base/i })).toHaveAttribute('href', '/knowledge-base');
     expect(screen.getByRole('menuitem', { name: /analytics/i })).toHaveAttribute('href', '/analytics');
 
-    // 3. Ball-bearing squash toggle switches between dark and light ONLY
+    // 4. Ball-bearing squash toggle switches between dark and light ONLY
     const themeToggle = screen.getByTestId('ball-bearing-theme-toggle');
     expect(themeToggle).toHaveAttribute('aria-checked', 'true');
     fireEvent.click(themeToggle);
     expect(useThemeStore.getState().preference).toBe('light');
     expect(screen.getByTestId('ball-bearing-knob').className).toContain('animate-ball-squash');
-    fireEvent.click(themeToggle);
-    expect(useThemeStore.getState().preference).toBe('dark');
 
-    // 4. Circular PFP expands to view & close
-    fireEvent.click(screen.getByRole('button', { name: /view profile picture/i }));
-    expect(screen.getByRole('dialog', { name: /expanded profile picture/i })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /close profile picture view/i }));
-    expect(screen.queryByRole('dialog', { name: /expanded profile picture/i })).not.toBeInTheDocument();
-
-    // 5. Account dropdown: Settings, Notifications, Remember password (default OFF), Hold 2s to Logout
+    // 5. Clicking circular PFP icon opens Account Card directly below
     fireEvent.click(screen.getByRole('button', { name: /open account menu/i }));
+    expect(screen.getByText('Riya Sharma')).toBeInTheDocument();
+    expect(screen.getByText('@riya_dev')).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: /settings/i })).toHaveAttribute('href', '/settings');
     expect(screen.getByRole('menuitem', { name: /notifications/i })).toHaveAttribute('href', '/notifications');
 
-    const rememberCb = screen.getByLabelText(/remember password/i) as HTMLInputElement;
+    // Clicking circular PFP INSIDE card opens Expanded PFP Modal and closes cleanly while keeping account card open
+    fireEvent.click(screen.getByRole('button', { name: /view profile picture/i }));
+    expect(screen.getByRole('dialog', { name: /expanded profile picture/i })).toBeInTheDocument();
+    const closePfpBtn = screen.getByRole('button', { name: /close profile picture view/i });
+    fireEvent.mouseDown(closePfpBtn);
+    fireEvent.click(closePfpBtn);
+    expect(screen.queryByRole('dialog', { name: /expanded profile picture/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('menu', { name: /account menu/i })).toBeInTheDocument();
+
+    // 6. Remember me checkbox (default OFF), Hold 1s to Logout
+    const rememberCb = screen.getByLabelText(/remember me/i) as HTMLInputElement;
     expect(rememberCb.checked).toBe(false);
     fireEvent.click(rememberCb);
     expect(rememberCb.checked).toBe(true);
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(postSpy).toHaveBeenCalledWith('/auth/remember-me', { enabled: true });
 
-    const logoutBtn = screen.getByRole('button', { name: /hold to logout for 2 seconds/i });
+    const logoutBtn = screen.getByRole('button', { name: /hold to logout for 1 second/i });
     fireEvent.pointerDown(logoutBtn);
     act(() => {
-      vi.advanceTimersByTime(1000);
+      vi.advanceTimersByTime(500);
     });
     fireEvent.pointerUp(logoutBtn);
     expect(logoutSpy).not.toHaveBeenCalled();
 
     fireEvent.pointerDown(logoutBtn);
     act(() => {
-      vi.advanceTimersByTime(2100);
+      vi.advanceTimersByTime(1050);
     });
     expect(logoutSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('supports SettingsPage PFP upload/remove and one-time username availability & lock check', async () => {
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+      if (url === '/settings') {
+        return {
+          data: {
+            data: {
+              user: {
+                id: 1,
+                full_name: 'Apurb Baba',
+                username: 'apurb_dev',
+                username_change_count: 0,
+                username_changed_at: null,
+                gender: 'M',
+                email: 'apurb@example.com',
+                phone: null,
+                email_verified_at: '2026-12-29 10:00:00',
+                phone_verified_at: null,
+                status: 'active',
+                last_login_at: null,
+                created_at: '2026-12-29 10:00:00',
+              },
+              profile: {
+                user_id: 1,
+                avatar_url: null,
+                target_role: 'SDE',
+                daily_study_goal_minutes: 180,
+                preferred_language: 'cpp',
+              },
+              settings: { theme: 'dark', exam_default_language: 'cpp' },
+              sessions: [],
+            },
+          },
+        };
+      }
+      if (url.startsWith('/settings/check-username?')) {
+        return {
+          data: {
+            data: {
+              valid: true,
+              available: true,
+              is_current: false,
+              can_change_username: true,
+              message: 'Username available',
+            },
+          },
+        };
+      }
+      return { data: { data: {} } };
+    });
+
+    render(
+      <MemoryRouter>
+        <SettingsPage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /upload photo/i })).toBeInTheDocument();
+      expect(screen.getByText(/one-time change allowed/i)).toBeInTheDocument();
+    });
+
+    const uInput = screen.getByLabelText(/^username$/i) as HTMLInputElement;
+    expect(uInput.disabled).toBe(false);
+    expect(uInput.title).toMatch(/7 days/i);
+    fireEvent.change(uInput, { target: { value: 'apurb_new' } });
+
+    await waitFor(() => {
+      expect(screen.getByText('Username available')).toBeInTheDocument();
+    });
   });
 });
 

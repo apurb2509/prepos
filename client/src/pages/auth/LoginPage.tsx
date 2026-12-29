@@ -34,6 +34,8 @@ import { OtpSixBoxInput, type OtpVerifyState } from '../../components/auth/OtpSi
 import { Button } from '../../components/common/Button';
 import { ErrorBubble } from '../../components/common/ErrorBubble';
 import { Input } from '../../components/common/Input';
+import { UserAvatarIcon } from '../../components/common/UserAvatarIcon';
+import { TRUSTED_LOGIN_STORAGE_KEY } from '../../components/layout/TopBar';
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 const GENDERS = ['M', 'F', 'Others'] as const;
@@ -173,6 +175,64 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
   const regSecurityAnswer = registerForm.register('security_answer');
   const regPassword = registerForm.register('password');
   const regConfirm = registerForm.register('confirm_password');
+  const watchedRegUsername = registerForm.watch('username');
+
+  const [regUsernameCheck, setRegUsernameCheck] = useState<'idle' | 'available' | 'taken'>('idle');
+  const [trustedAccount, setTrustedAccount] = useState<{
+    remember_token: string;
+    account: { full_name: string; username: string; gender?: string | null; avatar_url?: string | null };
+  } | null>(() => {
+    try {
+      const raw = localStorage.getItem(TRUSTED_LOGIN_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed?.remember_token && parsed?.account?.username ? parsed : null;
+    } catch {
+      return null;
+    }
+  });
+  const [quickLoggingIn, setQuickLoggingIn] = useState(false);
+
+  useEffect(() => {
+    const clean = (watchedRegUsername || '').trim();
+    if (mode !== 'register' || !/^[a-zA-Z0-9_]{3,30}$/.test(clean)) {
+      setRegUsernameCheck('idle');
+      return;
+    }
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await api.get(`/auth/check-username?username=${encodeURIComponent(clean)}`);
+        setRegUsernameCheck(res.data?.data?.available ? 'available' : 'taken');
+      } catch {
+        setRegUsernameCheck('idle');
+      }
+    }, 260);
+    return () => window.clearTimeout(timer);
+  }, [watchedRegUsername, mode]);
+
+  const handleQuickLogin = async () => {
+    if (!trustedAccount?.remember_token || quickLoggingIn) return;
+    setQuickLoggingIn(true);
+    try {
+      await ensureCsrfToken();
+      const res = await api.post('/auth/quick-login', {
+        remember_token: trustedAccount.remember_token,
+      });
+      setSessionData(res.data?.data);
+      pushToast({ variant: 'success', title: `Signed in as @${trustedAccount.account.username}` });
+      navigate('/dashboard');
+    } catch (err: unknown) {
+      localStorage.removeItem(TRUSTED_LOGIN_STORAGE_KEY);
+      localStorage.setItem('prepos_remember_me', 'false');
+      setTrustedAccount(null);
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        'Saved session expired. Please sign in with your password.';
+      pushToast({ variant: 'error', title: 'Quick login expired', description: msg });
+    } finally {
+      setQuickLoggingIn(false);
+    }
+  };
 
   const isRegister = mode === 'register';
   const activeErrors = isRegister ? registerForm.formState.errors : loginForm.formState.errors;
@@ -459,6 +519,46 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                     } rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.16)] px-6 py-7 min-h-[385px] flex flex-col justify-center`}
                   style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}
                 >
+                  {trustedAccount ? (
+                    <div className="space-y-4 text-center py-2">
+                      <div className="mx-auto w-fit">
+                        <UserAvatarIcon
+                          avatarUrl={trustedAccount.account.avatar_url}
+                          gender={trustedAccount.account.gender}
+                          alt={trustedAccount.account.full_name}
+                          sizeClass="w-16 h-16"
+                        />
+                      </div>
+                      <div>
+                        <p className="text-base font-bold text-[#12165c]">
+                          {trustedAccount.account.full_name}
+                        </p>
+                        <p className="text-xs text-[#475569]">@{trustedAccount.account.username}</p>
+                        <p className="text-[11px] text-emerald-700 font-semibold mt-1">
+                          Remembered session · No password needed
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        onClick={handleQuickLogin}
+                        loading={quickLoggingIn}
+                        className="w-full !py-3 !bg-[#12165c] hover:!bg-[#1b217a] !text-white shadow-lg shadow-[#12165c]/25"
+                      >
+                        Continue as @{trustedAccount.account.username}
+                      </Button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          localStorage.removeItem(TRUSTED_LOGIN_STORAGE_KEY);
+                          localStorage.setItem('prepos_remember_me', 'false');
+                          setTrustedAccount(null);
+                        }}
+                        className="text-xs font-semibold text-[#475569] hover:text-[#12165c] hover:underline"
+                      >
+                        Use another account / enter password
+                      </button>
+                    </div>
+                  ) : (
                   <form
                     onSubmit={loginForm.handleSubmit(onLoginSubmit, triggerJitter)}
                     className="space-y-5 [&_label]:!text-[#1E293B] [&_label]:!font-semibold"
@@ -558,6 +658,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                       Sign In
                     </Button>
                   </form>
+                  )}
                 </div>
 
                 {/* BACK FACE: Tall Register Box filling the single frame cleanly */}
@@ -742,27 +843,37 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                           setTypedLength(e.target.value.length);
                         }}
                       />
-                      <Input
-                        id="reg-username"
-                        label="Username"
-                        placeholder="username_tech"
-                        tabIndex={isRegister ? 0 : -1}
-                        className={`!py-1.5 !px-2.5 !text-xs ${inputBaseClass}`}
-                        error={registerForm.formState.errors.username?.message}
-                        errorDisplay="tooltip"
-                        jitter={jitterActive}
-                        name={regUsername.name}
-                        ref={regUsername.ref}
-                        onFocus={() => setFocusedField('text')}
-                        onBlur={(e) => {
-                          regUsername.onBlur(e);
-                          setFocusedField((p) => (p === 'text' ? 'none' : p));
-                        }}
-                        onChange={(e) => {
-                          regUsername.onChange(e);
-                          setTypedLength(e.target.value.length);
-                        }}
-                      />
+                      <div>
+                        <Input
+                          id="reg-username"
+                          label="Username"
+                          placeholder="username_tech"
+                          tabIndex={isRegister ? 0 : -1}
+                          className={`!py-1.5 !px-2.5 !text-xs ${inputBaseClass}`}
+                          error={
+                            registerForm.formState.errors.username?.message ||
+                            (regUsernameCheck === 'taken' ? 'Username already taken' : undefined)
+                          }
+                          errorDisplay="tooltip"
+                          jitter={jitterActive}
+                          name={regUsername.name}
+                          ref={regUsername.ref}
+                          onFocus={() => setFocusedField('text')}
+                          onBlur={(e) => {
+                            regUsername.onBlur(e);
+                            setFocusedField((p) => (p === 'text' ? 'none' : p));
+                          }}
+                          onChange={(e) => {
+                            regUsername.onChange(e);
+                            setTypedLength(e.target.value.length);
+                          }}
+                        />
+                        {regUsernameCheck === 'available' && (
+                          <p className="text-[10px] font-semibold text-emerald-700 mt-0.5 pl-1">
+                            Username available
+                          </p>
+                        )}
+                      </div>
                     </div>
 
                     {/* Row 2: Email Address, Phone Number (with country flags dropdown) */}

@@ -9,6 +9,7 @@ use PrepOS\Helpers\Response;
 use PrepOS\Helpers\Security;
 use PrepOS\Repositories\SessionRepository;
 use PrepOS\Repositories\SettingsRepository;
+use PrepOS\Repositories\UserRepository;
 use PrepOS\Services\SettingsService;
 
 final class SettingsController
@@ -22,6 +23,7 @@ final class SettingsController
 
     public function updateProfile(Request $request): void
     {
+        $userId = (int) $request->authUser['id'];
         $input = $request->json();
         $fullName = Security::sanitizeText((string) ($input['full_name'] ?? ''), 120);
         if (strlen($fullName) < 2) {
@@ -33,7 +35,7 @@ final class SettingsController
             ? (string) $input['preferred_language']
             : 'cpp';
 
-        (new SettingsRepository())->updateProfile((int) $request->authUser['id'], [
+        $payload = [
             'full_name' => $fullName,
             'phone' => trim((string) ($input['phone'] ?? '')),
             'bio' => Security::sanitizeText((string) ($input['bio'] ?? ''), 1000),
@@ -41,9 +43,78 @@ final class SettingsController
             'target_companies' => Security::sanitizeText((string) ($input['target_companies'] ?? ''), 255),
             'preferred_language' => $lang,
             'daily_study_goal_minutes' => max(15, min(960, (int) ($input['daily_study_goal_minutes'] ?? 180))),
-        ]);
+        ];
 
-        Response::json(true, null, 'Profile updated.');
+        if (array_key_exists('username', $input)) {
+            $payload['username'] = trim((string) $input['username']);
+        }
+
+        if (array_key_exists('avatar_url', $input)) {
+            $rawAvatar = $input['avatar_url'];
+            if ($rawAvatar === null || $rawAvatar === '') {
+                $payload['avatar_url'] = null;
+            } elseif (is_string($rawAvatar) && str_starts_with($rawAvatar, 'data:image/') && strlen($rawAvatar) <= 7500000) {
+                $payload['avatar_url'] = $rawAvatar;
+            } else {
+                Response::validationError(['avatar_url' => 'Invalid profile picture format or size (max 5 MB).']);
+                return;
+            }
+        }
+
+        try {
+            (new SettingsRepository())->updateProfile($userId, $payload);
+            $updatedUser = (new UserRepository())->findById($userId);
+            $bundle = (new SettingsRepository())->getProfileAndSettings($userId);
+
+            Response::json(true, [
+                'user' => $updatedUser,
+                'profile' => $bundle['profile'],
+            ], 'Profile updated.');
+        } catch (\InvalidArgumentException $e) {
+            Response::json(false, null, $e->getMessage(), 422);
+        } catch (\Throwable $e) {
+            Response::json(false, null, $e->getMessage(), 500);
+        }
+    }
+
+    public function checkUsername(Request $request): void
+    {
+        $userId = (int) $request->authUser['id'];
+        $candidate = trim((string) ($request->query()['username'] ?? ''));
+        $currentUsername = (string) ($request->authUser['username'] ?? '');
+        $canChange = (int) ($request->authUser['username_change_count'] ?? 0) === 0
+            && empty($request->authUser['username_changed_at']);
+
+        if (!preg_match('/^[a-zA-Z0-9_]{3,30}$/', $candidate)) {
+            Response::json(true, [
+                'valid' => false,
+                'available' => false,
+                'is_current' => false,
+                'can_change_username' => $canChange,
+                'message' => 'Use 3-30 characters (letters, numbers, underscores).',
+            ]);
+            return;
+        }
+
+        if (strcasecmp($candidate, $currentUsername) === 0) {
+            Response::json(true, [
+                'valid' => true,
+                'available' => true,
+                'is_current' => true,
+                'can_change_username' => $canChange,
+                'message' => 'This is your current username.',
+            ]);
+            return;
+        }
+
+        $available = (new UserRepository())->isUsernameAvailable($candidate, $userId);
+        Response::json(true, [
+            'valid' => true,
+            'available' => $available,
+            'is_current' => false,
+            'can_change_username' => $canChange,
+            'message' => $available ? 'Username available' : 'Username is already taken',
+        ]);
     }
 
     public function updatePreferences(Request $request): void

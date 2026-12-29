@@ -24,9 +24,11 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
+import { api, ensureCsrfToken } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 import { useThemeStore } from '../../store/themeStore';
 import { useOfflineStore } from '../../store/offlineStore';
+import { UserAvatarIcon } from '../common/UserAvatarIcon';
 
 interface NavItemDef {
   to: string;
@@ -79,7 +81,9 @@ const ACCOUNT_NAV_ITEMS: NavItemDef[] = [
 ];
 
 const DROPDOWN_ITEM_H = 40;
-const LOGOUT_HOLD_MS = 2000;
+const LOGOUT_HOLD_MS = 1000;
+
+export const TRUSTED_LOGIN_STORAGE_KEY = 'prepos_trusted_login';
 
 interface TopBarProps {
   onMenuClick?: () => void;
@@ -98,16 +102,17 @@ export function TopBar({ onMenuClick }: TopBarProps) {
   const [squashTick, setSquashTick] = useState(0);
   const [pfpModalOpen, setPfpModalOpen] = useState(false);
 
-  const [rememberPassword, setRememberPassword] = useState<boolean>(() => {
+  const [rememberMe, setRememberMe] = useState<boolean>(() => {
     if (typeof localStorage === 'undefined') return false;
-    return localStorage.getItem('prepos_remember_password') === 'true';
+    return localStorage.getItem('prepos_remember_me') === 'true';
   });
 
-  // 2-second Hold-to-Logout confirmation state
+  // 1-second Hold-to-Logout confirmation state
   const [holdProgress, setHoldProgress] = useState(0);
   const [isHoldingLogout, setIsHoldingLogout] = useState(false);
   const holdTimerRef = useRef<number | null>(null);
   const navContainerRef = useRef<HTMLDivElement | null>(null);
+  const pfpModalRef = useRef<HTMLDivElement | null>(null);
 
   const isDark = preference === 'dark';
 
@@ -119,7 +124,11 @@ export function TopBar({ onMenuClick }: TopBarProps) {
 
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
-      if (navContainerRef.current && !navContainerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (pfpModalRef.current && pfpModalRef.current.contains(target)) {
+        return;
+      }
+      if (navContainerRef.current && !navContainerRef.current.contains(target)) {
         setOpenMenu(null);
         setHoveredDropdownIdx(null);
         setHoveredAccountIdx(null);
@@ -127,8 +136,11 @@ export function TopBar({ onMenuClick }: TopBarProps) {
     };
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (pfpModalRef.current) {
+          setPfpModalOpen(false);
+          return;
+        }
         setOpenMenu(null);
-        setPfpModalOpen(false);
       }
     };
     document.addEventListener('mousedown', handleOutsideClick);
@@ -152,9 +164,35 @@ export function TopBar({ onMenuClick }: TopBarProps) {
     setTheme(isDark ? 'light' : 'dark');
   };
 
-  const handleRememberPasswordChange = (checked: boolean) => {
-    setRememberPassword(checked);
-    localStorage.setItem('prepos_remember_password', checked ? 'true' : 'false');
+  const handleRememberMeChange = async (checked: boolean) => {
+    setRememberMe(checked);
+    localStorage.setItem('prepos_remember_me', checked ? 'true' : 'false');
+
+    if (!checked) {
+      localStorage.removeItem(TRUSTED_LOGIN_STORAGE_KEY);
+    }
+
+    try {
+      await ensureCsrfToken();
+      const res = await api.post('/auth/remember-me', { enabled: checked });
+      const data = res.data?.data;
+      if (checked && data?.remember_token) {
+        localStorage.setItem(
+          TRUSTED_LOGIN_STORAGE_KEY,
+          JSON.stringify({
+            remember_token: data.remember_token,
+            account: data.account || {
+              full_name: user?.full_name || '',
+              username: user?.username || '',
+              gender: user?.gender ?? null,
+              avatar_url: profile?.avatar_url ?? null,
+            },
+          })
+        );
+      }
+    } catch {
+      // keep local preference state cleanly even if API call fails in offline mode
+    }
   };
 
   const cancelLogoutHold = () => {
@@ -172,7 +210,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
     }
     const startAt = Date.now();
     setIsHoldingLogout(true);
-    setHoldProgress(4);
+    setHoldProgress(6);
 
     holdTimerRef.current = window.setInterval(() => {
       const elapsed = Date.now() - startAt;
@@ -186,9 +224,12 @@ export function TopBar({ onMenuClick }: TopBarProps) {
         setIsHoldingLogout(false);
         setHoldProgress(0);
         setOpenMenu(null);
+        if (!rememberMe) {
+          localStorage.removeItem(TRUSTED_LOGIN_STORAGE_KEY);
+        }
         void logout();
       }
-    }, 40);
+    }, 35);
   };
 
   const toggleGroupMenu = (key: 'core' | 'preparation' | 'productivity' | 'account') => {
@@ -196,8 +237,6 @@ export function TopBar({ onMenuClick }: TopBarProps) {
     setHoveredAccountIdx(null);
     setOpenMenu((prev) => (prev === key ? null : key));
   };
-
-  const initials = user?.full_name ? user.full_name.slice(0, 2).toUpperCase() : 'PO';
 
   return (
     <>
@@ -237,7 +276,10 @@ export function TopBar({ onMenuClick }: TopBarProps) {
           </Link>
 
           {/* CENTER-LEFT NAV DROPDOWNS: Core, Preparation, Productivity */}
-          <nav className="hidden lg:flex items-center gap-1.5 pl-4 border-l border-subtle" aria-label="Primary navigation">
+          <nav
+            className="hidden lg:flex items-center gap-1.5 pl-4 border-l border-subtle"
+            aria-label="Primary navigation"
+          >
             {NAVBAR_GROUPS.map((group) => {
               const isOpen = openMenu === group.key;
               const activeRouteIdx = group.items.findIndex((it) => location.pathname.startsWith(it.to));
@@ -272,7 +314,6 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                       onMouseLeave={() => setHoveredDropdownIdx(null)}
                     >
                       <div className="relative flex flex-col">
-                        {/* Smooth Vertical Tab-Pill Guide */}
                         <div
                           aria-hidden="true"
                           data-testid={`nav-vertical-pill-${group.key}`}
@@ -330,7 +371,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
           )}
         </div>
 
-        {/* RIGHT: Ball-Bearing Squash Theme Toggle (Dark/Light only) + Circular PFP + Account Menu */}
+        {/* RIGHT: Only Ball-Bearing Theme Toggle + Circular PFP Icon (No divider bar between them) */}
         <div className="flex items-center gap-3 shrink-0">
           <button
             type="button"
@@ -341,9 +382,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
             onClick={handleToggleTheme}
             data-testid="ball-bearing-theme-toggle"
             className={`relative w-[62px] h-8 rounded-full p-1 border transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-primary/40 ${
-              isDark
-                ? 'bg-[#0B1120] border-[#334155]'
-                : 'bg-slate-200 border-slate-300'
+              isDark ? 'bg-[#0B1120] border-[#334155]' : 'bg-slate-200 border-slate-300'
             }`}
           >
             <span className="absolute inset-x-2 top-1/2 -translate-y-1/2 flex items-center justify-between pointer-events-none">
@@ -351,7 +390,6 @@ export function TopBar({ onMenuClick }: TopBarProps) {
               <Moon className={`w-3.5 h-3.5 transition-opacity ${isDark ? 'text-indigo-300' : 'text-slate-400/60'}`} />
             </span>
 
-            {/* Ball-Bearing Knob with Squash Animation on Toggle */}
             <span
               className="block w-6 h-6 transition-transform duration-300 ease-out"
               style={{ transform: `translateX(${isDark ? 30 : 0}px)` }}
@@ -362,9 +400,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                 className={`w-6 h-6 rounded-full flex items-center justify-center shadow-md border ${
                   squashTick > 0 ? 'animate-ball-squash' : ''
                 } ${
-                  isDark
-                    ? 'border-indigo-300/50 text-white'
-                    : 'border-white/90 text-[#12165c]'
+                  isDark ? 'border-indigo-300/50 text-white' : 'border-white/90 text-[#12165c]'
                 }`}
                 style={{
                   background: isDark
@@ -378,47 +414,21 @@ export function TopBar({ onMenuClick }: TopBarProps) {
           </button>
 
           {user && (
-            <div className="relative flex items-center gap-2 pl-2.5 border-l border-subtle">
-              {/* Circular User PFP Icon — Tap to Expand & View / Close */}
-              <button
-                type="button"
-                onClick={() => setPfpModalOpen(true)}
-                aria-label="View profile picture"
-                title="Tap to view profile picture"
-                className="w-9 h-9 rounded-full overflow-hidden border-2 border-primary/40 bg-primary/15 text-primary flex items-center justify-center text-xs font-bold shrink-0 hover:scale-105 transition-transform shadow-sm"
-              >
-                {profile?.avatar_url ? (
-                  <img
-                    src={profile.avatar_url}
-                    alt={`${user.full_name} profile picture`}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <span>{initials}</span>
-                )}
-              </button>
-
-              {/* Account Popover Trigger */}
+            <div className="relative">
+              {/* Circular PFP Icon — Clicking opens the Right-Corner Account Card directly below */}
               <button
                 type="button"
                 aria-label="Open account menu"
                 aria-expanded={openMenu === 'account'}
                 aria-haspopup="menu"
                 onClick={() => toggleGroupMenu('account')}
-                className="inline-flex items-center gap-1.5 px-2 py-1 rounded-xl hover:bg-app/70 text-left transition-colors"
+                className="rounded-full hover:scale-105 transition-transform focus:outline-none focus:ring-2 focus:ring-primary/40"
               >
-                <div className="hidden sm:block">
-                  <p className="text-xs font-semibold text-main leading-tight max-w-[120px] truncate">
-                    {user.full_name}
-                  </p>
-                  <p className="text-[11px] text-muted leading-tight max-w-[120px] truncate">
-                    @{user.username}
-                  </p>
-                </div>
-                <ChevronDown
-                  className={`w-3.5 h-3.5 text-muted transition-transform duration-200 ${
-                    openMenu === 'account' ? 'rotate-180' : ''
-                  }`}
+                <UserAvatarIcon
+                  avatarUrl={profile?.avatar_url}
+                  gender={user.gender}
+                  alt={user.full_name}
+                  sizeClass="w-9 h-9"
                 />
               </button>
 
@@ -426,8 +436,30 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                 <div
                   role="menu"
                   aria-label="Account menu"
-                  className="absolute right-0 top-12 w-64 rounded-2xl bg-card border border-subtle shadow-2xl p-2 z-50 space-y-2"
+                  className="absolute right-0 mt-2 w-72 rounded-2xl bg-card border border-subtle shadow-2xl p-3 z-50 space-y-2.5"
                 >
+                  {/* Profile Card Header: Tap PFP inside card to Expand & View / Close */}
+                  <div className="flex items-center gap-3 p-2 rounded-xl bg-app/70 border border-subtle">
+                    <button
+                      type="button"
+                      onClick={() => setPfpModalOpen(true)}
+                      aria-label="View profile picture"
+                      title="Click to view profile picture"
+                      className="rounded-full hover:scale-105 transition-transform focus:outline-none shrink-0"
+                    >
+                      <UserAvatarIcon
+                        avatarUrl={profile?.avatar_url}
+                        gender={user.gender}
+                        alt={user.full_name}
+                        sizeClass="w-11 h-11"
+                      />
+                    </button>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-main truncate">{user.full_name}</p>
+                      <p className="text-xs text-muted truncate">@{user.username}</p>
+                    </div>
+                  </div>
+
                   {/* Settings & Notifications with Smooth Vertical Tab-Pill Guide */}
                   <div
                     className="relative flex flex-col"
@@ -475,26 +507,31 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                     })}
                   </div>
 
-                  <div className="border-t border-subtle pt-2 space-y-2 px-1">
-                    {/* Remember Password Checkbox (default OFF) */}
-                    <label className="flex items-center justify-between px-2 py-1.5 rounded-xl hover:bg-app/70 cursor-pointer text-xs font-medium text-main select-none">
-                      <span>Remember password</span>
+                  <div className="border-t border-subtle pt-2.5 space-y-2">
+                    {/* Remember Me Checkbox (Default OFF — next session login needs no password) */}
+                    <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl hover:bg-app/70 cursor-pointer text-xs font-medium text-main select-none">
+                      <div>
+                        <span>Remember me</span>
+                        <span className="block text-[10px] text-muted">
+                          Next login requires no password
+                        </span>
+                      </div>
                       <input
                         type="checkbox"
-                        checked={rememberPassword}
-                        onChange={(e) => handleRememberPasswordChange(e.target.checked)}
+                        checked={rememberMe}
+                        onChange={(e) => void handleRememberMeChange(e.target.checked)}
                         className="w-4 h-4 rounded border-subtle accent-primary cursor-pointer"
                       />
                     </label>
 
-                    {/* Hold 2 Seconds to Logout Confirmation */}
+                    {/* Hold 1 Second to Logout Confirmation */}
                     <button
                       type="button"
                       onPointerDown={startLogoutHold}
                       onPointerUp={cancelLogoutHold}
                       onPointerLeave={cancelLogoutHold}
                       onPointerCancel={cancelLogoutHold}
-                      aria-label="Hold to logout for 2 seconds"
+                      aria-label="Hold to logout for 1 second"
                       className="relative w-full h-10 overflow-hidden rounded-xl border border-error/30 bg-error/10 text-error text-xs font-semibold flex items-center justify-center gap-2 select-none transition-colors hover:bg-error/15"
                     >
                       <span
@@ -506,7 +543,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                       <span className="relative z-10">
                         {isHoldingLogout
                           ? `Keep holding... ${holdProgress}%`
-                          : 'Hold to Logout (2s)'}
+                          : 'Hold to Logout (1s)'}
                       </span>
                     </button>
                   </div>
@@ -517,9 +554,10 @@ export function TopBar({ onMenuClick }: TopBarProps) {
         </div>
       </header>
 
-      {/* Circular Profile Picture Expanded Viewer Modal (Tap to View & Close) */}
+      {/* Expanded PFP Lightbox Modal (View & Close — keeps account card open underneath) */}
       {pfpModalOpen && user && (
         <div
+          ref={pfpModalRef}
           role="dialog"
           aria-modal="true"
           aria-label="Expanded profile picture"
@@ -539,17 +577,12 @@ export function TopBar({ onMenuClick }: TopBarProps) {
               <X className="w-4 h-4" />
             </button>
 
-            <div className="w-44 h-44 rounded-full overflow-hidden border-2 border-primary/40 shadow-lg bg-primary/15 flex items-center justify-center text-4xl font-bold text-primary">
-              {profile?.avatar_url ? (
-                <img
-                  src={profile.avatar_url}
-                  alt={user.full_name}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <span>{initials}</span>
-              )}
-            </div>
+            <UserAvatarIcon
+              avatarUrl={profile?.avatar_url}
+              gender={user.gender}
+              alt={user.full_name}
+              sizeClass="w-44 h-44"
+            />
 
             <div>
               <p className="text-sm font-bold text-main">{user.full_name}</p>

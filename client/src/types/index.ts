@@ -5,6 +5,9 @@ export interface User {
   id: number;
   full_name: string;
   username: string;
+  username_change_count?: number;
+  username_changed_at?: string | null;
+  gender?: 'M' | 'F' | 'Others' | string | null;
   email: string;
   phone: string | null;
   email_verified_at: string | null;

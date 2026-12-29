@@ -173,6 +173,39 @@ final class AuthController
         Response::json($res['ok'], null, $res['message'], $res['status']);
     }
 
+    public function checkUsername(Request $request): void
+    {
+        $username = trim((string) ($request->query()['username'] ?? ''));
+        $res = $this->auth->checkUsernameAvailability($username);
+        Response::json(true, $res);
+    }
+
+    public function setRememberPreference(Request $request): void
+    {
+        $userId = (int) $request->authUser['id'];
+        $enabled = !empty($request->json()['enabled']);
+        $res = $this->auth->setRememberLoginPreference($userId, $enabled);
+        Response::json($res['ok'], $res['data'], $res['message'], $res['status']);
+    }
+
+    public function quickLogin(Request $request): void
+    {
+        $token = trim((string) ($request->json()['remember_token'] ?? ''));
+        if ($token === '') {
+            Response::validationError(['remember_token' => 'Remember token is required.']);
+            return;
+        }
+
+        $res = $this->auth->quickLogin($token, $request->ip(), $request->userAgent());
+        if (!$res['ok']) {
+            Response::json(false, $res['data'] ?? null, $res['message'], $res['status']);
+            return;
+        }
+
+        $this->setAuthCookies($res);
+        Response::json(true, $res['data'], $res['message']);
+    }
+
     private function setAuthCookies(array $result): void
     {
         $this->setCookie('prepos_session', (string) $result['cookie_token'], (int) $result['expires_ts'], true);

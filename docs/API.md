@@ -17,7 +17,10 @@ Response format:
 - `POST /api/auth/register` — Register user (Pepper + Argon2id + AES-256-GCM hashing) and issue stateless email verification OTP
 - `POST /api/auth/verify-email-otp` — Verify stateless 6-digit registration OTP and establish session
 - `POST /api/auth/resend-verification` — Resend email verification OTP (cooldown enforced)
+- `GET /api/auth/check-username?username=...` — Live DB availability check for registration
 - `POST /api/auth/login` — Authenticate with email or username, supports `remember_me`
+- `POST /api/auth/quick-login` — Passwordless login via hashed trusted remember token
+- `POST /api/auth/remember-me` — Enable/disable passwordless next-login token
 - `POST /api/auth/logout` — Revoke current session
 - `GET /api/auth/me` — Current authenticated user, profile, and settings
 - `POST /api/auth/forgot-password` — Generate stateless 6-digit HMAC OTP (5-min expiry, cooldown) and return `masked_email` + `challenge_token`
@@ -27,7 +30,8 @@ Response format:
 - `POST /api/dashboard/tasks` — Add task to today's checklist
 - `PATCH /api/dashboard/tasks/{id}/toggle` — Toggle task completion
 - `GET /api/settings` — Fetch profile, settings, and active sessions
-- `PUT /api/settings/profile` — Update user profile
+- `GET /api/settings/check-username?username=...` — Live DB username availability + one-time change eligibility check
+- `PUT /api/settings/profile` — Update user profile, PFP avatar (set/replace/remove), and one-time username change
 - `PUT /api/settings/preferences` — Update appearance, DSA, exam, calendar, and notification settings
 - `PUT /api/settings/password` — Change password
 - `DELETE /api/settings/sessions` — Logout all other sessions
