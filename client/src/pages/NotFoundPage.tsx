@@ -95,44 +95,53 @@ export function NotFoundPage() {
     lastPointerRef.current = null;
   };
 
-  // Cube dimension helper synced cleanly with CSS half-depth
-  const cubeHalf = 96; // 192px translucent ice cube centered directly over the '0'
+  const vertexCornerClasses = [
+    'top-0 left-0 border-t-2 border-l-2',
+    'top-0 right-0 border-t-2 border-r-2',
+    'bottom-0 left-0 border-b-2 border-l-2',
+    'bottom-0 right-0 border-b-2 border-r-2',
+  ];
+  const cubeVars = {
+    '--cube-size': 'clamp(195px, 25vw, 310px)',
+    '--cube-half': 'calc(var(--cube-size) / 2)',
+  } as React.CSSProperties;
+
   const faces: CubeFace[] = [
     {
       key: 'front',
-      transform: `translateZ(${cubeHalf}px)`,
+      transform: 'translateZ(var(--cube-half))',
       surfaceClass:
-        'bg-white/25 dark:bg-slate-200/15 border-white/70 dark:border-white/35',
+        'bg-white/75 dark:bg-slate-200/50 border-slate-400/80 dark:border-white/75',
     },
     {
       key: 'back',
-      transform: `rotateY(180deg) translateZ(${cubeHalf}px)`,
+      transform: 'rotateY(180deg) translateZ(var(--cube-half))',
       surfaceClass:
-        'bg-white/15 dark:bg-slate-300/10 border-white/50 dark:border-white/25',
+        'bg-slate-200/70 dark:bg-slate-400/40 border-slate-400/70 dark:border-white/60',
     },
     {
       key: 'right',
-      transform: `rotateY(90deg) translateZ(${cubeHalf}px)`,
+      transform: 'rotateY(90deg) translateZ(var(--cube-half))',
       surfaceClass:
-        'bg-white/20 dark:bg-slate-200/12 border-white/60 dark:border-white/30',
+        'bg-slate-100/72 dark:bg-slate-300/45 border-slate-400/75 dark:border-white/70',
     },
     {
       key: 'left',
-      transform: `rotateY(-90deg) translateZ(${cubeHalf}px)`,
+      transform: 'rotateY(-90deg) translateZ(var(--cube-half))',
       surfaceClass:
-        'bg-white/20 dark:bg-slate-200/12 border-white/60 dark:border-white/30',
+        'bg-slate-100/72 dark:bg-slate-300/45 border-slate-400/75 dark:border-white/70',
     },
     {
       key: 'top',
-      transform: `rotateX(90deg) translateZ(${cubeHalf}px)`,
+      transform: 'rotateX(90deg) translateZ(var(--cube-half))',
       surfaceClass:
-        'bg-white/40 dark:bg-white/20 border-white/85 dark:border-white/45',
+        'bg-white/85 dark:bg-white/55 border-slate-300/90 dark:border-white/85',
     },
     {
       key: 'bottom',
-      transform: `rotateX(-90deg) translateZ(${cubeHalf}px)`,
+      transform: 'rotateX(-90deg) translateZ(var(--cube-half))',
       surfaceClass:
-        'bg-slate-300/25 dark:bg-slate-400/10 border-white/45 dark:border-white/20',
+        'bg-slate-300/70 dark:bg-slate-500/40 border-slate-400/75 dark:border-white/55',
     },
   ];
 
@@ -152,33 +161,33 @@ export function NotFoundPage() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 flex items-center justify-center"
       >
-        <div className="w-[460px] h-[460px] rounded-full bg-[#3730A3]/10 dark:bg-[#3730A3]/20 blur-[110px]" />
+        <div className="w-[580px] h-[580px] rounded-full bg-[#3730A3]/10 dark:bg-[#3730A3]/20 blur-[120px]" />
       </div>
 
-      {/* Centered 4 [Interactive Translucent Ice Cube over 0] 4 Composition */}
-      <div className="relative z-10 flex items-center justify-center px-6">
+      {/* Centered wide 4 [Interactive Less-Translucent Sharp Ice Cube over 0] 4 Composition */}
+      <div className="relative z-10 flex w-full max-w-7xl items-center justify-center px-4 sm:px-10">
         <div
           aria-label="404"
-          className="relative flex items-center justify-center font-black tracking-tighter leading-none text-[clamp(8.5rem,25vw,19rem)] text-main/90"
+          className="relative flex w-full items-center justify-center gap-4 sm:gap-10 md:gap-14 font-black tracking-tight leading-none text-[clamp(9.5rem,30vw,24rem)] text-main/90"
         >
-          <span>4</span>
+          <span className="inline-block">4</span>
 
-          {/* Center 0 with frosted translucent 3D Ice Cube layered directly in front */}
-          <span className="relative inline-flex items-center justify-center mx-1 sm:mx-3">
-            <span className="opacity-75">0</span>
+          {/* Center 0 with crisp sharp-cornered frosted 3D Ice Cube layered directly in front */}
+          <span className="relative inline-flex items-center justify-center px-4 sm:px-10">
+            <span className="opacity-65">0</span>
 
             <div
               data-testid="ice-cube-404"
               data-rot-x={Math.round(rotation.x)}
               data-rot-y={Math.round(rotation.y)}
               className="absolute inset-0 flex items-center justify-center"
-              style={{ perspective: '950px' }}
+              style={{ ...cubeVars, perspective: '1200px' }}
             >
               <div
                 className="relative"
                 style={{
-                  width: `${cubeHalf * 2}px`,
-                  height: `${cubeHalf * 2}px`,
+                  width: 'var(--cube-size)',
+                  height: 'var(--cube-size)',
                   transformStyle: 'preserve-3d',
                   transform: `rotateX(${rotation.x}deg) rotateY(${rotation.y}deg)`,
                 }}
@@ -186,25 +195,34 @@ export function NotFoundPage() {
                 {faces.map((face) => (
                   <div
                     key={face.key}
-                    className={`absolute inset-0 rounded-2xl border backdrop-blur-[5px] ${face.surfaceClass}`}
+                    className={`absolute inset-0 rounded-none border-[1.5px] backdrop-blur-[16px] ${face.surfaceClass}`}
                     style={{
                       transform: face.transform,
+                      backfaceVisibility: 'visible',
                       boxShadow:
-                        'inset 0 0 28px rgba(255, 255, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 8px 32px rgba(15, 23, 42, 0.14)',
+                        'inset 0 0 0 1px rgba(255, 255, 255, 0.5), inset 0 0 40px rgba(255, 255, 255, 0.35), 0 16px 44px rgba(15, 23, 42, 0.22)',
                     }}
                   >
-                    {/* Subtle diagonal ice-glint specular reflection */}
+                    {/* Crisp edge-to-vertex ice specular sheen */}
                     <div
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-2xl bg-gradient-to-br from-white/35 via-transparent to-white/10 pointer-events-none"
+                      className="absolute inset-0 rounded-none bg-gradient-to-br from-white/50 via-white/15 to-slate-900/12 pointer-events-none"
                     />
+                    {/* Sharp vertex corner glints where cube edges intersect */}
+                    {vertexCornerClasses.map((posClass) => (
+                      <span
+                        key={posClass}
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute w-2 h-2 border-slate-500/80 dark:border-white/95 ${posClass}`}
+                      />
+                    ))}
                   </div>
                 ))}
               </div>
             </div>
           </span>
 
-          <span>4</span>
+          <span className="inline-block">4</span>
         </div>
       </div>
 
