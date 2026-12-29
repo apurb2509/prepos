@@ -1,21 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import { usePreloaderStore } from '../../store/preloaderStore';
-import { BrandLogo } from './BrandLogo';
 
 const TARGET_TEXT = 'PrepOS';
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*+=-/<>';
-
-type MotionStage = 'enter' | 'center' | 'exit';
 
 export function Preloader() {
   const { initialized } = useAuthStore();
   const { phase, setPhase } = usePreloaderStore();
 
-  const [displayText, setDisplayText] = useState('######');
-  const [motionStage, setMotionStage] = useState<MotionStage>('enter');
+  const [chars, setChars] = useState<string[]>(TARGET_TEXT.split('').map(() => '#'));
   const [decodeDone, setDecodeDone] = useState(false);
-  const exitStartedRef = useRef(false);
+  const [curtainUp, setCurtainUp] = useState(false);
+  const revealStartedRef = useRef(false);
 
   useLayoutEffect(() => {
     setPhase('scrambling');
@@ -28,68 +25,56 @@ export function Preloader() {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (prefersReducedMotion) {
-      setMotionStage('center');
-      setDisplayText(TARGET_TEXT);
+      setChars(TARGET_TEXT.split(''));
       setDecodeDone(true);
       return;
     }
 
-    // Step 1: Enter from left while shrinking slightly then swelling into center
-    const centerTimer = window.setTimeout(() => {
-      setMotionStage('center');
-    }, 60);
-
-    // Step 2: Scramble-decode into "PrepOS" once arriving & settling in center
     const startTime = performance.now();
-    const enterDelay = 450;
-    const decodeDuration = 1750;
+    const decodeDuration = 1900;
     let frameId = 0;
 
     const step = (now: number) => {
-      const elapsed = Math.max(0, now - startTime - enterDelay);
+      const elapsed = now - startTime;
       const progress = Math.min(1, elapsed / decodeDuration);
       const lockedCount = Math.floor(progress * TARGET_TEXT.length);
 
-      let next = '';
+      const next: string[] = [];
       for (let i = 0; i < TARGET_TEXT.length; i++) {
         if (i < lockedCount) {
-          next += TARGET_TEXT[i];
+          next.push(TARGET_TEXT[i]);
         } else {
-          next += GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+          next.push(GLYPHS[Math.floor(Math.random() * GLYPHS.length)]);
         }
       }
-      setDisplayText(next);
+      setChars(next);
 
       if (progress < 1) {
         frameId = requestAnimationFrame(step);
       } else {
-        setDisplayText(TARGET_TEXT);
+        setChars(TARGET_TEXT.split(''));
         setDecodeDone(true);
       }
     };
 
     frameId = requestAnimationFrame(step);
-    return () => {
-      window.clearTimeout(centerTimer);
-      cancelAnimationFrame(frameId);
-    };
+    return () => cancelAnimationFrame(frameId);
   }, []);
 
   useEffect(() => {
-    if (!decodeDone || !initialized || exitStartedRef.current) {
+    if (!decodeDone || !initialized || revealStartedRef.current) {
       return;
     }
-    exitStartedRef.current = true;
+    revealStartedRef.current = true;
 
-    // Hold centered on "PrepOS" for ~1.1s, then slide right to disappear while fading gradient
     const holdTimer = window.setTimeout(() => {
-      setMotionStage('exit');
+      setCurtainUp(true);
       setPhase('fading');
 
       window.setTimeout(() => {
         setPhase('done');
-      }, 750);
-    }, 1100);
+      }, 760);
+    }, 850);
 
     return () => window.clearTimeout(holdTimer);
   }, [decodeDone, initialized, setPhase]);
@@ -98,45 +83,39 @@ export function Preloader() {
     return null;
   }
 
-  const isExiting = motionStage === 'exit';
-  const isEntering = motionStage === 'enter';
-
   return (
     <div
       data-testid="prepos-preloader"
       aria-live="polite"
-      className={`fixed inset-0 z-50 flex items-center justify-center overflow-hidden transition-opacity duration-700 ease-out ${
-        isExiting ? 'opacity-0 pointer-events-none' : 'opacity-100'
-      }`}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-white select-none will-change-transform"
+      style={{
+        transform: curtainUp ? 'translate3d(0, -100%, 0)' : 'translate3d(0, 0, 0)',
+        transition: 'transform 750ms cubic-bezier(0.76, 0, 0.24, 1)',
+      }}
     >
-      {/* Uniform deep indigo-slate gradient backdrop */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(circle at 50% 42%, rgba(66, 99, 235, 0.28), transparent 56%), linear-gradient(135deg, #070B14 0%, #0B1120 50%, #151F30 100%)',
-        }}
-      />
+      <div className="flex flex-col items-center text-center px-4">
+        <div
+          aria-label="PrepOS"
+          className="flex items-center justify-center font-black leading-[0.88] tracking-[-0.03em] text-[#0F172A]"
+          style={{
+            fontFamily: "'Barlow Condensed', Impact, 'Arial Narrow', sans-serif",
+            fontSize: 'clamp(5rem, 20vw, 16rem)',
+          }}
+        >
+          {chars.map((char, idx) => (
+            <span
+              key={idx}
+              className={`inline-block w-[0.62em] text-center ${
+                idx >= 4 ? 'text-[#4263EB]' : 'text-[#0F172A]'
+              }`}
+            >
+              {char}
+            </span>
+          ))}
+        </div>
 
-      {/* Left-to-center-to-right animated PrepOS lockup with scale curve */}
-      <div
-        data-motion-stage={motionStage}
-        className="relative z-10 flex flex-col items-center gap-3 will-change-transform"
-        style={{
-          animation:
-            motionStage === 'enter'
-              ? undefined
-              : motionStage === 'center'
-                ? 'preposEnterFromLeft 850ms cubic-bezier(0.22, 1, 0.36, 1) forwards'
-                : 'preposExitToRight 720ms cubic-bezier(0.55, 0, 0.85, 0.45) forwards',
-          transform: isEntering ? 'translate3d(-45vw, 0, 0) scale(1.05)' : undefined,
-          opacity: isEntering ? 0 : undefined,
-        }}
-      >
-        <BrandLogo size="lg" text={displayText} variant="dark" />
-        <p className="text-xs font-mono tracking-[0.26em] uppercase text-[#8B9BB8]">
-          {decodeDone ? 'Prepare · Practice · Perform' : 'Initializing PrepOS'}
+        <p className="mt-4 text-[11px] sm:text-xs font-mono font-semibold tracking-[0.28em] uppercase text-[#64748B]">
+          {decodeDone ? 'Prepare · Practice · Perform' : 'Loading Workspace'}
         </p>
       </div>
     </div>

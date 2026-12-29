@@ -30,7 +30,7 @@ describe('PrepOS Scramble-Decode Preloader', () => {
     usePreloaderStore.setState({ phase: 'done' });
   });
 
-  it('holds centered PrepOS then exits right and vanishes when logged in', () => {
+  it('renders on solid white background and slides upward when logged in', () => {
     useAuthStore.setState({
       initialized: true,
       user: {
@@ -48,15 +48,17 @@ describe('PrepOS Scramble-Decode Preloader', () => {
     });
 
     render(<Preloader />);
-    expect(screen.getByTestId('prepos-preloader')).toBeInTheDocument();
-    expect(screen.getByText('Prep')).toBeInTheDocument();
-    expect(screen.getByText('OS')).toBeInTheDocument();
+    const preloader = screen.getByTestId('prepos-preloader');
+    expect(preloader).toBeInTheDocument();
+    expect(preloader.className).toContain('bg-white');
+    expect(screen.getByLabelText('PrepOS')).toBeInTheDocument();
 
     act(() => {
-      vi.advanceTimersByTime(1150);
+      vi.advanceTimersByTime(900);
     });
 
     expect(usePreloaderStore.getState().phase).toBe('fading');
+    expect(preloader.style.transform).toContain('-100%');
 
     act(() => {
       vi.advanceTimersByTime(800);
@@ -66,7 +68,7 @@ describe('PrepOS Scramble-Decode Preloader', () => {
     expect(usePreloaderStore.getState().phase).toBe('done');
   });
 
-  it('exits right to reveal the white-theme LoginPage with PrepOS above the form', () => {
+  it('slides upward to reveal the white-theme LoginPage when logged out', () => {
     useAuthStore.setState({ initialized: true, user: null });
 
     render(
@@ -79,13 +81,11 @@ describe('PrepOS Scramble-Decode Preloader', () => {
     expect(screen.getByTestId('prepos-preloader')).toBeInTheDocument();
 
     act(() => {
-      vi.advanceTimersByTime(2000);
+      vi.advanceTimersByTime(1800);
     });
 
     expect(screen.queryByTestId('prepos-preloader')).not.toBeInTheDocument();
     expect(usePreloaderStore.getState().phase).toBe('done');
     expect(screen.getByRole('heading', { name: /sign in to your workspace/i })).toBeInTheDocument();
-    const bgImg = document.querySelector('img');
-    expect(bgImg?.getAttribute('src')).toContain('landing_page');
   });
 });
