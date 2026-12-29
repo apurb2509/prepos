@@ -5,20 +5,18 @@ SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS otp_verifications;
 
-ALTER TABLE users
-    ADD COLUMN IF NOT EXISTS first_name VARCHAR(60) NULL AFTER id,
-    ADD COLUMN IF NOT EXISTS last_name VARCHAR(60) NULL AFTER first_name,
-    ADD COLUMN IF NOT EXISTS phone_country_code VARCHAR(10) NULL AFTER email,
-    ADD COLUMN IF NOT EXISTS phone_number VARCHAR(25) NULL AFTER phone_country_code,
-    ADD COLUMN IF NOT EXISTS password_scheme_version TINYINT UNSIGNED NOT NULL DEFAULT 2 AFTER password_hash,
-    MODIFY COLUMN password_hash TEXT NOT NULL,
-    MODIFY COLUMN security_answer_hash TEXT NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS first_name VARCHAR(60) NULL AFTER id;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_name VARCHAR(60) NULL AFTER first_name;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_country_code VARCHAR(10) NULL AFTER email;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_number VARCHAR(25) NULL AFTER phone_country_code;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS password_scheme_version TINYINT UNSIGNED NOT NULL DEFAULT 2 AFTER password_hash;
+ALTER TABLE users MODIFY COLUMN password_hash TEXT NOT NULL;
+ALTER TABLE users MODIFY COLUMN security_answer_hash TEXT NULL;
 
-ALTER TABLE user_profiles
-    ADD COLUMN IF NOT EXISTS github_url VARCHAR(255) NULL AFTER target_companies,
-    ADD COLUMN IF NOT EXISTS linkedin_url VARCHAR(255) NULL AFTER github_url,
-    ADD COLUMN IF NOT EXISTS coding_handles_json JSON NULL AFTER linkedin_url,
-    ADD COLUMN IF NOT EXISTS custom_attributes_json JSON NULL AFTER coding_handles_json;
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS github_url VARCHAR(255) NULL AFTER target_companies;
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS linkedin_url VARCHAR(255) NULL AFTER github_url;
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS coding_handles_json JSON NULL AFTER linkedin_url;
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS custom_attributes_json JSON NULL AFTER coding_handles_json;
 
 CREATE TABLE IF NOT EXISTS rate_limits (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
