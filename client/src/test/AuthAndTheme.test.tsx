@@ -1,11 +1,18 @@
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { RegisterPage } from '../pages/auth/RegisterPage';
+import { api } from '../services/api';
+import { useAuthStore } from '../store/authStore';
 import { useThemeStore } from '../store/themeStore';
 
 describe('PrepOS Auth & Design System', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+    useAuthStore.getState().clearAuth();
+  });
   it('validates empty login submission', async () => {
     render(
       <MemoryRouter>
@@ -186,6 +193,96 @@ describe('PrepOS Auth & Design System', () => {
 
     await waitFor(() => {
       expect(milo).toHaveAttribute('data-milo-state', 'watching');
+    });
+  });
+
+  it('shows 6-box email OTP step after registration and verifies email before signing in', async () => {
+    const postSpy = vi.spyOn(api, 'post').mockImplementation(async (url: string) => {
+      if (url === '/auth/register') {
+        return {
+          data: {
+            success: true,
+            data: {
+              verification_required: true,
+              challenge_token: 'email-chal-1',
+              masked_email: 'ap***@gmail.com',
+              expires_in_seconds: 600,
+            },
+            message: 'Verification OTP sent.',
+          },
+        };
+      }
+      if (url === '/auth/verify-email-otp') {
+        return {
+          data: {
+            success: true,
+            data: {
+              token: 'jwt-verified-1',
+              csrf_token: 'csrf-verified-1',
+              user: { id: 1, username: 'apurb_dev', email: 'apurb@gmail.com', full_name: 'Apurb Baba' },
+              profile: { target_role: 'SDE' },
+              settings: { theme_mode: 'light' },
+            },
+            message: 'Email verified successfully.',
+          },
+        };
+      }
+      return { data: { success: true, data: {} } };
+    });
+
+    vi.spyOn(api, 'get').mockResolvedValue({ data: { data: { csrf_token: 'csrf-init' } } });
+
+    render(
+      <MemoryRouter>
+        <LoginPage initialMode="register" />
+      </MemoryRouter>
+    );
+
+    fireEvent.change(screen.getByLabelText(/first name/i), { target: { value: 'Apurb' } });
+    fireEvent.change(screen.getByLabelText(/last name/i), { target: { value: 'Baba' } });
+    fireEvent.change(screen.getByLabelText(/^username$/i), { target: { value: 'apurb_dev' } });
+    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 'apurb@gmail.com' } });
+    fireEvent.change(screen.getByLabelText(/phone number/i), { target: { value: '9876543210' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /date of birth/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^15$/ }));
+
+    fireEvent.change(screen.getByLabelText(/security question answer/i), { target: { value: 'Rocky' } });
+    fireEvent.change(screen.getByLabelText(/create password/i), { target: { value: 'StrongPass1!' } });
+    fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'StrongPass1!' } });
+    fireEvent.click(screen.getByLabelText(/i agree to the terms and conditions/i));
+
+    fireEvent.click(screen.getByRole('button', { name: /create account/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /verify your email/i })).toBeInTheDocument();
+      expect(screen.getByTestId('otp-box-group')).toBeInTheDocument();
+    });
+    expect(screen.getByText(/ap\*\*\*@gmail\.com/i)).toBeInTheDocument();
+
+    for (let i = 0; i < 6; i++) {
+      fireEvent.change(screen.getByLabelText(`OTP digit ${i + 1}`), {
+        target: { value: String(i + 1) },
+      });
+    }
+
+    fireEvent.click(screen.getByRole('button', { name: /verify & activate/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('otp-box-group')).toHaveAttribute('data-verify-state', 'verified');
+    });
+
+    await waitFor(
+      () => {
+        expect(useAuthStore.getState().user?.username).toBe('apurb_dev');
+        expect(localStorage.getItem('prepos_token')).toBe('jwt-verified-1');
+      },
+      { timeout: 2000 }
+    );
+
+    expect(postSpy).toHaveBeenCalledWith('/auth/verify-email-otp', {
+      challenge_token: 'email-chal-1',
+      otp: '123456',
     });
   });
 });

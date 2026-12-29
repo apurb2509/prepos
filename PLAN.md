@@ -264,19 +264,19 @@ Create a personalised authentication experience.
 ### Password recovery
 
 Implement:
-- Email OTP recovery.
-- Phone OTP recovery through a configurable gateway.
+- Email OTP recovery using stateless HMAC-SHA256 challenge tokens (no OTPs persisted in database).
+- Optional phone OTP recovery through a configurable gateway.
 - Six-digit OTP.
 - Five-minute expiration.
 - Resend cooldown.
-- Maximum verification attempts.
+- Maximum verification attempts enforced via sliding-window rate limits.
 - Secure password reset.
-- Single-use recovery tokens.
+- Single-use stateless recovery tokens bound to current password hash fingerprint.
 
-For a completely free deployment, email can use a free SMTP service where available. SMS and WhatsApp gateways may impose charges or usage restrictions; do not falsely represent them as universally free. Keep those integrations optional.
+For a completely free deployment, email uses free SMTP delivery (built-in PHP STARTTLS/SSL SMTP client or PHPMailer with Gmail App Password, Brevo free tier, or local dev mailers). SMS and WhatsApp gateways may impose charges or usage restrictions; do not falsely represent them as universally free. Keep those integrations optional.
 
 ### Security
-- Password hashing using Argon2id or bcrypt.
+- Multi-layer password hashing: secret `HMAC-SHA512` pepper + `Argon2id` memory-hard KDF + `AES-256-GCM` storage envelope.
 - CSRF protection.
 - Secure cookies.
 - Session expiration.
@@ -1348,7 +1348,8 @@ At minimum, include:
 - users
 - user_profiles
 - user_settings
-- otp_verifications
+- rate_limits
+- security_audit_logs
 - sessions
 - questions
 - question_topics

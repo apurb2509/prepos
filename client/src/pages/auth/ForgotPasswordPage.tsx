@@ -4,11 +4,9 @@ import { ArrowLeft, Eye, EyeOff, KeyRound, ShieldCheck } from 'lucide-react';
 import { api, ensureCsrfToken } from '../../services/api';
 import { useToastStore } from '../../store/toastStore';
 import { AuthBackdrop } from '../../components/auth/AuthBackdrop';
+import { OtpSixBoxInput, type OtpVerifyState } from '../../components/auth/OtpSixBoxInput';
 import { Button } from '../../components/common/Button';
-import { ErrorBubble } from '../../components/common/ErrorBubble';
 import { Input } from '../../components/common/Input';
-
-type VerifyStatus = 'idle' | 'checking' | 'verified' | 'error';
 
 export function ForgotPasswordPage() {
   const navigate = useNavigate();
@@ -17,8 +15,9 @@ export function ForgotPasswordPage() {
   const [step, setStep] = useState<'request' | 'verify' | 'reset'>('request');
   const [identifier, setIdentifier] = useState('');
   const [maskedEmail, setMaskedEmail] = useState('');
+  const [challengeToken, setChallengeToken] = useState('');
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
-  const [verifyStatus, setVerifyStatus] = useState<VerifyStatus>('idle');
+  const [verifyStatus, setVerifyStatus] = useState<OtpVerifyState>('idle');
   const [otpError, setOtpError] = useState<string>('');
   const [recoveryToken, setRecoveryToken] = useState('');
   const [password, setPassword] = useState('');
@@ -28,7 +27,6 @@ export function ForgotPasswordPage() {
   const [requestError, setRequestError] = useState('');
   const [resetError, setResetError] = useState('');
 
-  const boxRefs = useRef<Array<HTMLInputElement | null>>([]);
   const transitionTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -39,14 +37,8 @@ export function ForgotPasswordPage() {
     };
   }, []);
 
-  useEffect(() => {
-    if (step === 'verify') {
-      boxRefs.current[0]?.focus();
-    }
-  }, [step]);
-
-  const requestOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const requestOtp = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!identifier.trim()) {
       setRequestError('Email or username is required');
       return;
@@ -56,9 +48,17 @@ export function ForgotPasswordPage() {
     try {
       await ensureCsrfToken();
       const res = await api.post('/auth/forgot-password', { identifier: identifier.trim() });
-      const preview = res.data?.data?.dev_otp_preview;
-      const masked = (res.data?.data?.masked_email as string | undefined) || '';
+      const data = res.data?.data ?? {};
+      const preview = data.dev_otp_preview as string | undefined;
+      const masked = (data.masked_email as string | undefined) || '';
+      const token = (data.challenge_token as string | undefined) || '';
+
       setMaskedEmail(masked);
+      setChallengeToken(token);
+      setOtpDigits(['', '', '', '', '', '']);
+      setVerifyStatus('idle');
+      setOtpError('');
+
       pushToast({
         variant: 'info',
         title: 'OTP Issued',
@@ -68,9 +68,6 @@ export function ForgotPasswordPage() {
             ? `OTP sent to the registered email ${masked}`
             : res.data?.message,
       });
-      setOtpDigits(['', '', '', '', '', '']);
-      setVerifyStatus('idle');
-      setOtpError('');
       setStep('verify');
     } catch (err: unknown) {
       const msg =
@@ -81,70 +78,6 @@ export function ForgotPasswordPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleDigitChange = (index: number, rawValue: string) => {
-    const cleaned = rawValue.replace(/\D/g, '');
-    if (verifyStatus === 'error') {
-      setVerifyStatus('idle');
-      setOtpError('');
-    }
-
-    if (cleaned.length > 1) {
-      const slice = cleaned.slice(0, 6).split('');
-      const next = [...otpDigits];
-      slice.forEach((d, idx) => {
-        if (index + idx < 6) {
-          next[index + idx] = d;
-        }
-      });
-      setOtpDigits(next);
-      const nextFocus = Math.min(5, index + slice.length);
-      boxRefs.current[nextFocus]?.focus();
-      return;
-    }
-
-    const next = [...otpDigits];
-    next[index] = cleaned;
-    setOtpDigits(next);
-
-    if (cleaned && index < 5) {
-      boxRefs.current[index + 1]?.focus();
-    }
-  };
-
-  const handleDigitKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Backspace') {
-      if (otpDigits[index]) {
-        const next = [...otpDigits];
-        next[index] = '';
-        setOtpDigits(next);
-      } else if (index > 0) {
-        const next = [...otpDigits];
-        next[index - 1] = '';
-        setOtpDigits(next);
-        boxRefs.current[index - 1]?.focus();
-      }
-      e.preventDefault();
-    } else if (e.key === 'ArrowLeft' && index > 0) {
-      boxRefs.current[index - 1]?.focus();
-    } else if (e.key === 'ArrowRight' && index < 5) {
-      boxRefs.current[index + 1]?.focus();
-    }
-  };
-
-  const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
-    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
-    if (!pasted) return;
-    e.preventDefault();
-    const next = ['', '', '', '', '', ''];
-    pasted.split('').forEach((d, idx) => {
-      next[idx] = d;
-    });
-    setOtpDigits(next);
-    setVerifyStatus('idle');
-    setOtpError('');
-    boxRefs.current[Math.min(5, pasted.length)]?.focus();
   };
 
   const otpCode = otpDigits.join('');
@@ -161,7 +94,10 @@ export function ForgotPasswordPage() {
     setOtpError('');
     setLoading(true);
     try {
-      const res = await api.post('/auth/verify-otp', { identifier: identifier.trim(), otp: otpCode });
+      const res = await api.post('/auth/verify-otp', {
+        challenge_token: challengeToken,
+        otp: otpCode,
+      });
       setRecoveryToken(res.data?.data?.recovery_token || '');
       setVerifyStatus('verified');
       pushToast({ variant: 'success', title: 'OTP Verified' });
@@ -223,11 +159,7 @@ export function ForgotPasswordPage() {
         <div className="text-center space-y-2">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-white/60 backdrop-blur-xl border border-white/85 shadow-[0_12px_30px_rgba(18,22,92,0.14)] text-[#12165c]">
             {step === 'verify' && verifyStatus === 'verified' ? (
-              <svg
-                viewBox="0 0 52 52"
-                className="w-9 h-9"
-                aria-label="OTP verified checkmark"
-              >
+              <svg viewBox="0 0 52 52" className="w-9 h-9" aria-label="OTP verified checkmark">
                 <circle
                   cx="26"
                   cy="26"
@@ -279,7 +211,6 @@ export function ForgotPasswordPage() {
           </p>
         </div>
 
-        {/* Frosted Glass Box matching Login Page */}
         <div className="rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.16)] px-6 py-7">
           {step === 'request' && (
             <form
@@ -312,7 +243,7 @@ export function ForgotPasswordPage() {
 
           {step === 'verify' && (
             <form onSubmit={verifyOtp} className="space-y-5" noValidate>
-              <div className="space-y-2 relative group">
+              <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#1E293B]">Verification Code</span>
                   <button
@@ -329,63 +260,18 @@ export function ForgotPasswordPage() {
                   </button>
                 </div>
 
-                {/* 6 OTP Digit Boxes with Telegram-style checking wave, verified pop, or error shake */}
-                <div
-                  data-testid="otp-box-group"
-                  data-verify-state={verifyStatus}
-                  onPaste={handlePaste}
-                  className="relative grid grid-cols-6 gap-2 sm:gap-2.5 pt-1"
-                  style={
-                    verifyStatus === 'error'
-                      ? { animation: 'fieldJitter 380ms ease-in-out' }
-                      : undefined
-                  }
-                >
-                  <ErrorBubble message={otpError} />
-                  {otpDigits.map((digit, idx) => {
-                    const isChecking = verifyStatus === 'checking';
-                    const isVerified = verifyStatus === 'verified';
-                    const isError = verifyStatus === 'error';
-
-                    return (
-                      <input
-                        key={idx}
-                        ref={(el) => {
-                          boxRefs.current[idx] = el;
-                        }}
-                        type="text"
-                        inputMode="numeric"
-                        autoComplete={idx === 0 ? 'one-time-code' : 'off'}
-                        maxLength={6}
-                        aria-label={`OTP digit ${idx + 1}`}
-                        value={digit}
-                        disabled={isChecking || isVerified}
-                        onChange={(e) => handleDigitChange(idx, e.target.value)}
-                        onKeyDown={(e) => handleDigitKeyDown(idx, e)}
-                        style={
-                          isChecking
-                            ? {
-                                animation: `otpWavePulse 600ms ease-in-out ${idx * 75}ms infinite`,
-                              }
-                            : isVerified
-                              ? {
-                                  animation: `otpBoxVerifiedPop 360ms cubic-bezier(0.34, 1.56, 0.64, 1) ${idx * 65}ms both`,
-                                }
-                              : undefined
-                        }
-                        className={`h-12 sm:h-14 w-full rounded-2xl text-center text-lg sm:text-xl font-bold font-mono border backdrop-blur-md focus:outline-none focus:ring-2 transition-colors ${
-                          isVerified
-                            ? '!bg-emerald-50/90 !border-[#16A34A] !text-[#15803D] ring-2 ring-[#16A34A]/25'
-                            : isError
-                              ? '!bg-red-50/80 !border-[#DC2626] !text-[#DC2626] focus:!ring-[#DC2626]/25'
-                              : isChecking
-                                ? '!bg-indigo-50/85 !border-[#12165c] !text-[#12165c]'
-                                : 'bg-white/75 border-white/90 text-[#12165c] focus:border-[#12165c] focus:ring-[#12165c]/25'
-                        }`}
-                      />
-                    );
-                  })}
-                </div>
+                <OtpSixBoxInput
+                  digits={otpDigits}
+                  onChange={setOtpDigits}
+                  status={verifyStatus}
+                  error={otpError}
+                  onClearError={() => {
+                    if (verifyStatus === 'error') {
+                      setVerifyStatus('idle');
+                      setOtpError('');
+                    }
+                  }}
+                />
               </div>
 
               <Button
@@ -400,6 +286,17 @@ export function ForgotPasswordPage() {
               >
                 {verifyStatus === 'verified' ? 'Verified!' : 'Verify OTP'}
               </Button>
+
+              <div className="text-center">
+                <button
+                  type="button"
+                  disabled={loading || verifyStatus === 'verified'}
+                  onClick={() => void requestOtp()}
+                  className="text-xs font-semibold text-[#12165c] hover:underline disabled:opacity-50"
+                >
+                  Resend 6-digit OTP
+                </button>
+              </div>
             </form>
           )}
 

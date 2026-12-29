@@ -2,8 +2,8 @@
 
 All tables live in MySQL 8+ / MariaDB 10.6+ with InnoDB, `utf8mb4_unicode_ci`, foreign keys, proper indexes, and `user_id` ownership isolation.
 
-See [001_initial_schema.sql](../server/database/migrations/001_initial_schema.sql) for the full DDL covering:
-- Identity & Security: `users`, `user_profiles`, `user_settings`, `otp_verifications`, `sessions`, `login_attempts`
+See [001_initial_schema.sql](../server/database/migrations/001_initial_schema.sql)–[004_extensible_auth_security.sql](../server/database/migrations/004_extensible_auth_security.sql) for the full DDL covering:
+- Identity & Security: `users`, `user_profiles`, `user_settings`, `sessions`, `login_attempts`, `rate_limits`, `security_audit_logs` (stateless HMAC-SHA256 OTPs; zero OTPs stored)
 - Question & DSA Core: `question_topics`, `questions`, `question_tags`, `question_attempts`, `daily_question_sets`, `daily_question_items`, `scheduled_practice`
 - Exams & Contests: `exams`, `exam_questions`, `exam_attempts`, `exam_submissions`, `contests`, `contest_questions`, `contest_submissions`, `contest_integrity_events`
 - Planning & Fundamentals: `calendar_events`, `study_sessions`, `subjects`, `subject_topics`, `revision_schedules`

@@ -7,7 +7,7 @@ namespace PrepOS\Services;
 use PrepOS\Helpers\Config;
 use PrepOS\Helpers\Mailer;
 use PrepOS\Helpers\Security;
-use PrepOS\Repositories\OtpRepository;
+use PrepOS\Repositories\RateLimitRepository;
 use PrepOS\Repositories\SessionRepository;
 use PrepOS\Repositories\SettingsRepository;
 use PrepOS\Repositories\UserRepository;
@@ -17,8 +17,9 @@ final class AuthService
     public function __construct(
         private readonly UserRepository $users = new UserRepository(),
         private readonly SessionRepository $sessions = new SessionRepository(),
-        private readonly OtpRepository $otps = new OtpRepository(),
+        private readonly RateLimitRepository $rateLimits = new RateLimitRepository(),
         private readonly SettingsRepository $settings = new SettingsRepository(),
+        private readonly StatelessOtpService $otpService = new StatelessOtpService(),
     ) {
     }
 
@@ -33,30 +34,121 @@ final class AuthService
             ];
         }
 
-        $firstName = trim((string) ($input['first_name'] ?? ''));
-        $lastName = trim((string) ($input['last_name'] ?? ''));
+        $firstName = Security::sanitizeText((string) ($input['first_name'] ?? ''), 60);
+        $lastName = Security::sanitizeText((string) ($input['last_name'] ?? ''), 60);
         $fullName = trim((string) ($input['full_name'] ?? trim($firstName . ' ' . $lastName)));
+        $phoneCountryCode = Security::sanitizeText((string) ($input['country_code'] ?? ''), 10);
+        $phoneNumber = Security::sanitizeText((string) ($input['phone_number'] ?? ''), 25);
+        $combinedPhone = trim((string) ($input['phone'] ?? trim($phoneCountryCode . ' ' . $phoneNumber)));
 
-        $securityAnswer = strtolower(trim((string) ($input['security_answer'] ?? '')));
+        $securityAnswer = trim((string) ($input['security_answer'] ?? ''));
         $avatarUrl = is_string($input['avatar_url'] ?? null) && str_starts_with((string) $input['avatar_url'], 'data:image/')
             ? (string) $input['avatar_url']
             : null;
 
+        $email = strtolower(trim((string) $input['email']));
+
         $userId = $this->users->createWithDefaults([
+            'first_name' => $firstName !== '' ? $firstName : null,
+            'last_name' => $lastName !== '' ? $lastName : null,
             'full_name' => Security::sanitizeText($fullName, 120),
             'username' => trim((string) $input['username']),
-            'email' => trim((string) $input['email']),
-            'phone' => trim((string) ($input['phone'] ?? '')),
+            'email' => $email,
+            'phone_country_code' => $phoneCountryCode !== '' ? $phoneCountryCode : null,
+            'phone_number' => $phoneNumber !== '' ? $phoneNumber : null,
+            'phone' => $combinedPhone,
             'gender' => $input['gender'] ?? null,
             'dob' => trim((string) ($input['dob'] ?? '')),
             'password_hash' => Security::hashPassword((string) $input['password']),
             'security_question' => Security::sanitizeText((string) ($input['security_question'] ?? ''), 255),
-            'security_answer_hash' => $securityAnswer !== '' ? Security::hashPassword($securityAnswer) : null,
+            'security_answer_hash' => $securityAnswer !== '' ? Security::hashSecretAnswer($securityAnswer) : null,
             'terms_accepted' => !empty($input['terms_accepted']),
             'avatar_url' => $avatarUrl,
         ]);
 
-        return $this->issueSessionForUser($userId, false, $ip, $userAgent, 'Account created successfully.');
+        $this->rateLimits->recordAuditEvent($userId, 'user_registered', $ip, $userAgent);
+
+        return $this->sendStatelessOtpChallenge(
+            $userId,
+            StatelessOtpService::PURPOSE_EMAIL_VERIFY,
+            $email,
+            $fullName,
+            'unverified',
+            $ip,
+            201
+        );
+    }
+
+    public function verifyEmailOtp(string $challengeToken, string $otpCode, string $ip, string $userAgent): array
+    {
+        $meta = $this->otpService->extractChallengeMeta($challengeToken);
+        $nonceKey = (string) ($meta['nonce'] ?? $ip);
+        $maxAttempts = (int) Config::get('app', 'security.otp_max_attempts', 5);
+        $expirySeconds = ((int) Config::get('app', 'security.otp_expiry_minutes', 5)) * 60;
+
+        $limit = $this->rateLimits->checkWindow('otp_verify', $nonceKey, $maxAttempts, $expirySeconds);
+        if (!$limit['allowed']) {
+            return [
+                'ok' => false,
+                'status' => 429,
+                'message' => 'Maximum OTP verification attempts exceeded. Please request a new code.',
+            ];
+        }
+
+        $verification = $this->otpService->verifyChallenge(
+            $challengeToken,
+            $otpCode,
+            StatelessOtpService::PURPOSE_EMAIL_VERIFY,
+            'unverified'
+        );
+
+        if (!$verification['valid']) {
+            $this->rateLimits->incrementWindow('otp_verify', $nonceKey, $expirySeconds, $maxAttempts, $expirySeconds);
+            return [
+                'ok' => false,
+                'status' => 400,
+                'message' => (string) ($verification['reason'] ?? 'Invalid or expired OTP.'),
+            ];
+        }
+
+        $userId = (int) $verification['user_id'];
+        $user = $this->users->findAuthRecordById($userId);
+        if ($user === null) {
+            return ['ok' => false, 'status' => 404, 'message' => 'Account not found.'];
+        }
+
+        $this->users->markEmailVerified($userId);
+        $this->rateLimits->clearWindow('otp_verify', $nonceKey);
+        $this->rateLimits->recordAuditEvent($userId, 'email_verified', $ip, $userAgent);
+
+        return $this->issueSessionForUser($userId, false, $ip, $userAgent, 'Email verified and signed in.');
+    }
+
+    public function resendEmailVerificationOtp(string $identifier, string $ip, string $userAgent): array
+    {
+        $user = $this->users->findByIdentifier($identifier);
+        if ($user === null) {
+            return [
+                'ok' => true,
+                'status' => 200,
+                'message' => 'If an unverified account matches, a new 6-digit OTP has been sent.',
+            ];
+        }
+
+        if ($user['email_verified_at'] !== null) {
+            return ['ok' => false, 'status' => 400, 'message' => 'Email is already verified. You can sign in.'];
+        }
+
+        $this->rateLimits->recordAuditEvent((int) $user['id'], 'email_verify_resent', $ip, $userAgent);
+
+        return $this->sendStatelessOtpChallenge(
+            (int) $user['id'],
+            StatelessOtpService::PURPOSE_EMAIL_VERIFY,
+            (string) $user['email'],
+            (string) $user['full_name'],
+            'unverified',
+            $ip
+        );
     }
 
     public function login(string $identifier, string $password, bool $rememberMe, string $ip, string $userAgent): array
@@ -64,7 +156,7 @@ final class AuthService
         $maxAttempts = (int) Config::get('app', 'security.login_max_attempts', 5);
         $lockMinutes = (int) Config::get('app', 'security.login_lockout_minutes', 15);
 
-        if ($this->otps->countRecentLoginFailures($identifier, $ip, $lockMinutes) >= $maxAttempts) {
+        if ($this->rateLimits->countRecentLoginFailures($identifier, $ip, $lockMinutes) >= $maxAttempts) {
             return [
                 'ok' => false,
                 'status' => 429,
@@ -74,7 +166,7 @@ final class AuthService
 
         $user = $this->users->findByIdentifier($identifier);
         if ($user === null || !Security::verifyPassword($password, (string) $user['password_hash'])) {
-            $this->otps->recordLoginAttempt($identifier, $ip, false);
+            $this->rateLimits->recordLoginAttempt($identifier, $ip, false);
             return [
                 'ok' => false,
                 'status' => 401,
@@ -90,13 +182,31 @@ final class AuthService
             ];
         }
 
-        $this->otps->recordLoginAttempt($identifier, $ip, true);
+        if ($user['email_verified_at'] === null) {
+            $challenge = $this->sendStatelessOtpChallenge(
+                (int) $user['id'],
+                StatelessOtpService::PURPOSE_EMAIL_VERIFY,
+                (string) $user['email'],
+                (string) $user['full_name'],
+                'unverified',
+                $ip,
+                403
+            );
+            $challenge['ok'] = false;
+            $challenge['status'] = 403;
+            $challenge['message'] = 'Please verify your email address before signing in. A 6-digit OTP was sent to ' . Security::maskEmail((string) $user['email']) . '.';
+            $challenge['data'] = array_merge($challenge['data'] ?? [], ['verification_required' => true]);
+            return $challenge;
+        }
+
+        $this->rateLimits->recordLoginAttempt($identifier, $ip, true);
         $this->users->markLastLogin((int) $user['id']);
+        $this->rateLimits->recordAuditEvent((int) $user['id'], 'user_login', $ip, $userAgent);
 
         return $this->issueSessionForUser((int) $user['id'], $rememberMe, $ip, $userAgent, 'Signed in successfully.');
     }
 
-    public function requestPasswordOtp(string $identifier): array
+    public function requestPasswordOtp(string $identifier, string $ip = '127.0.0.1', string $userAgent = ''): array
     {
         $user = $this->users->findByIdentifier($identifier);
         if ($user === null) {
@@ -107,74 +217,57 @@ final class AuthService
             ];
         }
 
-        $cooldown = (int) Config::get('app', 'security.otp_resend_cooldown_seconds', 60);
-        $latest = $this->otps->latestOtp((int) $user['id'], 'password_reset');
-        if ($latest !== null && (time() - strtotime((string) $latest['created_at'])) < $cooldown) {
-            return [
-                'ok' => false,
-                'status' => 429,
-                'message' => "Please wait {$cooldown} seconds before requesting another OTP.",
-            ];
-        }
+        $this->rateLimits->recordAuditEvent((int) $user['id'], 'password_otp_requested', $ip, $userAgent);
+        $stateFingerprint = substr((string) $user['password_hash'], -20);
 
-        $otp = Security::generateOtp();
-        $expiry = (int) Config::get('app', 'security.otp_expiry_minutes', 5);
-        $maxAttempts = (int) Config::get('app', 'security.otp_max_attempts', 5);
-
-        $this->otps->createOtp(
+        return $this->sendStatelessOtpChallenge(
             (int) $user['id'],
-            'email',
-            'password_reset',
-            Security::hashToken($otp),
-            $expiry,
-            $maxAttempts
-        );
-
-        Mailer::send(
+            StatelessOtpService::PURPOSE_PASSWORD_RESET,
             (string) $user['email'],
             (string) $user['full_name'],
-            'PrepOS Password Recovery Code',
-            "Your PrepOS 6-digit password reset code is: {$otp}\n\nThis code expires in {$expiry} minutes."
+            $stateFingerprint,
+            $ip
         );
-
-        $maskedEmail = Security::maskEmail((string) $user['email']);
-        $isDev = Config::get('app', 'env', 'development') === 'development';
-        $data = ['masked_email' => $maskedEmail];
-        if ($isDev) {
-            $data['dev_otp_preview'] = $otp;
-        }
-
-        return [
-            'ok' => true,
-            'status' => 200,
-            'message' => "OTP sent to the registered email {$maskedEmail}.",
-            'data' => $data,
-        ];
     }
 
-    public function verifyPasswordOtp(string $identifier, string $otp): array
+    public function verifyPasswordOtp(string $challengeToken, string $otpCode, string $ip = '127.0.0.1'): array
     {
-        $user = $this->users->findByIdentifier($identifier);
-        if ($user === null) {
-            return ['ok' => false, 'status' => 400, 'message' => 'Invalid or expired OTP.'];
-        }
+        $meta = $this->otpService->extractChallengeMeta($challengeToken);
+        $userId = (int) ($meta['uid'] ?? 0);
+        $nonceKey = (string) ($meta['nonce'] ?? $ip);
 
-        $record = $this->otps->latestOtp((int) $user['id'], 'password_reset');
-        if ($record === null || $record['used_at'] !== null || strtotime((string) $record['expires_at']) <= time()) {
-            return ['ok' => false, 'status' => 400, 'message' => 'OTP expired or already used.'];
-        }
+        $maxAttempts = (int) Config::get('app', 'security.otp_max_attempts', 5);
+        $expirySeconds = ((int) Config::get('app', 'security.otp_expiry_minutes', 5)) * 60;
 
-        if ((int) $record['attempts'] >= (int) $record['max_attempts']) {
+        $limit = $this->rateLimits->checkWindow('otp_verify', $nonceKey, $maxAttempts, $expirySeconds);
+        if (!$limit['allowed']) {
             return ['ok' => false, 'status' => 429, 'message' => 'Maximum OTP verification attempts exceeded.'];
         }
 
-        if (!hash_equals((string) $record['otp_hash'], Security::hashToken($otp))) {
-            $this->otps->incrementAttempts((int) $record['id']);
-            return ['ok' => false, 'status' => 400, 'message' => 'Incorrect OTP code.'];
+        $user = $userId > 0 ? $this->users->findAuthRecordById($userId) : null;
+        if ($user === null) {
+            return ['ok' => false, 'status' => 400, 'message' => 'Invalid or expired OTP challenge.'];
         }
 
-        $recoveryToken = Security::randomToken(24);
-        $this->otps->storeRecoveryToken((int) $record['id'], Security::hashToken($recoveryToken));
+        $stateFingerprint = substr((string) $user['password_hash'], -20);
+        $verification = $this->otpService->verifyChallenge(
+            $challengeToken,
+            $otpCode,
+            StatelessOtpService::PURPOSE_PASSWORD_RESET,
+            $stateFingerprint
+        );
+
+        if (!$verification['valid']) {
+            $this->rateLimits->incrementWindow('otp_verify', $nonceKey, $expirySeconds, $maxAttempts, $expirySeconds);
+            return [
+                'ok' => false,
+                'status' => 400,
+                'message' => (string) ($verification['reason'] ?? 'Incorrect OTP code.'),
+            ];
+        }
+
+        $this->rateLimits->clearWindow('otp_verify', $nonceKey);
+        $recoveryToken = $this->otpService->issueRecoveryToken($userId, (string) $user['password_hash']);
 
         return [
             'ok' => true,
@@ -184,21 +277,79 @@ final class AuthService
         ];
     }
 
-    public function resetPassword(string $recoveryToken, string $newPassword): array
+    public function resetPassword(string $recoveryToken, string $newPassword, string $ip = '127.0.0.1', string $userAgent = ''): array
     {
         if (strlen($newPassword) < 8) {
             return ['ok' => false, 'status' => 422, 'message' => 'Password must be at least 8 characters.'];
         }
 
-        $record = $this->otps->findByRecoveryToken(Security::hashToken($recoveryToken));
-        if ($record === null) {
+        $user = $this->otpService->verifyRecoveryToken(
+            $recoveryToken,
+            fn (int $uid): ?array => $this->users->findAuthRecordById($uid)
+        );
+
+        if ($user === null) {
             return ['ok' => false, 'status' => 400, 'message' => 'Invalid or expired recovery token.'];
         }
 
-        $this->users->updatePassword((int) $record['user_id'], Security::hashPassword($newPassword));
-        $this->otps->markUsed((int) $record['id']);
+        $userId = (int) $user['id'];
+        $this->users->updatePassword($userId, Security::hashPassword($newPassword));
+        $this->rateLimits->recordAuditEvent($userId, 'password_reset_completed', $ip, $userAgent);
 
         return ['ok' => true, 'status' => 200, 'message' => 'Password updated. You may now sign in.'];
+    }
+
+    private function sendStatelessOtpChallenge(
+        int $userId,
+        string $purpose,
+        string $email,
+        string $fullName,
+        string $stateFingerprint,
+        string $ip,
+        int $successStatus = 200
+    ): array {
+        $cooldownSeconds = (int) Config::get('app', 'security.otp_resend_cooldown_seconds', 60);
+        $sendKey = "{$purpose}:{$userId}:{$ip}";
+        $sendWindow = $this->rateLimits->checkWindow('otp_send', $sendKey, 1, $cooldownSeconds);
+        if (!$sendWindow['allowed']) {
+            return [
+                'ok' => false,
+                'status' => 429,
+                'message' => "Please wait {$sendWindow['retry_after_seconds']} seconds before requesting another OTP.",
+            ];
+        }
+
+        $challenge = $this->otpService->issueChallenge($userId, $purpose, $email, $stateFingerprint);
+        $expiryMinutes = (int) Config::get('app', 'security.otp_expiry_minutes', 5);
+
+        $sent = Mailer::sendOtpEmail($email, $fullName, $challenge['otp_code'], $purpose, $expiryMinutes);
+        if (!$sent) {
+            return [
+                'ok' => false,
+                'status' => 502,
+                'message' => 'Could not deliver verification email. Check SMTP settings.',
+            ];
+        }
+
+        $this->rateLimits->incrementWindow('otp_send', $sendKey, $cooldownSeconds, 1, $cooldownSeconds);
+
+        $isDev = Config::get('app', 'env', 'development') === 'development';
+        $responseData = [
+            'verification_required' => true,
+            'challenge_token' => $challenge['challenge_token'],
+            'masked_email' => $challenge['masked_email'],
+            'expires_in_seconds' => $challenge['expires_in_seconds'],
+        ];
+        if ($isDev) {
+            $responseData['dev_otp_preview'] = $challenge['otp_code'];
+        }
+
+        return [
+            'ok' => true,
+            'status' => $successStatus,
+            'message' => "OTP sent to the registered email {$challenge['masked_email']}.",
+            'data' => $responseData,
+        ];
     }
 
     private function issueSessionForUser(int $userId, bool $rememberMe, string $ip, string $userAgent, string $message): array
@@ -240,4 +391,3 @@ final class AuthService
         ];
     }
 }
-

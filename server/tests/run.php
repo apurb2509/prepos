@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../app/bootstrap.php';
 
 use PrepOS\Helpers\Security;
+use PrepOS\Services\StatelessOtpService;
 use PrepOS\Validators\AuthValidator;
 
 $passed = 0;
@@ -22,17 +23,61 @@ function assertTrue(bool $condition, string $label): void
     }
 }
 
-// 1. Security password hashing & verification
+// 1. Multi-layer password hashing (HMAC-SHA512 Pepper + Argon2id + AES-256-GCM envelope)
 $hash = Security::hashPassword('StrongPass!2026');
-assertTrue(Security::verifyPassword('StrongPass!2026', $hash), 'Argon2id/bcrypt password hash verifies');
+assertTrue(str_starts_with($hash, 'v2:aes256gcm:'), 'Password envelope uses v2 AES-256-GCM storage layer');
+assertTrue(Security::verifyPassword('StrongPass!2026', $hash), 'Multi-layer password hash verifies');
 assertTrue(!Security::verifyPassword('WrongPass', $hash), 'Wrong password is rejected');
+
+// Secret answer normalization & hashing
+$answerHash = Security::hashSecretAnswer('  Oxford High  ');
+assertTrue(Security::verifySecretAnswer('oxford high', $answerHash), 'Normalized secret answer verifies case-insensitively');
 
 // 2. OTP format & token hashing
 $otp = Security::generateOtp();
 assertTrue(preg_match('/^\d{6}$/', $otp) === 1, 'OTP is exactly 6 digits');
 assertTrue(hash_equals(Security::hashToken($otp), Security::hashToken($otp)), 'Token HMAC hash is deterministic');
 
-// 3. Registration validation
+// 3. Stateless HMAC-SHA256 OTP issuer & verifier (zero DB OTPs)
+$otpService = new StatelessOtpService();
+$challenge = $otpService->issueChallenge(42, StatelessOtpService::PURPOSE_EMAIL_VERIFY, 'itsapurb45@gmail.com', 'unverified');
+assertTrue($challenge['masked_email'] === 'it*****45@gmail.com', 'Challenge returns masked email');
+assertTrue(!str_contains($challenge['challenge_token'], $challenge['otp_code']), 'Challenge token never leaks raw OTP');
+
+$goodVerify = $otpService->verifyChallenge(
+    $challenge['challenge_token'],
+    $challenge['otp_code'],
+    StatelessOtpService::PURPOSE_EMAIL_VERIFY,
+    'unverified'
+);
+assertTrue($goodVerify['valid'] === true && $goodVerify['user_id'] === 42, 'Stateless OTP verifies with matching code');
+
+$badVerify = $otpService->verifyChallenge(
+    $challenge['challenge_token'],
+    '000000',
+    StatelessOtpService::PURPOSE_EMAIL_VERIFY,
+    'unverified'
+);
+assertTrue($badVerify['valid'] === false, 'Stateless OTP rejects wrong code');
+
+$wrongPurpose = $otpService->verifyChallenge(
+    $challenge['challenge_token'],
+    $challenge['otp_code'],
+    StatelessOtpService::PURPOSE_PASSWORD_RESET,
+    'unverified'
+);
+assertTrue($wrongPurpose['valid'] === false, 'Stateless OTP rejects mismatched purpose');
+
+// Stateless recovery token auto-invalidates when password hash changes
+$recoveryToken = $otpService->issueRecoveryToken(42, $hash);
+$validRec = $otpService->verifyRecoveryToken($recoveryToken, fn () => ['id' => 42, 'password_hash' => $hash]);
+assertTrue($validRec !== null, 'Stateless recovery token validates against current password hash');
+
+$newHash = Security::hashPassword('NewStrongPass!2026');
+$staleRec = $otpService->verifyRecoveryToken($recoveryToken, fn () => ['id' => 42, 'password_hash' => $newHash]);
+assertTrue($staleRec === null, 'Stateless recovery token auto-invalidates after password changes');
+
+// 4. Registration validation
 $badReg = AuthValidator::validateRegister([
     'full_name' => 'A',
     'username' => 'ab',
@@ -52,14 +97,13 @@ $goodReg = AuthValidator::validateRegister([
 ]);
 assertTrue($goodReg === [], 'Valid registration payload passes validation');
 
-// 4. Login validation
+// 5. Login validation
 $badLogin = AuthValidator::validateLogin(['identifier' => '', 'password' => '']);
 assertTrue(isset($badLogin['identifier'], $badLogin['password']), 'Login validator requires identifier and password');
 
-// 5. Email masking for OTP recovery
+// 6. Email masking
 assertTrue(Security::maskEmail('itsapurb45@gmail.com') === 'it*****45@gmail.com', 'Email masking preserves prefix/suffix and hides middle characters');
 assertTrue(Security::maskEmail('ab@gmail.com') === 'a***@gmail.com', 'Short local-part email masking works cleanly');
 
 echo "\nSummary: {$passed} passed, {$failed} failed.\n";
 exit($failed > 0 ? 1 : 0);
-

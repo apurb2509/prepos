@@ -17,14 +17,29 @@ final class UserRepository
     }
 
     /**
+     * Public-safe user projection (never returns password_hash or security_answer_hash).
+     *
      * @return array<string, mixed>|null
      */
     public function findById(int $id): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, full_name, username, email, phone, email_verified_at, phone_verified_at, status, locked_until, last_login_at, created_at
+            'SELECT id, first_name, last_name, full_name, username, email, phone_country_code, phone_number, phone, gender, dob, email_verified_at, phone_verified_at, status, locked_until, last_login_at, created_at
              FROM users WHERE id = :id LIMIT 1'
         );
+        $stmt->execute(['id' => $id]);
+        $row = $stmt->fetch();
+        return is_array($row) ? $row : null;
+    }
+
+    /**
+     * Internal auth lookup including credential hashes.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findAuthRecordById(int $id): ?array
+    {
+        $stmt = $this->db->prepare('SELECT * FROM users WHERE id = :id LIMIT 1');
         $stmt->execute(['id' => $id]);
         $row = $stmt->fetch();
         return is_array($row) ? $row : null;
@@ -39,8 +54,8 @@ final class UserRepository
             'SELECT * FROM users WHERE email = :email OR username = :username LIMIT 1'
         );
         $stmt->execute([
-            'email' => strtolower($identifier),
-            'username' => $identifier,
+            'email' => strtolower(trim($identifier)),
+            'username' => trim($identifier),
         ]);
         $row = $stmt->fetch();
         return is_array($row) ? $row : null;
@@ -50,14 +65,14 @@ final class UserRepository
     {
         $stmt = $this->db->prepare('SELECT email, username FROM users WHERE email = :email OR username = :username LIMIT 1');
         $stmt->execute([
-            'email' => strtolower($email),
-            'username' => $username,
+            'email' => strtolower(trim($email)),
+            'username' => trim($username),
         ]);
         $row = $stmt->fetch();
         if (!is_array($row)) {
             return null;
         }
-        return strtolower((string) $row['email']) === strtolower($email) ? 'email' : 'username';
+        return strtolower((string) $row['email']) === strtolower(trim($email)) ? 'email' : 'username';
     }
 
     public function createWithDefaults(array $data): int
@@ -65,13 +80,26 @@ final class UserRepository
         $this->db->beginTransaction();
         try {
             $stmt = $this->db->prepare(
-                'INSERT INTO users (full_name, username, email, phone, gender, dob, password_hash, security_question, security_answer_hash, terms_accepted_at, status)
-                 VALUES (:full_name, :username, :email, :phone, :gender, :dob, :password_hash, :security_question, :security_answer_hash, :terms_accepted_at, :status)'
+                'INSERT INTO users (
+                    first_name, last_name, full_name, username, email,
+                    phone_country_code, phone_number, phone, gender, dob,
+                    password_hash, password_scheme_version,
+                    security_question, security_answer_hash, terms_accepted_at, status
+                 ) VALUES (
+                    :first_name, :last_name, :full_name, :username, :email,
+                    :phone_country_code, :phone_number, :phone, :gender, :dob,
+                    :password_hash, 2,
+                    :security_question, :security_answer_hash, :terms_accepted_at, :status
+                 )'
             );
             $stmt->execute([
+                'first_name' => $data['first_name'] ?? null,
+                'last_name' => $data['last_name'] ?? null,
                 'full_name' => $data['full_name'],
                 'username' => $data['username'],
                 'email' => strtolower($data['email']),
+                'phone_country_code' => $data['phone_country_code'] ?? null,
+                'phone_number' => $data['phone_number'] ?? null,
                 'phone' => $data['phone'] !== '' ? $data['phone'] : null,
                 'gender' => $data['gender'] ?? null,
                 'dob' => !empty($data['dob']) ? $data['dob'] : null,
@@ -89,6 +117,7 @@ final class UserRepository
                     'uid' => $userId,
                     'avatar' => $data['avatar_url'] ?? null,
                 ]);
+
             $this->db->prepare(
                 'INSERT INTO user_settings (user_id, readiness_weights) VALUES (:uid, :weights)'
             )->execute([
@@ -111,6 +140,12 @@ final class UserRepository
         }
     }
 
+    public function markEmailVerified(int $userId): void
+    {
+        $stmt = $this->db->prepare('UPDATE users SET email_verified_at = COALESCE(email_verified_at, NOW()) WHERE id = :id');
+        $stmt->execute(['id' => $userId]);
+    }
+
     public function markLastLogin(int $userId): void
     {
         $stmt = $this->db->prepare('UPDATE users SET last_login_at = NOW(), locked_until = NULL WHERE id = :id');
@@ -119,8 +154,7 @@ final class UserRepository
 
     public function updatePassword(int $userId, string $passwordHash): void
     {
-        $stmt = $this->db->prepare('UPDATE users SET password_hash = :hash WHERE id = :id');
+        $stmt = $this->db->prepare('UPDATE users SET password_hash = :hash, password_scheme_version = 2 WHERE id = :id');
         $stmt->execute(['hash' => $passwordHash, 'id' => $userId]);
     }
 }
-

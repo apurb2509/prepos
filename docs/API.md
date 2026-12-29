@@ -14,12 +14,14 @@ Response format:
 ## Implemented Foundation Endpoints (Phase 1)
 - `GET /api/health` — API & DB health check
 - `GET /api/auth/csrf` — Issue CSRF token
-- `POST /api/auth/register` — Register user (Argon2id hashing, creates default profile & settings)
+- `POST /api/auth/register` — Register user (Pepper + Argon2id + AES-256-GCM hashing) and issue stateless email verification OTP
+- `POST /api/auth/verify-email-otp` — Verify stateless 6-digit registration OTP and establish session
+- `POST /api/auth/resend-verification` — Resend email verification OTP (cooldown enforced)
 - `POST /api/auth/login` — Authenticate with email or username, supports `remember_me`
 - `POST /api/auth/logout` — Revoke current session
 - `GET /api/auth/me` — Current authenticated user, profile, and settings
-- `POST /api/auth/forgot-password` — Generate 6-digit OTP (5-min expiry, cooldown)
-- `POST /api/auth/verify-otp` — Verify OTP and issue single-use recovery token
+- `POST /api/auth/forgot-password` — Generate stateless 6-digit HMAC OTP (5-min expiry, cooldown) and return `masked_email` + `challenge_token`
+- `POST /api/auth/verify-otp` — Verify stateless OTP challenge and issue single-use recovery token
 - `POST /api/auth/reset-password` — Reset password using recovery token
 - `GET /api/dashboard` — Live DB-backed welcome stats, metrics, checklist, and charts
 - `POST /api/dashboard/tasks` — Add task to today's checklist

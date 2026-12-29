@@ -11,6 +11,7 @@ import {
   Code2,
   Eye,
   EyeOff,
+  MailCheck,
   Trophy,
 } from 'lucide-react';
 import { api, ensureCsrfToken } from '../../services/api';
@@ -29,6 +30,7 @@ import { AvatarCropModal } from '../../components/auth/AvatarCropModal';
 import { AvatarPreviewModal } from '../../components/auth/AvatarPreviewModal';
 import { DobCalendarField } from '../../components/auth/DobCalendarField';
 import { MiloMascot, type MiloMood } from '../../components/auth/MiloMascot';
+import { OtpSixBoxInput, type OtpVerifyState } from '../../components/auth/OtpSixBoxInput';
 import { Button } from '../../components/common/Button';
 import { ErrorBubble } from '../../components/common/ErrorBubble';
 import { Input } from '../../components/common/Input';
@@ -90,6 +92,16 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
   const [rawAvatarSrc, setRawAvatarSrc] = useState<string | null>(null);
   const [croppedAvatar, setCroppedAvatar] = useState<string | null>(null);
   const [previewAvatarOpen, setPreviewAvatarOpen] = useState(false);
+
+  const [emailVerifyChallenge, setEmailVerifyChallenge] = useState<{
+    token: string;
+    maskedEmail: string;
+    identifier: string;
+  } | null>(null);
+  const [emailOtpDigits, setEmailOtpDigits] = useState<string[]>(Array(6).fill(''));
+  const [emailOtpStatus, setEmailOtpStatus] = useState<OtpVerifyState>('idle');
+  const [emailOtpError, setEmailOtpError] = useState('');
+  const [resendingEmailOtp, setResendingEmailOtp] = useState(false);
 
   useEffect(() => {
     setMode(initialMode);
@@ -158,7 +170,8 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
 
   const isRegister = mode === 'register';
   const activeErrors = isRegister ? registerForm.formState.errors : loginForm.formState.errors;
-  const hasErrors = Object.keys(activeErrors).length > 0;
+  const hasErrors =
+    (isRegister && emailVerifyChallenge ? Boolean(emailOtpError) : Object.keys(activeErrors).length > 0);
 
   // Mood rules:
   // - Password focused -> hiding eyes
@@ -178,6 +191,10 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
     setFocusedField('none');
     setTypedLength(0);
     setJitterActive(false);
+    setEmailVerifyChallenge(null);
+    setEmailOtpDigits(Array(6).fill(''));
+    setEmailOtpStatus('idle');
+    setEmailOtpError('');
     setMode(nextMode);
   };
 
@@ -217,9 +234,44 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
       pushToast({ variant: 'success', title: 'Welcome back to PrepOS' });
       navigate('/dashboard');
     } catch (err: unknown) {
+      const responseData = (
+        err as {
+          response?: {
+            status?: number;
+            data?: {
+              message?: string;
+              data?: {
+                verification_required?: boolean;
+                challenge_token?: string;
+                masked_email?: string;
+              };
+            };
+          };
+        }
+      )?.response;
+
+      if (responseData?.status === 403 && responseData.data?.data?.verification_required) {
+        const challengeToken = responseData.data.data.challenge_token || '';
+        const maskedEmail = responseData.data.data.masked_email || 'your registered email';
+        setEmailVerifyChallenge({
+          token: challengeToken,
+          maskedEmail,
+          identifier: values.identifier.trim(),
+        });
+        setEmailOtpDigits(Array(6).fill(''));
+        setEmailOtpStatus('idle');
+        setEmailOtpError('');
+        setMode('register');
+        pushToast({
+          variant: 'info',
+          title: 'Email verification required',
+          description: `Enter the 6-digit OTP sent to ${maskedEmail}.`,
+        });
+        return;
+      }
+
       const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        'Could not sign in. Please check your credentials.';
+        responseData?.data?.message || 'Could not sign in. Please check your credentials.';
       pushToast({ variant: 'error', title: 'Sign in failed', description: msg });
     }
   };
@@ -227,14 +279,36 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
   const onRegisterSubmit = async (values: RegisterValues) => {
     try {
       await ensureCsrfToken();
-      const formattedPhone = values.phone ? `${values.country_code} ${values.phone.trim()}` : '';
+      const trimmedPhone = values.phone ? values.phone.trim() : '';
+      const formattedPhone = trimmedPhone ? `${values.country_code} ${trimmedPhone}` : '';
       const res = await api.post('/auth/register', {
         ...values,
         full_name: `${values.first_name.trim()} ${values.last_name.trim()}`,
         phone: formattedPhone,
+        phone_country_code: values.country_code,
+        phone_number: trimmedPhone,
         avatar_url: croppedAvatar,
       });
-      setSessionData(res.data?.data);
+      const payload = res.data?.data;
+      if (payload?.verification_required && payload?.challenge_token) {
+        const maskedEmail = payload.masked_email || values.email.trim();
+        setEmailVerifyChallenge({
+          token: payload.challenge_token,
+          maskedEmail,
+          identifier: values.email.trim(),
+        });
+        setEmailOtpDigits(Array(6).fill(''));
+        setEmailOtpStatus('idle');
+        setEmailOtpError('');
+        pushToast({
+          variant: 'success',
+          title: 'Verification code sent',
+          description: `Check ${maskedEmail} for your 6-digit OTP.`,
+        });
+        return;
+      }
+
+      setSessionData(payload);
       pushToast({ variant: 'success', title: 'Account created', description: 'Welcome to PrepOS.' });
       navigate('/dashboard');
     } catch (err: unknown) {
@@ -242,6 +316,85 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
         'Registration failed.';
       pushToast({ variant: 'error', title: 'Could not register', description: msg });
+    }
+  };
+
+  const handleVerifyEmailOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!emailVerifyChallenge) return;
+
+    const code = emailOtpDigits.join('');
+    if (!/^\d{6}$/.test(code)) {
+      setEmailOtpError('Enter the 6-digit OTP sent to your email.');
+      setEmailOtpStatus('error');
+      triggerJitter();
+      return;
+    }
+
+    setEmailOtpError('');
+    setEmailOtpStatus('checking');
+    try {
+      await ensureCsrfToken();
+      const res = await api.post('/auth/verify-email-otp', {
+        challenge_token: emailVerifyChallenge.token,
+        otp: code,
+      });
+      setEmailOtpStatus('verified');
+      const payload = res.data?.data;
+      window.setTimeout(() => {
+        setSessionData(payload);
+        pushToast({
+          variant: 'success',
+          title: 'Email verified',
+          description: 'Welcome to PrepOS.',
+        });
+        navigate('/dashboard');
+      }, 650);
+    } catch (err: unknown) {
+      setEmailOtpStatus('error');
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        'Invalid or expired OTP code.';
+      setEmailOtpError(msg);
+      triggerJitter();
+    }
+  };
+
+  const handleResendEmailOtp = async () => {
+    if (!emailVerifyChallenge || resendingEmailOtp) return;
+    setResendingEmailOtp(true);
+    setEmailOtpError('');
+    try {
+      await ensureCsrfToken();
+      const res = await api.post('/auth/resend-verification', {
+        identifier: emailVerifyChallenge.identifier,
+      });
+      const payload = res.data?.data;
+      if (payload?.challenge_token) {
+        setEmailVerifyChallenge((prev) =>
+          prev
+            ? {
+                ...prev,
+                token: payload.challenge_token,
+                maskedEmail: payload.masked_email || prev.maskedEmail,
+              }
+            : prev
+        );
+      }
+      setEmailOtpDigits(Array(6).fill(''));
+      setEmailOtpStatus('idle');
+      pushToast({
+        variant: 'info',
+        title: 'New OTP sent',
+        description: `Verification code sent to ${emailVerifyChallenge.maskedEmail}.`,
+      });
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        'Could not resend verification code.';
+      pushToast({ variant: 'error', title: 'Resend failed', description: msg });
+    } finally {
+      setResendingEmailOtp(false);
     }
   };
 
@@ -275,7 +428,11 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
               style={{ perspective: '1400px' }}
             >
               <h1 className="text-center text-lg sm:text-xl font-bold tracking-tight text-[#12165c]">
-                {isRegister ? 'Create your PrepOS account' : 'Sign in to your workspace'}
+                {isRegister
+                  ? emailVerifyChallenge
+                    ? 'Verify your email'
+                    : 'Create your PrepOS account'
+                  : 'Sign in to your workspace'}
               </h1>
 
               {/* Flippable 3D Surface */}
@@ -408,11 +565,86 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                     transform: 'rotateY(180deg)',
                   }}
                 >
-                  <form
-                    onSubmit={registerForm.handleSubmit(onRegisterSubmit, triggerJitter)}
-                    className="flex flex-col justify-between h-full space-y-2.5 [&_label]:!text-[#1E293B] [&_label]:!font-semibold [&_label]:!text-[11px]"
-                    noValidate
-                  >
+                  {emailVerifyChallenge ? (
+                    <form
+                      onSubmit={handleVerifyEmailOtp}
+                      className="flex flex-col justify-center h-full space-y-5 py-6 text-center"
+                      noValidate
+                    >
+                      <div className="mx-auto w-14 h-14 rounded-2xl bg-[#12165c]/10 border border-[#12165c]/20 flex items-center justify-center text-[#12165c]">
+                        <MailCheck className="w-7 h-7" />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <h2 className="text-base font-bold text-[#12165c]">
+                          Enter 6-digit verification code
+                        </h2>
+                        <p className="text-xs text-[#334155]">
+                          OTP sent to your registered mail{' '}
+                          <span className="font-bold text-[#12165c]">
+                            {emailVerifyChallenge.maskedEmail}
+                          </span>
+                        </p>
+                      </div>
+
+                      <div className="py-1" onFocus={() => setFocusedField('text')}>
+                        <OtpSixBoxInput
+                          digits={emailOtpDigits}
+                          onChange={(nextDigits) => {
+                            setEmailOtpDigits(nextDigits);
+                          }}
+                          status={emailOtpStatus}
+                          error={emailOtpError}
+                          onClearError={() => {
+                            setEmailOtpError('');
+                            if (emailOtpStatus === 'error') {
+                              setEmailOtpStatus('idle');
+                            }
+                          }}
+                        />
+                      </div>
+
+                      <div className="space-y-2.5 pt-2">
+                        <Button
+                          type="submit"
+                          tabIndex={isRegister ? 0 : -1}
+                          className="w-full !py-2.5 !bg-[#12165c] hover:!bg-[#1b217a] !text-white shadow-lg shadow-[#12165c]/25"
+                          loading={emailOtpStatus === 'checking'}
+                          disabled={emailOtpStatus === 'verified'}
+                        >
+                          {emailOtpStatus === 'verified' ? 'Verified' : 'Verify & Activate'}
+                        </Button>
+
+                        <div className="flex items-center justify-between text-xs px-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEmailVerifyChallenge(null);
+                              setEmailOtpDigits(Array(6).fill(''));
+                              setEmailOtpStatus('idle');
+                              setEmailOtpError('');
+                            }}
+                            className="font-semibold text-[#475569] hover:text-[#12165c]"
+                          >
+                            Back to details
+                          </button>
+                          <button
+                            type="button"
+                            disabled={resendingEmailOtp}
+                            onClick={handleResendEmailOtp}
+                            className="font-bold text-[#12165c] hover:underline disabled:opacity-50"
+                          >
+                            {resendingEmailOtp ? 'Sending…' : 'Resend OTP'}
+                          </button>
+                        </div>
+                      </div>
+                    </form>
+                  ) : (
+                    <form
+                      onSubmit={registerForm.handleSubmit(onRegisterSubmit, triggerJitter)}
+                      className="flex flex-col justify-between h-full space-y-2.5 [&_label]:!text-[#1E293B] [&_label]:!font-semibold [&_label]:!text-[11px]"
+                      noValidate
+                    >
                     {/* Top: Circular Profile Photo Upload / Preview */}
                     <div className="flex items-center justify-center gap-3 pb-1.5 border-b border-white/60">
                       <input
@@ -794,7 +1026,8 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                     >
                       Create Account
                     </Button>
-                  </form>
+                    </form>
+                  )}
                 </div>
               </div>
 

@@ -38,13 +38,40 @@ final class AuthController
         }
 
         $result = $this->auth->register($input, $request->ip(), $request->userAgent());
+        Response::json($result['ok'], $result['data'] ?? null, $result['message'], $result['status']);
+    }
+
+    public function verifyEmailOtp(Request $request): void
+    {
+        $input = $request->json();
+        $challengeToken = trim((string) ($input['challenge_token'] ?? ''));
+        $otpCode = trim((string) ($input['otp'] ?? ''));
+
+        if ($challengeToken === '' || !preg_match('/^\d{6}$/', $otpCode)) {
+            Response::validationError(['otp' => 'Please enter the 6-digit OTP code.']);
+            return;
+        }
+
+        $result = $this->auth->verifyEmailOtp($challengeToken, $otpCode, $request->ip(), $request->userAgent());
         if (!$result['ok']) {
             Response::json(false, null, $result['message'], $result['status']);
             return;
         }
 
         $this->setAuthCookies($result);
-        Response::json(true, $result['data'], $result['message'], 201);
+        Response::json(true, $result['data'], $result['message'], 200);
+    }
+
+    public function resendEmailVerification(Request $request): void
+    {
+        $identifier = trim((string) ($request->json()['identifier'] ?? ''));
+        if ($identifier === '') {
+            Response::validationError(['identifier' => 'Email or username is required.']);
+            return;
+        }
+
+        $result = $this->auth->resendEmailVerificationOtp($identifier, $request->ip(), $request->userAgent());
+        Response::json($result['ok'], $result['data'] ?? null, $result['message'], $result['status']);
     }
 
     public function login(Request $request): void
@@ -65,7 +92,7 @@ final class AuthController
         );
 
         if (!$result['ok']) {
-            Response::json(false, null, $result['message'], $result['status']);
+            Response::json(false, $result['data'] ?? null, $result['message'], $result['status']);
             return;
         }
 
@@ -107,21 +134,22 @@ final class AuthController
             return;
         }
 
-        $res = $this->auth->requestPasswordOtp($identifier);
+        $res = $this->auth->requestPasswordOtp($identifier, $request->ip(), $request->userAgent());
         Response::json($res['ok'], $res['data'] ?? null, $res['message'], $res['status']);
     }
 
     public function verifyOtp(Request $request): void
     {
         $input = $request->json();
-        $identifier = trim((string) ($input['identifier'] ?? ''));
+        $challengeToken = trim((string) ($input['challenge_token'] ?? ''));
         $otp = trim((string) ($input['otp'] ?? ''));
-        if ($identifier === '' || !preg_match('/^\d{6}$/', $otp)) {
-            Response::validationError(['otp' => 'Please enter your identifier and 6-digit OTP code.']);
+
+        if ($challengeToken === '' || !preg_match('/^\d{6}$/', $otp)) {
+            Response::validationError(['otp' => 'Please enter your 6-digit OTP code.']);
             return;
         }
 
-        $res = $this->auth->verifyPasswordOtp($identifier, $otp);
+        $res = $this->auth->verifyPasswordOtp($challengeToken, $otp, $request->ip());
         Response::json($res['ok'], $res['data'] ?? null, $res['message'], $res['status']);
     }
 
@@ -141,7 +169,7 @@ final class AuthController
             return;
         }
 
-        $res = $this->auth->resetPassword($token, $password);
+        $res = $this->auth->resetPassword($token, $password, $request->ip(), $request->userAgent());
         Response::json($res['ok'], null, $res['message'], $res['status']);
     }
 
@@ -163,4 +191,3 @@ final class AuthController
         ]);
     }
 }
-

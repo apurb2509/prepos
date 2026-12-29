@@ -9,6 +9,9 @@ return [
     'url' => rtrim($_ENV['APP_URL'] ?? 'http://localhost:8000', '/'),
     'client_url' => rtrim($_ENV['CLIENT_URL'] ?? 'http://localhost:5173', '/'),
     'key' => $_ENV['APP_KEY'] ?? 'prepos-dev-fallback-key-replace-in-env',
+    'pepper' => $_ENV['APP_PEPPER'] ?? ($_ENV['APP_KEY'] ?? 'prepos-dev-pepper-replace-in-env'),
+    'storage_key' => $_ENV['APP_STORAGE_KEY'] ?? ($_ENV['APP_KEY'] ?? 'prepos-dev-storage-key-replace-in-env'),
+    'otp_signing_key' => $_ENV['OTP_SIGNING_KEY'] ?? ($_ENV['APP_KEY'] ?? 'prepos-dev-otp-key-replace-in-env'),
     'timezone' => $_ENV['APP_TIMEZONE'] ?? 'Asia/Kolkata',
     'security' => [
         'session_lifetime_hours' => (int) ($_ENV['SESSION_LIFETIME_HOURS'] ?? 24),
@@ -31,4 +34,3 @@ return [
     ],
     'sandbox_url' => rtrim($_ENV['SANDBOX_URL'] ?? 'http://localhost:2000', '/'),
 ];
-

@@ -16,7 +16,11 @@ describe('PrepOS Password Recovery (6-Box OTP & Telegram Animation)', () => {
         return {
           data: {
             success: true,
-            data: { masked_email: 'it*****45@gmail.com', dev_otp_preview: '123456' },
+            data: {
+              challenge_token: 'chal-tok-123',
+              masked_email: 'it*****45@gmail.com',
+              dev_otp_preview: '123456',
+            },
             message: 'OTP sent to the registered email it*****45@gmail.com.',
           },
         };
@@ -61,7 +65,7 @@ describe('PrepOS Password Recovery (6-Box OTP & Telegram Animation)', () => {
     });
 
     expect(postSpy).toHaveBeenCalledWith('/auth/verify-otp', {
-      identifier: 'apurb_dev',
+      challenge_token: 'chal-tok-123',
       otp: '123456',
     });
 

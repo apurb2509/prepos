@@ -40,6 +40,20 @@ final class Router
                 return;
             }
 
+            if ($method === 'POST' && $path === '/api/auth/verify-email-otp') {
+                if (CsrfMiddleware::verify($request)) {
+                    (new AuthController())->verifyEmailOtp($request);
+                }
+                return;
+            }
+
+            if ($method === 'POST' && $path === '/api/auth/resend-verification') {
+                if (CsrfMiddleware::verify($request)) {
+                    (new AuthController())->resendEmailVerification($request);
+                }
+                return;
+            }
+
             if ($method === 'POST' && $path === '/api/auth/login') {
                 if (CsrfMiddleware::verify($request)) {
                     (new AuthController())->login($request);
