@@ -50,29 +50,26 @@ See [compiler/README.md](compiler/README.md) for configuring native Java, Python
 - [Deployment Guide](docs/DEPLOYMENT.md)
 - [User Guide](docs/USER_GUIDE.md)
 
-## Starting All Servers (Open 3 Separate Terminals)
+## Starting All Servers (2 Terminals Only)
 
-Run each service in its own terminal from the exact directory shown below:
+Everything is unified into **1 frontend port (`5173`)** and **1 backend port (`8000`)** — the offline Java/Python/C++ compiler runs directly inside the backend on port `8000`, so no third compiler terminal is needed.
 
-### Terminal 1 — Backend API Server (`http://localhost:8000`)
-- **Directory:** `PrepOS/` *(project root)*
+### Terminal 1 — Unified Backend Server (`http://localhost:8000`)
+Includes REST API, auth/OTP, DSA courses, CP Contests feed + reminders, and embedded Python/Java/C++ compiler execution.
+- **Directory:** `PrepOS/server/`
 ```powershell
-php -S localhost:8000 -t server/public
+php -S localhost:8000 -t public
 ```
-*(If your terminal is already inside `PrepOS/server/`, run `php -S localhost:8000 -t public` instead.)*
+*(Or from `PrepOS/` root: `php -S localhost:8000 -t server/public`.)*
 
-### Terminal 2 — Offline Code Compiler Worker (`http://127.0.0.1:2000`)
-- **Directory:** `PrepOS/` *(project root)*
-```powershell
-node compiler/server.mjs
-```
-*(If your terminal is already inside `PrepOS/compiler/`, run `node server.mjs` instead.)*
-
-### Terminal 3 — Frontend Client (`http://localhost:5173`)
+### Terminal 2 — Unified Frontend Server (`http://localhost:5173`)
+Includes all UI pages (Auth, Dashboard, DSA Library, IDE, CP Contests, Notifications, Settings, 404) and proxies `/api` to port `8000`.
 - **Directory:** `PrepOS/client/`
 ```powershell
 npm run dev
 ```
-*(Or from `PrepOS/` project root: `npm --prefix client run dev`.)*
+*(Or from `PrepOS/` root: `npm --prefix client run dev`.)*
 
-Once all 3 terminals are running, open **http://localhost:5173** in your browser.
+Once both terminals are running, open **http://localhost:5173** in your browser.
+
+*(Optional: schedule `php server/cron/run.php` hourly via Windows Task Scheduler / cron to refresh CP contests and 1-day reminders in the background even when the browser is closed. The standalone `compiler/server.mjs` worker on port `2000` is optional and only used if you explicitly set `SANDBOX_URL` in `server/.env`.)*

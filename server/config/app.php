@@ -32,5 +32,5 @@ return [
         'from_email' => $_ENV['SMTP_FROM_EMAIL'] ?? 'noreply@prepos.local',
         'from_name' => $_ENV['SMTP_FROM_NAME'] ?? 'PrepOS',
     ],
-    'sandbox_url' => rtrim($_ENV['SANDBOX_URL'] ?? 'http://localhost:2000', '/'),
+    'sandbox_url' => rtrim((string) ($_ENV['SANDBOX_URL'] ?? ''), '/'),
 ];

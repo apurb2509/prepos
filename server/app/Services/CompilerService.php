@@ -22,17 +22,19 @@ final class CompilerService
 
     public function getStatus(): array
     {
-        $sandboxUrl = (string) Config::get('app.sandbox_url', 'http://localhost:2000');
-        $response = $this->requestSandbox('GET', $sandboxUrl . '/health', null, 2);
+        $sandboxUrl = (string) Config::get('app.sandbox_url', '');
+        if ($sandboxUrl !== '') {
+            $response = $this->requestSandbox('GET', $sandboxUrl . '/health', null, 2);
 
-        if ($response !== null) {
-            return [
-                'worker_online' => true,
-                'execution_mode' => 'sandbox-worker',
-                'sandbox_url' => $sandboxUrl,
-                'runtimes' => $response['runtimes'] ?? [],
-                'setup_hint' => null,
-            ];
+            if ($response !== null) {
+                return [
+                    'worker_online' => true,
+                    'execution_mode' => 'sandbox-worker',
+                    'sandbox_url' => $sandboxUrl,
+                    'runtimes' => $response['runtimes'] ?? [],
+                    'setup_hint' => null,
+                ];
+            }
         }
 
         $localRuntimes = $this->detectLocalRuntimes();
@@ -43,11 +45,11 @@ final class CompilerService
         return [
             'worker_online' => $anyReady,
             'execution_mode' => $anyReady ? 'embedded-sandbox' : 'unavailable',
-            'sandbox_url' => $sandboxUrl,
+            'sandbox_url' => $sandboxUrl !== '' ? $sandboxUrl : 'embedded://localhost:8000',
             'runtimes' => $localRuntimes,
             'setup_hint' => $anyReady
                 ? null
-                : 'Install Python 3 / OpenJDK / WinLibs g++ or start: node compiler/server.mjs',
+                : 'Install Python 3 / OpenJDK / WinLibs g++ on this machine to enable offline code execution.',
         ];
     }
 
@@ -63,14 +65,16 @@ final class CompilerService
         $normalizedLang = strtolower(trim($language));
         $this->assertValidSubmission($normalizedLang, $code);
 
-        $sandboxUrl = (string) Config::get('app.sandbox_url', 'http://localhost:2000');
-        $payload = json_encode([
-            'language' => $normalizedLang,
-            'code' => $code,
-            'stdin' => $stdin,
-        ], JSON_UNESCAPED_UNICODE);
-
-        $response = $this->requestSandbox('POST', $sandboxUrl . '/execute', $payload ?: '{}', 20);
+        $sandboxUrl = (string) Config::get('app.sandbox_url', '');
+        $response = null;
+        if ($sandboxUrl !== '') {
+            $payload = json_encode([
+                'language' => $normalizedLang,
+                'code' => $code,
+                'stdin' => $stdin,
+            ], JSON_UNESCAPED_UNICODE);
+            $response = $this->requestSandbox('POST', $sandboxUrl . '/execute', $payload ?: '{}', 20);
+        }
         if ($response !== null) {
             $data = is_array($response['data'] ?? null) ? $response['data'] : $response;
         } else {
@@ -116,14 +120,16 @@ final class CompilerService
             throw new \InvalidArgumentException('At least one test case is required.');
         }
 
-        $sandboxUrl = (string) Config::get('app.sandbox_url', 'http://localhost:2000');
-        $payload = json_encode([
-            'language' => $normalizedLang,
-            'code' => $code,
-            'test_cases' => $cleanCases,
-        ], JSON_UNESCAPED_UNICODE);
-
-        $response = $this->requestSandbox('POST', $sandboxUrl . '/evaluate', $payload ?: '{}', 60);
+        $sandboxUrl = (string) Config::get('app.sandbox_url', '');
+        $response = null;
+        if ($sandboxUrl !== '') {
+            $payload = json_encode([
+                'language' => $normalizedLang,
+                'code' => $code,
+                'test_cases' => $cleanCases,
+            ], JSON_UNESCAPED_UNICODE);
+            $response = $this->requestSandbox('POST', $sandboxUrl . '/evaluate', $payload ?: '{}', 60);
+        }
         if ($response !== null) {
             $data = is_array($response['data'] ?? null) ? $response['data'] : $response;
         } else {

@@ -20,6 +20,7 @@
     }
   },
   "scripts": {
+    "start": "php -S localhost:8000 -t public",
     "migrate": "php database/migrate.php",
     "seed": "php database/seed.php",
     "test": "php tests/run.php"
