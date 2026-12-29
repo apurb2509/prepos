@@ -36,10 +36,15 @@ final class DashboardService
         $todayCompletion = count($tasks) > 0 ? (int) round(($completedTasks / count($tasks)) * 100) : 0;
 
         $dsa = $this->repo->getSolvedDsaCounts($userId);
+        $weeklyDsaDelta = $this->repo->getWeeklyDsaSolvedDelta($userId);
         $studyHours = $this->repo->getTotalStudyHours($userId);
+        $studyBreakdown = $this->repo->getStudyHoursBreakdown($userId);
         $streak = $this->repo->getCurrentDsaStreak($userId);
+        $longestStreak = $this->repo->getLongestDsaStreak($userId);
+        $sevenDayDots = $this->repo->getSevenDayStreakDots($userId, $today);
         $upcomingExam = $this->repo->getUpcomingExam($userId);
-        $weeklyRate = $this->repo->getWeeklyCompletionRate($userId);
+        $weeklyTaskStats = $this->repo->getWeeklyTaskStats($userId);
+        $weeklyRate = $weeklyTaskStats['rate'];
         $breakdown = $this->repo->getReadinessBreakdown($userId);
 
         $weights = $prefs['settings']['readiness_weights'] ?? [
@@ -70,10 +75,18 @@ final class DashboardService
             'metrics' => [
                 'total_dsa_solved' => $dsa['total_solved'],
                 'total_dsa_questions' => $dsa['total_questions'],
+                'weekly_dsa_delta' => $weeklyDsaDelta,
                 'total_study_hours' => $studyHours,
+                'total_study_minutes' => $studyBreakdown['total_minutes'],
+                'weekly_study_delta_pct' => $studyBreakdown['weekly_delta_pct'],
                 'current_dsa_streak' => $streak,
+                'longest_dsa_streak' => max($streak, $longestStreak),
+                'seven_day_streak_dots' => $sevenDayDots,
                 'upcoming_exam' => $upcomingExam,
                 'weekly_completion_rate' => $weeklyRate,
+                'weekly_completed_tasks' => $weeklyTaskStats['completed'],
+                'weekly_planned_tasks' => $weeklyTaskStats['planned'],
+                'weekly_completion_delta_pct' => $weeklyTaskStats['delta_pct'],
                 'placement_readiness_score' => $readinessScore,
                 'readiness_breakdown' => $breakdown,
             ],

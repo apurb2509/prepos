@@ -2,13 +2,8 @@ import { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Circle,
-  Clock,
-  Code2,
-  Flame,
   Plus,
   Target,
-  TrendingUp,
-  ClipboardCheck,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -36,6 +31,7 @@ import { SmoothSelect } from '../../components/common/SmoothSelect';
 import { MonthlyStreakGraph } from '../../components/common/StreakHeatmap';
 import { EmptyState } from '../../components/common/EmptyState';
 import { MiloMascot } from '../../components/auth/MiloMascot';
+import { DashboardMetricCards } from '../../components/dashboard/DashboardMetricCards';
 
 const DASHBOARD_CACHE_KEY = 'prepos_dashboard_cache';
 const DIFFICULTY_COLORS = ['#22C55E', '#F59E0B', '#EF4444'];
@@ -291,47 +287,6 @@ export function DashboardPage() {
     );
   }
 
-  const metricCards = [
-    {
-      label: 'DSA Problems Solved',
-      value: `${data.metrics.total_dsa_solved}`,
-      sub: `of ${data.metrics.total_dsa_questions} tracked`,
-      icon: Code2,
-    },
-    {
-      label: 'Total Study Hours',
-      value: `${data.metrics.total_study_hours}h`,
-      sub: 'Recorded study sessions',
-      icon: Clock,
-    },
-    {
-      label: 'Current DSA Streak',
-      value: `${data.metrics.current_dsa_streak}d`,
-      sub: 'Consecutive accepted days',
-      icon: Flame,
-    },
-    {
-      label: 'Upcoming Exam',
-      value: data.metrics.upcoming_exam ? `#${data.metrics.upcoming_exam.exam_number}` : 'None',
-      sub: data.metrics.upcoming_exam
-        ? `Due ${data.metrics.upcoming_exam.cycle_end_date}`
-        : '3-day cycle pending',
-      icon: ClipboardCheck,
-    },
-    {
-      label: 'Weekly Completion',
-      value: `${data.metrics.weekly_completion_rate}%`,
-      sub: '7-day task adherence',
-      icon: TrendingUp,
-    },
-    {
-      label: 'Placement Readiness',
-      value: `${data.metrics.placement_readiness_score}%`,
-      sub: 'Weighted composite score',
-      icon: Target,
-    },
-  ];
-
   return (
     <div className="space-y-6">
       {/* Welcome Banner: LeetCode-inspired Indigo-Violet Gradient + Geometric Graph Nodes Pattern */}
@@ -455,8 +410,8 @@ export function DashboardPage() {
           )}
         </div>
 
-        {/* Right Side: Interactive Milo Bot (hover to wave Hi!, cheers on coins/tasks, sad on untick/loss) */}
-        <div className="relative z-10 hidden sm:flex items-end justify-center lg:ml-auto shrink-0 pr-1 translate-y-3">
+        {/* Right Edge: Bigger Standing Milo peeking half-out from the right edge (full face + 1 visible waving hand) */}
+        <div className="hidden sm:block absolute right-0 bottom-0 z-10 translate-x-[30%] translate-y-3">
           <MiloMascot
             mood={
               miloReaction === 'cheering'
@@ -465,30 +420,14 @@ export function DashboardPage() {
                   ? 'sad'
                   : 'greeting'
             }
-            compact
             hoverWaveOnly
+            peekRight
           />
         </div>
       </div>
 
-      {/* 6 Main Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-        {metricCards.map((card) => {
-          const Icon = card.icon;
-          return (
-            <Card key={card.label} className="flex items-start justify-between">
-              <div>
-                <p className="text-xs font-medium text-muted">{card.label}</p>
-                <p className="text-2xl font-bold text-main mt-1">{card.value}</p>
-                <p className="text-xs text-muted mt-1">{card.sub}</p>
-              </div>
-              <div className="p-2.5 rounded-xl bg-primary/10 text-primary">
-                <Icon className="w-5 h-5" />
-              </div>
-            </Card>
-          );
-        })}
-      </div>
+      {/* 6 Rich Theme-Matched Metric Cards */}
+      <DashboardMetricCards data={data} />
 
       {/* Checklist + Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

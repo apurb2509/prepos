@@ -7,6 +7,7 @@ interface MiloMascotProps {
   lookProgress?: number; // 0..1 as user types identifier
   compact?: boolean;
   hoverWaveOnly?: boolean;
+  peekRight?: boolean;
 }
 
 export function MiloMascot({
@@ -14,6 +15,7 @@ export function MiloMascot({
   lookProgress = 0,
   compact = false,
   hoverWaveOnly = false,
+  peekRight = false,
 }: MiloMascotProps) {
   const isWatching = mood === 'watching';
   const isHiding = mood === 'hiding_eyes';
@@ -94,7 +96,9 @@ export function MiloMascot({
       {/* Speech Bubble */}
       <div
         className={`${
-          hoverWaveOnly ? 'absolute -top-7 left-1/2 -translate-x-1/2 z-20 pointer-events-none' : 'relative mb-1.5'
+          hoverWaveOnly
+            ? `absolute ${peekRight ? 'top-1 left-[28%]' : '-top-7 left-1/2'} -translate-x-1/2 z-20 pointer-events-none`
+            : 'relative mb-1.5'
         } px-3.5 py-1.5 rounded-2xl bg-white/90 backdrop-blur-md border border-white/95 shadow-[0_10px_28px_rgba(18,22,92,0.16)] transition-all duration-300 ${
           hoverWaveOnly
             ? showHoverBubble
@@ -140,7 +144,11 @@ export function MiloMascot({
         }}
         title={hoverWaveOnly ? undefined : 'Hover to rotate or drag Milo in 3D'}
         className={`relative flex items-center justify-center touch-none ${
-          compact ? 'w-24 h-28 sm:w-28 sm:h-32' : 'w-36 h-48 sm:w-40 sm:h-52'
+          peekRight
+            ? 'w-32 h-40 sm:w-40 sm:h-48'
+            : compact
+              ? 'w-24 h-28 sm:w-28 sm:h-32'
+              : 'w-36 h-48 sm:w-40 sm:h-52'
         } ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
         style={{ perspective: '850px' }}
       >
@@ -414,6 +422,7 @@ export function MiloMascot({
                       : isWatching
                         ? 'rotate(-14deg)'
                         : 'rotate(8deg)',
+                  animation: peekRight && shouldWave ? 'miloWave 1.3s ease-in-out infinite' : undefined,
                   transition: 'transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1)',
                 }}
               >
@@ -442,7 +451,7 @@ export function MiloMascot({
                       : isWatching
                         ? 'rotate(16deg)'
                         : undefined,
-                  animation: shouldWave ? 'miloWave 1.3s ease-in-out infinite' : undefined,
+                  animation: !peekRight && shouldWave ? 'miloWave 1.3s ease-in-out infinite' : undefined,
                   transition: 'transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1)',
                 }}
               >

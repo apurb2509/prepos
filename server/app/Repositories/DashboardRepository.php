@@ -47,6 +47,112 @@ final class DashboardRepository
         return round(((int) $stmt->fetchColumn()) / 60, 1);
     }
 
+    /**
+     * @return array{total_minutes: int, weekly_delta_pct: int}
+     */
+    public function getStudyHoursBreakdown(int $userId): array
+    {
+        $totalStmt = $this->db->prepare('SELECT COALESCE(SUM(duration_minutes), 0) FROM study_sessions WHERE user_id = :uid');
+        $totalStmt->execute(['uid' => $userId]);
+        $totalMinutes = (int) $totalStmt->fetchColumn();
+
+        $curStmt = $this->db->prepare(
+            'SELECT COALESCE(SUM(duration_minutes), 0)
+             FROM study_sessions
+             WHERE user_id = :uid AND started_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)'
+        );
+        $curStmt->execute(['uid' => $userId]);
+        $thisWeek = (int) $curStmt->fetchColumn();
+
+        $prevStmt = $this->db->prepare(
+            'SELECT COALESCE(SUM(duration_minutes), 0)
+             FROM study_sessions
+             WHERE user_id = :uid
+               AND started_at >= DATE_SUB(CURDATE(), INTERVAL 13 DAY)
+               AND started_at < DATE_SUB(CURDATE(), INTERVAL 6 DAY)'
+        );
+        $prevStmt->execute(['uid' => $userId]);
+        $prevWeek = (int) $prevStmt->fetchColumn();
+
+        $deltaPct = $prevWeek > 0
+            ? (int) round((($thisWeek - $prevWeek) / $prevWeek) * 100)
+            : ($thisWeek > 0 ? 100 : 0);
+
+        return [
+            'total_minutes' => $totalMinutes,
+            'weekly_delta_pct' => $deltaPct,
+        ];
+    }
+
+    public function getWeeklyDsaSolvedDelta(int $userId): int
+    {
+        $stmt = $this->db->prepare(
+            'SELECT COUNT(DISTINCT question_id)
+             FROM question_attempts
+             WHERE user_id = :uid AND verdict = "accepted" AND attempted_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)'
+        );
+        $stmt->execute(['uid' => $userId]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function getLongestDsaStreak(int $userId): int
+    {
+        $stmt = $this->db->prepare(
+            'SELECT DISTINCT DATE(attempted_at) AS active_date
+             FROM question_attempts
+             WHERE user_id = :uid AND verdict = "accepted"
+             ORDER BY active_date ASC'
+        );
+        $stmt->execute(['uid' => $userId]);
+        $dates = array_column($stmt->fetchAll(), 'active_date');
+        if ($dates === []) {
+            return 0;
+        }
+
+        $best = 1;
+        $run = 1;
+        for ($i = 1; $i < count($dates); $i++) {
+            $prevTs = strtotime((string) $dates[$i - 1]);
+            $curTs = strtotime((string) $dates[$i]);
+            if ($prevTs !== false && $curTs !== false && ($curTs - $prevTs) === 86400) {
+                $run++;
+                if ($run > $best) {
+                    $best = $run;
+                }
+            } else {
+                $run = 1;
+            }
+        }
+        return $best;
+    }
+
+    /**
+     * @return array<int, array{date: string, label: string, completed: bool}>
+     */
+    public function getSevenDayStreakDots(int $userId, string $today): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT DISTINCT DATE(attempted_at) AS active_date
+             FROM question_attempts
+             WHERE user_id = :uid AND verdict = "accepted" AND attempted_at >= DATE_SUB(:today, INTERVAL 6 DAY)'
+        );
+        $stmt->execute(['uid' => $userId, 'today' => $today]);
+        $activeSet = array_flip(array_column($stmt->fetchAll(), 'active_date'));
+
+        $dots = [];
+        $base = new \DateTimeImmutable($today);
+        for ($i = 6; $i >= 0; $i--) {
+            $d = $base->modify("-{$i} days");
+            $iso = $d->format('Y-m-d');
+            $dots[] = [
+                'date' => $iso,
+                'label' => $d->format('D'),
+                'completed' => isset($activeSet[$iso]),
+            ];
+        }
+        return $dots;
+    }
+
     public function getCurrentDsaStreak(int $userId): int
     {
         $stmt = $this->db->prepare(
@@ -88,7 +194,29 @@ final class DashboardRepository
         );
         $stmt->execute(['uid' => $userId]);
         $row = $stmt->fetch();
-        return is_array($row) ? $row : null;
+        if (!is_array($row)) {
+            return null;
+        }
+
+        $qStmt = $this->db->prepare(
+            'SELECT difficulty, COUNT(*) AS cnt
+             FROM exam_questions
+             WHERE exam_id = :eid
+             GROUP BY difficulty'
+        );
+        $qStmt->execute(['eid' => (int) $row['id']]);
+        $dist = ['easy' => 0, 'moderate' => 0, 'hard' => 0];
+        $totalQ = 0;
+        foreach ($qStmt->fetchAll() as $qRow) {
+            $d = (string) ($qRow['difficulty'] ?? 'easy');
+            $c = (int) ($qRow['cnt'] ?? 0);
+            $dist[$d] = $c;
+            $totalQ += $c;
+        }
+
+        $row['question_count'] = $totalQ > 0 ? $totalQ : 3;
+        $row['difficulty_breakdown'] = $dist;
+        return $row;
     }
 
     public function getTodayTasks(int $userId, string $today): array
@@ -172,7 +300,10 @@ final class DashboardRepository
         return is_array($updated) ? $updated : null;
     }
 
-    public function getWeeklyCompletionRate(int $userId): int
+    /**
+     * @return array{rate: int, completed: int, planned: int, delta_pct: int}
+     */
+    public function getWeeklyTaskStats(int $userId): array
     {
         $stmt = $this->db->prepare(
             'SELECT COUNT(*) AS total, SUM(CASE WHEN is_completed = 1 THEN 1 ELSE 0 END) AS done
@@ -181,11 +312,34 @@ final class DashboardRepository
         );
         $stmt->execute(['uid' => $userId]);
         $row = $stmt->fetch();
-        $total = (int) ($row['total'] ?? 0);
-        if ($total === 0) {
-            return 0;
-        }
-        return (int) round((((int) $row['done']) / $total) * 100);
+        $planned = (int) ($row['total'] ?? 0);
+        $completed = (int) ($row['done'] ?? 0);
+        $rate = $planned > 0 ? (int) round(($completed / $planned) * 100) : 0;
+
+        $prevStmt = $this->db->prepare(
+            'SELECT COUNT(*) AS total, SUM(CASE WHEN is_completed = 1 THEN 1 ELSE 0 END) AS done
+             FROM tasks
+             WHERE user_id = :uid
+               AND due_date >= DATE_SUB(CURDATE(), INTERVAL 13 DAY)
+               AND due_date < DATE_SUB(CURDATE(), INTERVAL 6 DAY)'
+        );
+        $prevStmt->execute(['uid' => $userId]);
+        $prevRow = $prevStmt->fetch();
+        $prevPlanned = (int) ($prevRow['total'] ?? 0);
+        $prevDone = (int) ($prevRow['done'] ?? 0);
+        $prevRate = $prevPlanned > 0 ? (int) round(($prevDone / $prevPlanned) * 100) : 0;
+
+        return [
+            'rate' => $rate,
+            'completed' => $completed,
+            'planned' => $planned,
+            'delta_pct' => $rate - $prevRate,
+        ];
+    }
+
+    public function getWeeklyCompletionRate(int $userId): int
+    {
+        return $this->getWeeklyTaskStats($userId)['rate'];
     }
 
     public function getWeeklyActivitySeries(int $userId): array
@@ -277,9 +431,20 @@ final class DashboardRepository
         $habitStmt->execute(['uid' => $userId]);
         $habitConsistency = min(100, ((int) $habitStmt->fetchColumn()) * 14);
 
+        $aptStmt = $this->db->prepare(
+            'SELECT COUNT(*) AS total, SUM(CASE WHEN is_completed = 1 THEN 1 ELSE 0 END) AS done
+             FROM tasks WHERE user_id = :uid AND category = "placement"'
+        );
+        $aptStmt->execute(['uid' => $userId]);
+        $aptRow = $aptStmt->fetch();
+        $aptScore = ((int) ($aptRow['total'] ?? 0)) > 0
+            ? (int) round((((int) $aptRow['done']) / (int) $aptRow['total']) * 100)
+            : 0;
+
         return [
             'dsa' => $dsaScore,
             'cs_fundamentals' => $csScore,
+            'aptitude' => $aptScore,
             'projects' => $projectsScore,
             'mock_interviews' => $mockScore,
             'habit_consistency' => $habitConsistency,

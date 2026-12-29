@@ -75,8 +75,17 @@ export interface DashboardData {
   metrics: {
     total_dsa_solved: number;
     total_dsa_questions: number;
+    weekly_dsa_delta?: number;
     total_study_hours: number;
+    total_study_minutes?: number;
+    weekly_study_delta_pct?: number;
     current_dsa_streak: number;
+    longest_dsa_streak?: number;
+    seven_day_streak_dots?: Array<{
+      date: string;
+      label: string;
+      completed: boolean;
+    }>;
     upcoming_exam: {
       id: number;
       exam_number: number;
@@ -84,8 +93,17 @@ export interface DashboardData {
       cycle_end_date: string;
       duration_minutes: number;
       status: string;
+      question_count?: number;
+      difficulty_breakdown?: {
+        easy: number;
+        moderate: number;
+        hard: number;
+      };
     } | null;
     weekly_completion_rate: number;
+    weekly_completed_tasks?: number;
+    weekly_planned_tasks?: number;
+    weekly_completion_delta_pct?: number;
     placement_readiness_score: number;
     readiness_breakdown: Record<string, number>;
   };
