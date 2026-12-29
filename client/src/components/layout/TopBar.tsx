@@ -673,7 +673,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                       }`}
                     >
                       <UserIcon className="w-4 h-4 shrink-0" />
-                      <span>Profile Settings</span>
+                      <span>Profile</span>
                     </a>
 
                     <button

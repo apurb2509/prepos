@@ -422,7 +422,7 @@ describe('PrepOS Auth & Design System', () => {
     expect(screen.getByText('Riya Sharma')).toBeInTheDocument();
     expect(screen.getByText('@riya_dev')).toBeInTheDocument();
     const menuItems = screen.getAllByRole('menuitem');
-    expect(menuItems[0]).toHaveTextContent(/profile settings/i);
+    expect(menuItems[0]).toHaveTextContent(/^profile$/i);
     expect(menuItems[0]).toHaveAttribute('href', '/profile/riya_dev');
     expect(menuItems[0]).toHaveAttribute('target', '_blank');
     expect(menuItems[1]).toHaveTextContent(/streak graph/i);

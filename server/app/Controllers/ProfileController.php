@@ -6,7 +6,8 @@ namespace PrepOS\Controllers;
 
 use PrepOS\Helpers\Request;
 use PrepOS\Helpers\Response;
-use PrepOS\Services\AuthService;
+use PrepOS\Helpers\Security;
+use PrepOS\Repositories\SessionRepository;
 use PrepOS\Services\ProfileService;
 
 final class ProfileController
@@ -21,9 +22,9 @@ final class ProfileController
         $viewerId = null;
         $token = $request->bearerToken();
         if ($token !== null) {
-            $sessionData = (new AuthService())->authenticateToken($token);
-            if ($sessionData !== null && isset($sessionData['user']['id'])) {
-                $viewerId = (int) $sessionData['user']['id'];
+            $session = (new SessionRepository())->findValidByTokenHash(Security::hashToken($token));
+            if ($session !== null && isset($session['user_id'])) {
+                $viewerId = (int) $session['user_id'];
             }
         }
 
