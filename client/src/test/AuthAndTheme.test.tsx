@@ -87,6 +87,12 @@ describe('PrepOS Auth & Design System', () => {
     const hideBtn = screen.getByRole('button', { name: /hide password/i });
     fireEvent.click(hideBtn);
     expect(milo).toHaveAttribute('data-milo-state', 'hiding_eyes');
+
+    expect(
+      screen.queryByText(/prepare with purpose\. practice with discipline/i)
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/daily 3-question dsa engine/i)).toBeInTheDocument();
+    expect(screen.getByText(/three-day timed examinations/i)).toBeInTheDocument();
   });
 });
 

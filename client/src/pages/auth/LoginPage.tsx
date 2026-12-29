@@ -3,7 +3,16 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Eye, EyeOff } from 'lucide-react';
+import {
+  BarChart3,
+  BookOpen,
+  Calendar,
+  ClipboardCheck,
+  Code2,
+  Eye,
+  EyeOff,
+  Trophy,
+} from 'lucide-react';
 import landingImage from '../../images/landing_page.jpg';
 import { api, ensureCsrfToken } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
@@ -20,6 +29,39 @@ const loginSchema = z.object({
 });
 
 type LoginValues = z.infer<typeof loginSchema>;
+
+const PREPOS_FEATURES = [
+  {
+    icon: Code2,
+    title: 'Daily 3-Question DSA Engine',
+    detail: 'Balanced Easy, Moderate & Hard problems with full attempt history.',
+  },
+  {
+    icon: ClipboardCheck,
+    title: 'Three-Day Timed Examinations',
+    detail: 'Automated 90-minute assessments across Java, Python, and C++.',
+  },
+  {
+    icon: Trophy,
+    title: 'CP Contests & Isolated Compiler',
+    detail: 'Sandboxed code execution with scoreboards and opt-in integrity logs.',
+  },
+  {
+    icon: Calendar,
+    title: 'Unified Calendar & Question Planner',
+    detail: 'Schedule practice, upload questions, and stay on top of revisions.',
+  },
+  {
+    icon: BookOpen,
+    title: 'CS Fundamentals & Placement Hub',
+    detail: 'Track OS, DBMS, CN, OOP, projects, companies, and mock interviews.',
+  },
+  {
+    icon: BarChart3,
+    title: 'Analytics & Offline-Ready PWA',
+    detail: 'Readiness breakdown, activity trends, and offline task syncing.',
+  },
+];
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -65,7 +107,7 @@ export function LoginPage() {
   };
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center p-4 sm:p-6 overflow-hidden bg-[#F7F8FC] text-[#172033]">
+    <div className="relative min-h-screen flex items-center justify-center p-4 sm:p-6 lg:p-10 overflow-hidden bg-[#F7F8FC] text-[#172033]">
       {/* Sharp workspace background photo */}
       <img
         src={landingImage}
@@ -74,125 +116,165 @@ export function LoginPage() {
         className="absolute inset-0 w-full h-full object-cover object-center scale-[1.01] blur-[1px]"
       />
 
-      {/* Light veil keeping photo visible beneath the glass card */}
+      {/* Light veil keeping photo visible beneath frosted glass panels */}
       <div
         aria-hidden="true"
         className="absolute inset-0 bg-gradient-to-b from-white/65 via-white/35 to-white/60"
       />
 
-      <div className="relative z-10 w-full max-w-md mx-auto space-y-6">
-        {/* PrepOS brand header centered above the login box */}
-        <div className="text-center space-y-2">
-          <div className="inline-flex justify-center">
-            <BrandLogo size="md" variant="light" />
-          </div>
-          <h1 className="text-xl font-bold tracking-tight text-[#12165c]">
-            Sign in to your workspace
-          </h1>
-          <p className="text-sm font-medium text-[#334155]">
-            Prepare with purpose. Practice with discipline. Perform with confidence.
-          </p>
-        </div>
-
-        {/* Centered Frosted Glass Login Box with Milo perched right beside it */}
-        <div className="relative">
-          <div className="mb-3 flex justify-center md:mb-0 md:block md:absolute md:-left-[200px] md:top-1/2 md:-translate-y-1/2 z-20">
-            <MiloMascot mood={miloMood} lookProgress={Math.min(1, identifierLength / 24)} />
+      <div className="relative z-10 w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-[1.05fr_auto_0.95fr] items-center gap-8 lg:gap-10">
+        {/* LEFT COLUMN: Brand Header + Milo + Frosted Glass Login Box */}
+        <section className="flex flex-col items-center space-y-5">
+          <div className="text-center space-y-1.5">
+            <div className="inline-flex justify-center">
+              <BrandLogo size="md" variant="light" />
+            </div>
+            <h1 className="text-xl font-bold tracking-tight text-[#12165c]">
+              Sign in to your workspace
+            </h1>
           </div>
 
-          <div className="space-y-4">
-            <div className="rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.16)] p-6 sm:p-7">
-              <form
-                onSubmit={handleSubmit(onSubmit)}
-                className="space-y-4 [&_label]:!text-[#1E293B] [&_label]:!font-semibold"
-                noValidate
-              >
-                <Input
-                  label="Email or Username"
-                  placeholder="you@example.com or username"
-                  autoComplete="username"
-                  className="!bg-white/65 backdrop-blur-md !text-[#0F172A] !border-white/85 placeholder:!text-[#64748B] focus:!border-[#12165c] focus:!ring-[#12165c]/20 [&+p]:!text-[#DC2626]"
-                  error={errors.identifier?.message}
-                  name={identifierField.name}
-                  ref={identifierField.ref}
-                  onFocus={() => setFocusedField('identifier')}
-                  onBlur={(e) => {
-                    identifierField.onBlur(e);
-                    setFocusedField((prev) => (prev === 'identifier' ? 'none' : prev));
-                  }}
-                  onChange={(e) => {
-                    identifierField.onChange(e);
-                    setIdentifierLength(e.target.value.length);
-                  }}
-                />
-
-                <div
-                  className="relative"
-                  onFocus={() => setFocusedField('password')}
-                  onBlur={(e) => {
-                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                      setFocusedField((prev) => (prev === 'password' ? 'none' : prev));
-                    }
-                  }}
-                >
-                  <Input
-                    label="Password"
-                    type={showPassword ? 'text' : 'password'}
-                    placeholder="••••••••"
-                    autoComplete="current-password"
-                    className="!bg-white/65 backdrop-blur-md !text-[#0F172A] !border-white/85 placeholder:!text-[#64748B] focus:!border-[#12165c] focus:!ring-[#12165c]/20 [&+p]:!text-[#DC2626]"
-                    error={errors.password?.message}
-                    name={passwordField.name}
-                    ref={passwordField.ref}
-                    onBlur={passwordField.onBlur}
-                    onChange={passwordField.onChange}
-                  />
-                  <button
-                    type="button"
-                    onMouseDown={() => setFocusedField('password')}
-                    onClick={() => {
-                      setFocusedField('password');
-                      setShowPassword((prev) => !prev);
-                    }}
-                    className="absolute right-3 top-[30px] text-[#475569] hover:text-[#12165c] p-1"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between text-xs">
-                  <label className="inline-flex items-center gap-2 text-[#1E293B] font-medium cursor-pointer">
-                    <input
-                      type="checkbox"
-                      className="rounded border-white/80 bg-white/75 accent-[#12165c] focus:ring-[#12165c]"
-                      {...register('remember_me')}
-                    />
-                    <span>Remember me for 30 days</span>
-                  </label>
-                  <Link to="/forgot-password" className="text-[#12165c] hover:underline font-semibold">
-                    Forgot password?
-                  </Link>
-                </div>
-
-                <Button
-                  type="submit"
-                  className="w-full !bg-[#12165c] hover:!bg-[#1b217a] !text-white shadow-lg shadow-[#12165c]/25"
-                  loading={isSubmitting}
-                >
-                  Sign In
-                </Button>
-              </form>
+          <div className="w-full flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-2">
+            {/* Milo perched right on the side of the login box */}
+            <div className="shrink-0 sm:-mr-3 z-20">
+              <MiloMascot mood={miloMood} lookProgress={Math.min(1, identifierLength / 24)} />
             </div>
 
-            <p className="text-center text-xs font-medium text-[#1E293B]">
-              New to PrepOS?{' '}
-              <Link to="/register" className="text-[#12165c] font-bold hover:underline">
-                Create your account
-              </Link>
-            </p>
+            <div className="w-full max-w-sm space-y-3.5">
+              <div className="rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.16)] p-6">
+                <form
+                  onSubmit={handleSubmit(onSubmit)}
+                  className="space-y-4 [&_label]:!text-[#1E293B] [&_label]:!font-semibold"
+                  noValidate
+                >
+                  <Input
+                    label="Email or Username"
+                    placeholder="you@example.com or username"
+                    autoComplete="username"
+                    className="!bg-white/65 backdrop-blur-md !text-[#0F172A] !border-white/85 placeholder:!text-[#64748B] focus:!border-[#12165c] focus:!ring-[#12165c]/20 [&+p]:!text-[#DC2626]"
+                    error={errors.identifier?.message}
+                    name={identifierField.name}
+                    ref={identifierField.ref}
+                    onFocus={() => setFocusedField('identifier')}
+                    onBlur={(e) => {
+                      identifierField.onBlur(e);
+                      setFocusedField((prev) => (prev === 'identifier' ? 'none' : prev));
+                    }}
+                    onChange={(e) => {
+                      identifierField.onChange(e);
+                      setIdentifierLength(e.target.value.length);
+                    }}
+                  />
+
+                  <div
+                    className="relative"
+                    onFocus={() => setFocusedField('password')}
+                    onBlur={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                        setFocusedField((prev) => (prev === 'password' ? 'none' : prev));
+                      }
+                    }}
+                  >
+                    <Input
+                      label="Password"
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder="••••••••"
+                      autoComplete="current-password"
+                      className="!bg-white/65 backdrop-blur-md !text-[#0F172A] !border-white/85 placeholder:!text-[#64748B] focus:!border-[#12165c] focus:!ring-[#12165c]/20 [&+p]:!text-[#DC2626]"
+                      error={errors.password?.message}
+                      name={passwordField.name}
+                      ref={passwordField.ref}
+                      onBlur={passwordField.onBlur}
+                      onChange={passwordField.onChange}
+                    />
+                    <button
+                      type="button"
+                      onMouseDown={() => setFocusedField('password')}
+                      onClick={() => {
+                        setFocusedField('password');
+                        setShowPassword((prev) => !prev);
+                      }}
+                      className="absolute right-3 top-[30px] text-[#475569] hover:text-[#12165c] p-1"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs">
+                    <label className="inline-flex items-center gap-2 text-[#1E293B] font-medium cursor-pointer">
+                      <input
+                        type="checkbox"
+                        className="rounded border-white/80 bg-white/75 accent-[#12165c] focus:ring-[#12165c]"
+                        {...register('remember_me')}
+                      />
+                      <span>Remember me</span>
+                    </label>
+                    <Link to="/forgot-password" className="text-[#12165c] hover:underline font-semibold">
+                      Forgot password?
+                    </Link>
+                  </div>
+
+                  <Button
+                    type="submit"
+                    className="w-full !bg-[#12165c] hover:!bg-[#1b217a] !text-white shadow-lg shadow-[#12165c]/25"
+                    loading={isSubmitting}
+                  >
+                    Sign In
+                  </Button>
+                </form>
+              </div>
+
+              <p className="text-center text-xs font-medium text-[#1E293B]">
+                New to PrepOS?{' '}
+                <Link to="/register" className="text-[#12165c] font-bold hover:underline">
+                  Create your account
+                </Link>
+              </p>
+            </div>
           </div>
-        </div>
+        </section>
+
+        {/* VERTICAL BARRIER */}
+        <div
+          aria-hidden="true"
+          className="h-px w-full lg:h-[460px] lg:w-px bg-gradient-to-r lg:bg-gradient-to-b from-transparent via-[#12165c]/25 to-transparent"
+        />
+
+        {/* RIGHT COLUMN: Pointwise PrepOS Features */}
+        <section
+          aria-label="PrepOS features"
+          className="rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.14)] p-6 sm:p-7 space-y-5"
+        >
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold tracking-[0.16em] uppercase bg-[#12165c]/10 text-[#12165c]">
+              Personal Placement OS
+            </span>
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#12165c]">
+              Built for disciplined preparation
+            </h2>
+          </div>
+
+          <ul className="space-y-3">
+            {PREPOS_FEATURES.map((feat) => {
+              const Icon = feat.icon;
+              return (
+                <li
+                  key={feat.title}
+                  className="flex items-start gap-3.5 p-2.5 rounded-2xl bg-white/45 border border-white/70 hover:bg-white/65 transition-colors"
+                >
+                  <div className="mt-0.5 p-2 rounded-xl bg-[#12165c] text-white shrink-0 shadow-sm">
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold text-[#12165c] leading-snug">{feat.title}</h3>
+                    <p className="text-xs text-[#334155] leading-relaxed mt-0.5">{feat.detail}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       </div>
     </div>
   );
