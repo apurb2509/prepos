@@ -39,12 +39,13 @@ Response format:
 - `GET /api/dsa/course/day?day=N` — Fetch Day `N`'s approximated Easy / Medium / Hard questions
 - `POST /api/dsa/course/import` — Upload `.xlsx` weekly DSA workbook (`multipart/form-data`), save under `server/storage/uploads/planners/`, parse & enroll Day 1
 - `GET /api/dsa/questions` — Server-side paginated & filtered Question Library (`difficulty`, `status`, `topic`, `platform`, `week`, `search`)
-- `GET /api/dsa/questions/{id}` — Load full problem statement, I/O formats, constraints, sample test cases, and recent run attempts
+- `GET /api/dsa/questions/{id}` — Load full problem statement, I/O formats, constraints, sample test cases, hidden case count (`P01-Q01..P12-Q27`), and per-user run attempts with timestamps & timer duration
+- `POST /api/dsa/questions/{id}/submit` — Compile once and evaluate all sample + 32 hidden test cases on the server, auto-marking Solved when all pass
 - `POST /api/dsa/questions` — Add personal questions (single payload or bulk CSV/Markdown/lines)
 - `PATCH /api/dsa/questions/{id}` — Update solve status, log attempt for streaks, and save personal notes
 
 ## Implemented Offline Compiler Endpoints (Docker-Free Native Sandbox)
 - `GET /api/compiler/status` — Check live local compiler availability (`python`, `cpp`, `java`)
-- `POST /api/compiler/run` — Execute Python, C++17, or Java code with custom stdin cleanly offline
-- `POST /api/compiler/evaluate` — Compile once and evaluate all problem test cases efficiently in batch
+- `POST /api/compiler/run` — Execute Python, C++17, or Java code with custom stdin cleanly offline (supports optional `duration_seconds` from question timer)
+- `POST /api/compiler/evaluate` — Compile once and evaluate sample/custom test cases efficiently in batch (supports optional `duration_seconds`)
 

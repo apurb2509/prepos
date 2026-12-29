@@ -193,6 +193,11 @@ final class Router
                 return;
             }
 
+            if ($method === 'POST' && preg_match('#^/api/dsa/questions/(\d+)/submit$#', $path, $matches)) {
+                (new DsaController())->submitQuestion($request, (int) $matches[1]);
+                return;
+            }
+
             if ($method === 'GET' && $path === '/api/compiler/status') {
                 (new CompilerController())->status();
                 return;

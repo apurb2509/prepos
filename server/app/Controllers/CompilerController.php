@@ -30,9 +30,12 @@ final class CompilerController
         $questionId = isset($body['question_id']) && is_numeric($body['question_id'])
             ? (int) $body['question_id']
             : null;
+        $durationSeconds = isset($body['duration_seconds']) && is_numeric($body['duration_seconds'])
+            ? max(0, (int) $body['duration_seconds'])
+            : null;
 
         try {
-            $result = $this->service->runCode($userId, $language, $code, $stdin, $questionId);
+            $result = $this->service->runCode($userId, $language, $code, $stdin, $questionId, $durationSeconds);
             Response::json(true, $result, 'Code execution finished.');
         } catch (\InvalidArgumentException $e) {
             Response::json(false, null, $e->getMessage(), 422);
@@ -52,9 +55,12 @@ final class CompilerController
         $questionId = isset($body['question_id']) && is_numeric($body['question_id'])
             ? (int) $body['question_id']
             : null;
+        $durationSeconds = isset($body['duration_seconds']) && is_numeric($body['duration_seconds'])
+            ? max(0, (int) $body['duration_seconds'])
+            : null;
 
         try {
-            $result = $this->service->evaluateTestCases($userId, $language, $code, $testCases, $questionId);
+            $result = $this->service->evaluateTestCases($userId, $language, $code, $testCases, $questionId, $durationSeconds);
             Response::json(true, $result, 'Test case evaluation completed.');
         } catch (\InvalidArgumentException $e) {
             Response::json(false, null, $e->getMessage(), 422);

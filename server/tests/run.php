@@ -128,9 +128,10 @@ assertTrue(
 );
 
 $plan = DsaCourseImporter::buildPlanFromWorkbook(DsaCourseImporter::defaultWorkbookPath());
-assertTrue($plan['total_weeks'] === 12, 'Uploaded planner workbook parses all 12 weeks');
-assertTrue($plan['total_days'] >= 80 && $plan['total_questions'] >= 240, '12-week workbook schedules balanced days across all questions');
-assertTrue($plan['weeks'][8]['days'][0]['items'][0]['source_platform'] !== '', 'Week 9 LinkedList resolves valid platform and URL');
+assertTrue($plan['total_weeks'] === 12, 'Uploaded planner workbook parses all 12 phases');
+assertTrue($plan['total_days'] >= 80 && $plan['total_questions'] >= 240, '12-phase workbook schedules balanced days across all questions');
+assertTrue($plan['weeks'][0]['days'][0]['items'][0]['question_code'] === 'P01-Q01', 'Importer uses Phase-based P01-Q01 codes cleanly');
+assertTrue($plan['weeks'][8]['days'][0]['items'][0]['source_platform'] !== '', 'Phase 9 LinkedList resolves valid platform and URL');
 
 // 8. Robust Multi-Word Search Query Builder
 $searchMeta = DsaRepository::buildRobustSearch('reverse list');
@@ -142,13 +143,21 @@ assertTrue(
     'Robust search tokenizes multi-word queries with unique PDO placeholders and relevance rank'
 );
 
-// 9. 251-question Test Case Catalog & Embedded Compiler Batch Evaluation
+// 9. 251-question Test Case Catalog (P01-Q01..P12-Q27 + 30+ hidden cases) & Embedded Compiler Evaluation
 $catalog = DsaRepository::loadQuestionSpecsCatalog();
 assertTrue(count($catalog) === 251, 'Test case catalog covers all 251 course questions');
+$minHiddenCases = min(array_map(static fn (array $s): int => count($s['hidden_cases'] ?? []), $catalog));
+assertTrue(isset($catalog['P01-Q01']) && $minHiddenCases >= 30, 'All 251 questions use P##-Q## codes and include at least 30 hidden test cases');
 
 $compiler = new CompilerService();
 $status = $compiler->getStatus();
-assertTrue($status['worker_online'] === true && !empty($status['runtimes']['python']['available']) && !empty($status['runtimes']['java']['available']), 'Embedded offline compiler detects Python & Java cleanly');
+assertTrue(
+    $status['worker_online'] === true &&
+    !empty($status['runtimes']['python']['available']) &&
+    !empty($status['runtimes']['java']['available']) &&
+    !empty($status['runtimes']['cpp']['available']),
+    'Embedded offline compiler detects Python, Java & C++17 (g++) cleanly'
+);
 
 $pyEval = $compiler->evaluateTestCases(
     0,
@@ -171,6 +180,17 @@ $javaEval = $compiler->evaluateTestCases(
     ]
 );
 assertTrue($javaEval['all_passed'] === true && $javaEval['passed_count'] === 2, 'Embedded Java compile-once evaluator passes all sample test cases');
+
+$cppEval = $compiler->evaluateTestCases(
+    0,
+    'cpp',
+    "#include <iostream>\nusing namespace std;\nint main(){ long long a,b; if(cin>>a>>b) cout<<(a+b)<<\"\\n\"; return 0; }",
+    [
+        ['label' => 'Case 1', 'input' => '7 8', 'expected_output' => '15'],
+        ['label' => 'Case 2', 'input' => '100 250', 'expected_output' => '350'],
+    ]
+);
+assertTrue($cppEval['all_passed'] === true && $cppEval['passed_count'] === 2, 'Embedded C++17 compile-once evaluator passes all sample test cases');
 
 echo "\nSummary: {$passed} passed, {$failed} failed.\n";
 exit($failed > 0 ? 1 : 0);

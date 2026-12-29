@@ -292,6 +292,9 @@ final class DsaRepository
             $sampleCasesJson = is_array($spec) && !empty($spec['cases'])
                 ? json_encode($spec['cases'], JSON_UNESCAPED_UNICODE)
                 : null;
+            $hiddenCasesJson = is_array($spec) && !empty($spec['hidden_cases'])
+                ? json_encode($spec['hidden_cases'], JSON_UNESCAPED_UNICODE)
+                : null;
 
             if (isset($existingCodes[$code])) {
                 $toUpdate[] = [
@@ -314,6 +317,7 @@ final class DsaRepository
                 'output_format' => $outputFmt !== '' ? $outputFmt : null,
                 'constraints_text' => $constraints !== '' ? $constraints : null,
                 'sample_cases' => $sampleCasesJson,
+                'hidden_cases' => $hiddenCasesJson,
                 'difficulty' => (string) $ci['normalized_difficulty'],
                 'topic_id' => $topicId,
                 'course_item_id' => (int) $ci['id'],
@@ -332,7 +336,7 @@ final class DsaRepository
                 $placeholders = [];
                 $params = [];
                 foreach ($chunk as $idx => $row) {
-                    $placeholders[] = "(:u{$idx}, :c{$idx}, :t{$idx}, :p{$idx}, :if{$idx}, :of{$idx}, :ct{$idx}, :sc{$idx}, :d{$idx}, :tp{$idx}, :ci{$idx}, :st{$idx}, :im{$idx}, :sp{$idx}, :eu{$idx}, :sd{$idx}, :cd{$idx}, :cw{$idx}, 'not_started', 1)";
+                    $placeholders[] = "(:u{$idx}, :c{$idx}, :t{$idx}, :p{$idx}, :if{$idx}, :of{$idx}, :ct{$idx}, :sc{$idx}, :hc{$idx}, :d{$idx}, :tp{$idx}, :ci{$idx}, :st{$idx}, :im{$idx}, :sp{$idx}, :eu{$idx}, :sd{$idx}, :cd{$idx}, :cw{$idx}, 'not_started', 1)";
                     $params["u{$idx}"] = $row['user_id'];
                     $params["c{$idx}"] = $row['question_code'];
                     $params["t{$idx}"] = $row['title'];
@@ -341,6 +345,7 @@ final class DsaRepository
                     $params["of{$idx}"] = $row['output_format'];
                     $params["ct{$idx}"] = $row['constraints_text'];
                     $params["sc{$idx}"] = $row['sample_cases'];
+                    $params["hc{$idx}"] = $row['hidden_cases'];
                     $params["d{$idx}"] = $row['difficulty'];
                     $params["tp{$idx}"] = $row['topic_id'];
                     $params["ci{$idx}"] = $row['course_item_id'];
@@ -354,7 +359,7 @@ final class DsaRepository
                 }
 
                 $sql = 'INSERT IGNORE INTO questions
-                        (user_id, question_code, title, problem_statement, input_format, output_format, constraints_text, sample_cases, difficulty, topic_id, course_item_id, subtopic, importance, source_platform, external_url, scheduled_date, course_day_number, course_week_number, status, exam_eligible)
+                        (user_id, question_code, title, problem_statement, input_format, output_format, constraints_text, sample_cases, hidden_cases, difficulty, topic_id, course_item_id, subtopic, importance, source_platform, external_url, scheduled_date, course_day_number, course_week_number, status, exam_eligible)
                         VALUES ' . implode(', ', $placeholders);
                 $stmt = $this->db->prepare($sql);
                 $stmt->execute($params);
@@ -657,23 +662,26 @@ final class DsaRepository
             return null;
         }
 
-        // Hydrate sample cases & problem specs from catalog if empty on older materialized rows
+        // Hydrate sample & hidden cases + problem specs from catalog if empty on older materialized rows
         $cases = json_decode((string) ($row['sample_cases'] ?? ''), true);
-        if (!is_array($cases) || $cases === []) {
+        $hiddenCases = json_decode((string) ($row['hidden_cases'] ?? ''), true);
+        $code = (string) ($row['question_code'] ?? '');
+        $catalogCode = str_starts_with($code, 'W') ? ('P' . substr($code, 1)) : $code;
+        if (!is_array($cases) || $cases === [] || !is_array($hiddenCases) || $hiddenCases === []) {
             $catalog = self::loadQuestionSpecsCatalog();
-            $code = (string) ($row['question_code'] ?? '');
-            if (isset($catalog[$code])) {
-                $spec = $catalog[$code];
+            $spec = $catalog[$catalogCode] ?? ($catalog[$code] ?? null);
+            if (is_array($spec)) {
                 $row['problem_statement'] = (string) ($spec['summary'] ?? $row['problem_statement']);
                 $row['input_format'] = (string) ($spec['input_format'] ?? $row['input_format']);
                 $row['output_format'] = (string) ($spec['output_format'] ?? $row['output_format']);
                 $row['constraints_text'] = (string) ($spec['constraints'] ?? $row['constraints_text']);
-                $cases = $spec['cases'] ?? [];
+                $cases = is_array($spec['cases'] ?? null) ? $spec['cases'] : ($cases ?: []);
+                $hiddenCases = is_array($spec['hidden_cases'] ?? null) ? $spec['hidden_cases'] : ($hiddenCases ?: []);
 
                 $upd = $this->db->prepare(
                     'UPDATE questions
                      SET problem_statement = :ps, input_format = :ifmt, output_format = :ofmt,
-                         constraints_text = :ct, sample_cases = :sc
+                         constraints_text = :ct, sample_cases = :sc, hidden_cases = :hc
                      WHERE id = :id AND user_id = :uid'
                 );
                 $upd->execute([
@@ -682,32 +690,73 @@ final class DsaRepository
                     'ofmt' => $row['output_format'],
                     'ct' => $row['constraints_text'],
                     'sc' => json_encode($cases, JSON_UNESCAPED_UNICODE),
+                    'hc' => $hiddenCases !== [] ? json_encode($hiddenCases, JSON_UNESCAPED_UNICODE) : null,
                     'id' => $questionId,
                     'uid' => $userId,
                 ]);
-            } else {
+            } elseif (!is_array($cases) || $cases === []) {
                 $cases = [[
                     'label' => 'Case 1',
                     'input' => 'sample input',
                     'expected_output' => 'sample output',
                     'explanation' => 'Custom question: edit input and expected output as needed.',
                 ]];
+                $hiddenCases = [];
             }
         }
 
-        $row['sample_cases'] = $cases;
+        $row['sample_cases'] = is_array($cases) ? $cases : [];
+        $row['hidden_cases_count'] = is_array($hiddenCases) ? count($hiddenCases) : 0;
+        unset($row['hidden_cases']); // Never expose hidden test inputs/outputs in GET responses
 
         $attStmt = $this->db->prepare(
-            'SELECT id, language, verdict, passed_cases, total_cases, runtime_ms, attempted_at
+            'SELECT id, language, verdict, passed_cases, total_cases, runtime_ms, duration_seconds, timer_used, attempted_at
              FROM question_attempts
              WHERE user_id = :uid AND question_id = :qid
              ORDER BY attempted_at DESC, id DESC
-             LIMIT 10'
+             LIMIT 25'
         );
         $attStmt->execute(['uid' => $userId, 'qid' => $questionId]);
         $row['recent_attempts'] = $attStmt->fetchAll();
 
         return $row;
+    }
+
+    /**
+     * Loads both sample_cases and server-only hidden_cases for official submission grading.
+     *
+     * @return ?array{question: array<string, mixed>, sample_cases: array<int, array<string, mixed>>, hidden_cases: array<int, array<string, mixed>>}
+     */
+    public function getQuestionCasesForSubmission(int $userId, int $questionId): ?array
+    {
+        $row = $this->findUserQuestion($userId, $questionId);
+        if ($row === null) {
+            return null;
+        }
+
+        $sampleCases = json_decode((string) ($row['sample_cases'] ?? ''), true);
+        $hiddenCases = json_decode((string) ($row['hidden_cases'] ?? ''), true);
+
+        if (!is_array($sampleCases) || $sampleCases === [] || !is_array($hiddenCases) || $hiddenCases === []) {
+            $catalog = self::loadQuestionSpecsCatalog();
+            $code = (string) ($row['question_code'] ?? '');
+            $catalogCode = str_starts_with($code, 'W') ? ('P' . substr($code, 1)) : $code;
+            $spec = $catalog[$catalogCode] ?? ($catalog[$code] ?? null);
+            if (is_array($spec)) {
+                if (!is_array($sampleCases) || $sampleCases === []) {
+                    $sampleCases = is_array($spec['cases'] ?? null) ? $spec['cases'] : [];
+                }
+                if (!is_array($hiddenCases) || $hiddenCases === []) {
+                    $hiddenCases = is_array($spec['hidden_cases'] ?? null) ? $spec['hidden_cases'] : [];
+                }
+            }
+        }
+
+        return [
+            'question' => $row,
+            'sample_cases' => is_array($sampleCases) ? $sampleCases : [],
+            'hidden_cases' => is_array($hiddenCases) ? $hiddenCases : [],
+        ];
     }
 
     public function updateQuestionStatus(int $userId, int $questionId, string $status, ?string $notes = null, bool $logAttempt = true): ?array

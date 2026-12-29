@@ -16,8 +16,9 @@ final class CompilerService
 {
     private const MAX_SOURCE_BYTES = 65536;
     private const MAX_OUTPUT_BYTES = 65536;
-    private const COMPILE_TIMEOUT_MS = 12000;
+    private const COMPILE_TIMEOUT_MS = 25000;
     private const RUN_TIMEOUT_MS = 3500;
+    private ?string $extraBinPath = null;
 
     public function getStatus(): array
     {
@@ -50,7 +51,14 @@ final class CompilerService
         ];
     }
 
-    public function runCode(int $userId, string $language, string $code, string $stdin = '', ?int $questionId = null): array
+    public function runCode(
+        int $userId,
+        string $language,
+        string $code,
+        string $stdin = '',
+        ?int $questionId = null,
+        ?int $durationSeconds = null
+    ): array
     {
         $normalizedLang = strtolower(trim($language));
         $this->assertValidSubmission($normalizedLang, $code);
@@ -70,7 +78,7 @@ final class CompilerService
         }
 
         if ($questionId !== null && $questionId > 0) {
-            $this->recordCodeRunAttempt($userId, $questionId, $normalizedLang, $code, $data);
+            $this->recordCodeRunAttempt($userId, $questionId, $normalizedLang, $code, $data, $durationSeconds);
         }
 
         return $data;
@@ -86,13 +94,14 @@ final class CompilerService
         string $language,
         string $code,
         array $testCases,
-        ?int $questionId = null
+        ?int $questionId = null,
+        ?int $durationSeconds = null
     ): array {
         $normalizedLang = strtolower(trim($language));
         $this->assertValidSubmission($normalizedLang, $code);
 
         $cleanCases = [];
-        foreach (array_slice($testCases, 0, 20) as $idx => $tc) {
+        foreach (array_slice($testCases, 0, 60) as $idx => $tc) {
             if (!is_array($tc)) {
                 continue;
             }
@@ -114,7 +123,7 @@ final class CompilerService
             'test_cases' => $cleanCases,
         ], JSON_UNESCAPED_UNICODE);
 
-        $response = $this->requestSandbox('POST', $sandboxUrl . '/evaluate', $payload ?: '{}', 30);
+        $response = $this->requestSandbox('POST', $sandboxUrl . '/evaluate', $payload ?: '{}', 60);
         if ($response !== null) {
             $data = is_array($response['data'] ?? null) ? $response['data'] : $response;
         } else {
@@ -122,7 +131,7 @@ final class CompilerService
         }
 
         if ($questionId !== null && $questionId > 0) {
-            $this->recordBatchAttempt($userId, $questionId, $normalizedLang, $code, $data);
+            $this->recordBatchAttempt($userId, $questionId, $normalizedLang, $code, $data, $durationSeconds);
         }
 
         return $data;
@@ -273,19 +282,26 @@ final class CompilerService
             $exePath = $jobDir . DIRECTORY_SEPARATOR . (PHP_OS_FAMILY === 'Windows' ? 'main.exe' : 'main');
             file_put_contents($srcPath, $code);
 
+            $cppBinDir = dirname((string) $runtimes['cpp']['command']);
+            if ($cppBinDir !== '' && $cppBinDir !== '.' && is_dir($cppBinDir)) {
+                $this->extraBinPath = $cppBinDir;
+            }
             $compile = $this->runBoundedProcess(
-                [$runtimes['cpp']['command'], '-std=c++17', '-O2', $srcPath, '-o', $exePath],
+                [$runtimes['cpp']['command'], '-std=c++17', '-O1', $srcPath, '-o', $exePath],
                 $jobDir,
                 '',
                 self::COMPILE_TIMEOUT_MS
             );
             if ($compile['timed_out'] || $compile['exit_code'] !== 0 || !is_file($exePath)) {
+                $msg = $compile['timed_out']
+                    ? 'C++ compilation timed out after ' . self::COMPILE_TIMEOUT_MS . "ms.\n" . $compile['stderr']
+                    : ($compile['stderr'] ?: ($compile['stdout'] ?: 'C++ compilation failed.'));
                 return [
                     'error' => [
                         'verdict' => 'compile_error',
                         'stdout' => '',
                         'stderr' => '',
-                        'compile_output' => $compile['stderr'] ?: ($compile['stdout'] ?: 'C++ compilation failed.'),
+                        'compile_output' => trim($msg),
                         'runtime_ms' => $compile['elapsed_ms'],
                     ],
                 ];
@@ -321,7 +337,7 @@ final class CompilerService
                 ];
             }
             return [
-                'cmd' => [$runtimes['java']['java'], '-Xmx256m', '-cp', $jobDir, 'Main'],
+                'cmd' => [$runtimes['java']['java'], '-XX:TieredStopAtLevel=1', '-Xmx256m', '-cp', $jobDir, 'Main'],
                 'compile_output' => $compile['stderr'],
             ];
         }
@@ -353,6 +369,12 @@ final class CompilerService
                 foreach (scandir($wingetPkgs) ?: [] as $dir) {
                     if (stripos($dir, 'winlibs') !== false || stripos($dir, 'mingw') !== false) {
                         $cppCandidates[] = $wingetPkgs . '\\' . $dir . '\\mingw64\\bin\\g++.exe';
+                        $cppCandidates[] = $wingetPkgs . '\\' . $dir . '\\mingw32\\bin\\g++.exe';
+                        foreach (scandir($wingetPkgs . '\\' . $dir) ?: [] as $sub) {
+                            if ($sub !== '.' && $sub !== '..') {
+                                $cppCandidates[] = $wingetPkgs . '\\' . $dir . '\\' . $sub . '\\bin\\g++.exe';
+                            }
+                        }
                     }
                 }
             }
@@ -400,8 +422,18 @@ final class CompilerService
             2 => ['pipe', 'w'],
         ];
 
+        $env = null;
+        if ($this->extraBinPath !== null && PHP_OS_FAMILY === 'Windows') {
+            $env = getenv() ?: [];
+            $curPath = (string) ($env['PATH'] ?? $env['Path'] ?? '');
+            if (stripos($curPath, $this->extraBinPath) === false) {
+                $env['PATH'] = $this->extraBinPath . PATH_SEPARATOR . $curPath;
+                $env['Path'] = $env['PATH'];
+            }
+        }
+
         $start = microtime(true);
-        $proc = @proc_open($cmd, $descriptors, $pipes, $cwd, null, ['bypass_shell' => true]);
+        $proc = @proc_open($cmd, $descriptors, $pipes, $cwd, $env, ['bypass_shell' => true]);
         if (!is_resource($proc)) {
             return [
                 'exit_code' => -1,
@@ -508,7 +540,7 @@ final class CompilerService
         @rmdir($dir);
     }
 
-    private function recordCodeRunAttempt(int $userId, int $questionId, string $lang, string $code, array $result): void
+    private function recordCodeRunAttempt(int $userId, int $questionId, string $lang, string $code, array $result, ?int $durationSeconds = null): void
     {
         $verdict = match ($result['verdict'] ?? 'manual') {
             'compile_error' => 'compile_error',
@@ -516,10 +548,10 @@ final class CompilerService
             'runtime_error' => 'runtime_error',
             default => 'manual',
         };
-        $this->insertAttempt($userId, $questionId, $lang, $code, $verdict, 0, 0, $result['runtime_ms'] ?? null);
+        $this->insertAttempt($userId, $questionId, $lang, $code, $verdict, 0, 0, $result['runtime_ms'] ?? null, $durationSeconds);
     }
 
-    private function recordBatchAttempt(int $userId, int $questionId, string $lang, string $code, array $result): void
+    private function recordBatchAttempt(int $userId, int $questionId, string $lang, string $code, array $result, ?int $durationSeconds = null): void
     {
         $verdict = match ($result['verdict'] ?? 'wrong_answer') {
             'accepted' => 'accepted',
@@ -536,7 +568,8 @@ final class CompilerService
             $verdict,
             (int) ($result['passed_count'] ?? 0),
             (int) ($result['total_count'] ?? 0),
-            $result['total_runtime_ms'] ?? null
+            $result['total_runtime_ms'] ?? null,
+            $durationSeconds
         );
     }
 
@@ -548,7 +581,8 @@ final class CompilerService
         string $verdict,
         int $passed,
         int $total,
-        mixed $runtimeMs
+        mixed $runtimeMs,
+        ?int $durationSeconds = null
     ): void {
         try {
             $db = Database::connection();
@@ -558,9 +592,10 @@ final class CompilerService
                 return;
             }
 
+            $timerUsed = ($durationSeconds !== null && $durationSeconds > 0) ? 1 : 0;
             $ins = $db->prepare(
-                'INSERT INTO question_attempts (user_id, question_id, language, source_code, verdict, passed_cases, total_cases, runtime_ms, attempted_at)
-                 VALUES (:uid, :qid, :lang, :code, :verdict, :passed, :total, :rms, :at)'
+                'INSERT INTO question_attempts (user_id, question_id, language, source_code, verdict, passed_cases, total_cases, runtime_ms, duration_seconds, timer_used, attempted_at)
+                 VALUES (:uid, :qid, :lang, :code, :verdict, :passed, :total, :rms, :dsec, :tused, :at)'
             );
             $ins->execute([
                 'uid' => $userId,
@@ -571,6 +606,8 @@ final class CompilerService
                 'passed' => $passed,
                 'total' => $total,
                 'rms' => $runtimeMs !== null ? (int) $runtimeMs : null,
+                'dsec' => $timerUsed ? $durationSeconds : null,
+                'tused' => $timerUsed,
                 'at' => date('Y-m-d H:i:s'),
             ]);
         } catch (\Throwable) {

@@ -206,6 +206,72 @@ final class DsaService
         return $updated;
     }
 
+    public function submitQuestionSolution(int $userId, int $questionId, string $language, string $code, ?int $durationSeconds = null): array
+    {
+        $bundle = $this->repo->getQuestionCasesForSubmission($userId, $questionId);
+        if ($bundle === null) {
+            throw new \RuntimeException('Question not found.', 404);
+        }
+
+        $sampleCases = $bundle['sample_cases'];
+        $hiddenCases = $bundle['hidden_cases'];
+        $allCases = array_merge($sampleCases, $hiddenCases);
+
+        if ($allCases === []) {
+            throw new \InvalidArgumentException('No test cases are configured for this question.');
+        }
+
+        $compiler = new CompilerService();
+        $eval = $compiler->evaluateTestCases($userId, $language, $code, $allCases, $questionId, $durationSeconds);
+
+        $allPassed = !empty($eval['all_passed']);
+        $updatedQuestion = $bundle['question'];
+        if ($allPassed) {
+            $updated = $this->repo->updateQuestionStatus($userId, $questionId, 'solved', null, false);
+            if ($updated !== null) {
+                $updatedQuestion = $updated;
+            }
+        }
+
+        $allResults = is_array($eval['results'] ?? null) ? $eval['results'] : [];
+        $sampleCount = count($sampleCases);
+        $sampleResults = array_slice($allResults, 0, $sampleCount);
+        $hiddenResults = array_slice($allResults, $sampleCount);
+
+        $hiddenPassed = 0;
+        $firstFailureLabel = null;
+        $firstFailureVerdict = null;
+        foreach ($allResults as $idx => $res) {
+            $isHidden = $idx >= $sampleCount;
+            if (!empty($res['passed'])) {
+                if ($isHidden) {
+                    $hiddenPassed++;
+                }
+            } elseif ($firstFailureLabel === null) {
+                $firstFailureLabel = $isHidden
+                    ? ('Hidden Case #' . ($idx - $sampleCount + 1))
+                    : (string) ($res['label'] ?? ('Case ' . ($idx + 1)));
+                $firstFailureVerdict = (string) ($res['verdict'] ?? 'wrong_answer');
+            }
+        }
+
+        return [
+            'verdict' => (string) ($eval['verdict'] ?? 'wrong_answer'),
+            'compile_output' => (string) ($eval['compile_output'] ?? ''),
+            'passed_count' => (int) ($eval['passed_count'] ?? 0),
+            'total_count' => (int) ($eval['total_count'] ?? count($allCases)),
+            'sample_total' => $sampleCount,
+            'hidden_passed' => $hiddenPassed,
+            'hidden_total' => count($hiddenCases),
+            'all_passed' => $allPassed,
+            'total_runtime_ms' => (int) ($eval['total_runtime_ms'] ?? 0),
+            'sample_results' => $sampleResults,
+            'first_failure_label' => $firstFailureLabel,
+            'first_failure_verdict' => $firstFailureVerdict,
+            'question_status' => (string) ($updatedQuestion['status'] ?? ($allPassed ? 'solved' : 'attempted')),
+        ];
+    }
+
     public function addQuestions(int $userId, array $payload): array
     {
         $items = [];

@@ -138,5 +138,31 @@ final class DsaController
             Response::json(false, null, $e->getMessage(), $code);
         }
     }
+
+    public function submitQuestion(Request $request, int $questionId): void
+    {
+        $userId = (int) $request->authUser['id'];
+        $body = $request->json();
+        $language = trim((string) ($body['language'] ?? ''));
+        $code = (string) ($body['code'] ?? '');
+        $durationSeconds = isset($body['duration_seconds']) && is_numeric($body['duration_seconds'])
+            ? max(0, (int) $body['duration_seconds'])
+            : null;
+
+        try {
+            $data = $this->service->submitQuestionSolution($userId, $questionId, $language, $code, $durationSeconds);
+            $msg = !empty($data['all_passed'])
+                ? 'All sample and hidden test cases passed! Marked as Solved.'
+                : 'Submission evaluated.';
+            Response::json(true, $data, $msg);
+        } catch (\InvalidArgumentException $e) {
+            Response::json(false, null, $e->getMessage(), 422);
+        } catch (\RuntimeException $e) {
+            $codeStatus = $e->getCode() === 404 ? 404 : 400;
+            Response::json(false, null, $e->getMessage(), $codeStatus);
+        } catch (\Throwable $e) {
+            Response::json(false, null, $e->getMessage(), 500);
+        }
+    }
 }
 

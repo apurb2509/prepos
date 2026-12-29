@@ -14,7 +14,7 @@ const JOBS_ROOT = path.join(__dirname, 'data', 'jobs');
 const MAX_SOURCE_BYTES = 64 * 1024;
 const MAX_STDIN_BYTES = 64 * 1024;
 const MAX_OUTPUT_BYTES = 64 * 1024;
-const COMPILE_TIMEOUT_MS = 12000;
+const COMPILE_TIMEOUT_MS = 25000;
 const RUN_TIMEOUT_MS = 3500;
 
 fs.mkdirSync(JOBS_ROOT, { recursive: true });
@@ -55,19 +55,25 @@ function detectRuntimes() {
     'C:\\MinGW\\bin\\g++.exe',
   ];
 
-  // Also scan WinGet WinLibs install folder automatically if present on Windows
-  const localAppData = process.env.LOCALAPPDATA;
-  if (localAppData) {
-    const wingetPkgs = path.join(localAppData, 'Microsoft', 'WinGet', 'Packages');
-    if (fs.existsSync(wingetPkgs)) {
-      for (const entry of fs.readdirSync(wingetPkgs)) {
-        if (entry.toLowerCase().includes('winlibs') || entry.toLowerCase().includes('mingw')) {
-          const candidate = path.join(wingetPkgs, entry, 'mingw64', 'bin', 'g++.exe');
-          winMingwCandidates.push(candidate);
+    // Also scan WinGet WinLibs install folder (recursively 3 levels deep for nested mingw64/bin/g++.exe)
+    const localAppData = process.env.LOCALAPPDATA;
+    if (localAppData) {
+      const wingetPkgs = path.join(localAppData, 'Microsoft', 'WinGet', 'Packages');
+      if (fs.existsSync(wingetPkgs)) {
+        for (const entry of fs.readdirSync(wingetPkgs)) {
+          if (entry.toLowerCase().includes('winlibs') || entry.toLowerCase().includes('mingw')) {
+            winMingwCandidates.push(path.join(wingetPkgs, entry, 'mingw64', 'bin', 'g++.exe'));
+            winMingwCandidates.push(path.join(wingetPkgs, entry, 'mingw32', 'bin', 'g++.exe'));
+            const subDir = path.join(wingetPkgs, entry);
+            try {
+              for (const child of fs.readdirSync(subDir)) {
+                winMingwCandidates.push(path.join(subDir, child, 'bin', 'g++.exe'));
+              }
+            } catch {}
+          }
         }
       }
     }
-  }
 
   const python = resolveExecutable(['python', 'python3', 'py']);
   const cpp = resolveExecutable(winMingwCandidates);
@@ -99,7 +105,7 @@ function killProcessTree(child) {
   }
 }
 
-function runProcess(command, args, { cwd, stdin = '', timeoutMs = RUN_TIMEOUT_MS }) {
+function runProcess(command, args, { cwd, stdin = '', timeoutMs = RUN_TIMEOUT_MS, extraPathDir = null }) {
   return new Promise((resolve) => {
     const start = Date.now();
     let stdout = '';
@@ -107,8 +113,19 @@ function runProcess(command, args, { cwd, stdin = '', timeoutMs = RUN_TIMEOUT_MS
     let truncated = false;
     let timedOut = false;
 
+    const childEnv = { ...process.env };
+    if (extraPathDir && process.platform === 'win32') {
+      const sep = path.delimiter || ';';
+      const cur = childEnv.PATH || childEnv.Path || '';
+      if (!cur.toLowerCase().includes(extraPathDir.toLowerCase())) {
+        childEnv.PATH = `${extraPathDir}${sep}${cur}`;
+        childEnv.Path = childEnv.PATH;
+      }
+    }
+
     const child = spawn(command, args, {
       cwd,
+      env: childEnv,
       windowsHide: true,
       stdio: ['pipe', 'pipe', 'pipe'],
     });
@@ -184,10 +201,11 @@ async function compileSubmission(language, code, jobDir, runtimes) {
     const exePath = path.join(jobDir, exeName);
     fs.writeFileSync(srcPath, code, 'utf8');
 
+    const cppBinDir = path.isAbsolute(runtimes.cpp.command) ? path.dirname(runtimes.cpp.command) : null;
     const compile = await runProcess(
       runtimes.cpp.command,
-      ['-std=c++17', '-O2', srcPath, '-o', exePath],
-      { cwd: jobDir, timeoutMs: COMPILE_TIMEOUT_MS }
+      ['-std=c++17', '-O1', srcPath, '-o', exePath],
+      { cwd: jobDir, timeoutMs: COMPILE_TIMEOUT_MS, extraPathDir: cppBinDir }
     );
     if (compile.timedOut || compile.exitCode !== 0 || !fs.existsSync(exePath)) {
       return {
@@ -196,13 +214,15 @@ async function compileSubmission(language, code, jobDir, runtimes) {
           verdict: 'compile_error',
           stdout: '',
           stderr: '',
-          compile_output: compile.stderr || compile.stdout || 'C++ compilation failed.',
+          compile_output: compile.timedOut
+            ? `C++ compilation timed out after ${COMPILE_TIMEOUT_MS}ms.\n${compile.stderr || ''}`.trim()
+            : compile.stderr || compile.stdout || 'C++ compilation failed.',
           runtime_ms: compile.elapsedMs,
           exit_code: compile.exitCode,
         },
       };
     }
-    return { cmd: exePath, args: [], compileOutput: compile.stderr || '' };
+    return { cmd: exePath, args: [], compileOutput: compile.stderr || '', extraPathDir: cppBinDir };
   }
 
   if (language === 'java') {
@@ -229,7 +249,7 @@ async function compileSubmission(language, code, jobDir, runtimes) {
         },
       };
     }
-    return { cmd: runtimes.java.java, args: ['-Xmx256m', '-cp', jobDir, 'Main'], compileOutput: compile.stderr || '' };
+    return { cmd: runtimes.java.java, args: ['-XX:TieredStopAtLevel=1', '-Xmx256m', '-cp', jobDir, 'Main'], compileOutput: compile.stderr || '' };
   }
 
   return { error: { statusCode: 422, verdict: 'invalid_language', stderr: 'Supported languages: python, cpp, java.' } };
@@ -259,6 +279,7 @@ async function executeSubmission({ language, code, stdin }) {
       cwd: jobDir,
       stdin,
       timeoutMs: language === 'cpp' ? 2500 : RUN_TIMEOUT_MS,
+      extraPathDir: prepared.extraPathDir || null,
     });
     return formatRunResult(run, prepared.compileOutput);
   } finally {
@@ -300,6 +321,7 @@ async function evaluateBatch({ language, code, testCases }) {
         cwd: jobDir,
         stdin: tcInput,
         timeoutMs: language === 'cpp' ? 2500 : RUN_TIMEOUT_MS,
+        extraPathDir: prepared.extraPathDir || null,
       });
 
       totalMs += run.elapsedMs;
@@ -439,7 +461,7 @@ const server = http.createServer((req, res) => {
         const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
         const language = String(parsed.language || '').toLowerCase();
         const code = String(parsed.code || '');
-        const testCases = Array.isArray(parsed.test_cases) ? parsed.test_cases.slice(0, 20) : [];
+        const testCases = Array.isArray(parsed.test_cases) ? parsed.test_cases.slice(0, 60) : [];
 
         if (!['python', 'cpp', 'java'].includes(language)) {
           sendJson(res, 422, { success: false, message: 'Unsupported language.' });

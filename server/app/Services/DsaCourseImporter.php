@@ -484,7 +484,7 @@ final class DsaCourseImporter
             $qIndex = count($questions) + 1;
 
             $questions[] = [
-                'question_code' => sprintf('W%02d-Q%02d', $weekNum, $qIndex),
+                'question_code' => sprintf('P%02d-Q%02d', $weekNum, $qIndex),
                 'title' => $title,
                 'original_difficulty' => $originalDiff,
                 'normalized_difficulty' => $normalizedDiff,

@@ -45,7 +45,7 @@ const mockNotStartedOverview = {
       {
         id: 1,
         question_id: null,
-        question_code: 'W01-Q01',
+        question_code: 'P01-Q01',
         day_number: 1,
         week_number: 1,
         slot_order: 1,
@@ -66,7 +66,7 @@ const mockNotStartedOverview = {
       {
         id: 2,
         question_id: null,
-        question_code: 'W01-Q15',
+        question_code: 'P01-Q15',
         day_number: 1,
         week_number: 1,
         slot_order: 2,
@@ -87,7 +87,7 @@ const mockNotStartedOverview = {
       {
         id: 3,
         question_id: null,
-        question_code: 'W02-Q21',
+        question_code: 'P02-Q21',
         day_number: 1,
         week_number: 1,
         slot_order: 3,
@@ -158,7 +158,7 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
               items: [
                 {
                   id: 100,
-                  question_code: 'W01-Q01',
+                  question_code: 'P01-Q01',
                   title: 'Addition Of Two Numbers',
                   difficulty: 'easy',
                   topic_name: 'Math',
@@ -313,7 +313,7 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
           embedded
           question={{
             id: 100,
-            question_code: 'W01-Q01',
+            question_code: 'P01-Q01',
             title: 'Two Sum',
             difficulty: 'easy',
             topic_name: 'Arrays',
@@ -368,7 +368,7 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
             data: {
               question: {
                 id: 100,
-                question_code: 'W01-Q01',
+                question_code: 'P01-Q01',
                 title: 'Addition Of Two Numbers',
                 problem_statement: 'Given two integers A and B, compute and print their sum A + B.',
                 input_format: 'Two space-separated integers A and B.',
@@ -378,6 +378,7 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
                   { label: 'Case 1', input: '1 2', expected_output: '3', explanation: '1 + 2 = 3' },
                   { label: 'Case 2', input: '10 20', expected_output: '30', explanation: '10 + 20 = 30' },
                 ],
+                hidden_cases_count: 32,
                 difficulty: 'easy',
                 subtopic: 'Math',
                 importance: 2,
@@ -387,7 +388,19 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
                 personal_notes: null,
                 course_day_number: 1,
                 course_week_number: 1,
-                recent_attempts: [],
+                recent_attempts: [
+                  {
+                    id: 9,
+                    language: 'cpp',
+                    verdict: 'accepted',
+                    passed_cases: 34,
+                    total_cases: 34,
+                    runtime_ms: 82,
+                    duration_seconds: 125,
+                    timer_used: 1,
+                    attempted_at: '2026-12-29 14:15:30',
+                  },
+                ],
               },
             },
           },
@@ -396,41 +409,87 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
       return { data: { data: {} } };
     });
 
-    const postSpy = vi.spyOn(api, 'post').mockResolvedValue({
-      data: {
+    const postSpy = vi.spyOn(api, 'post').mockImplementation(async (url: string) => {
+      if (url === '/dsa/questions/100/submit') {
+        return {
+          data: {
+            data: {
+              verdict: 'accepted',
+              compile_output: '',
+              passed_count: 34,
+              total_count: 34,
+              sample_total: 2,
+              hidden_passed: 32,
+              hidden_total: 32,
+              all_passed: true,
+              total_runtime_ms: 96,
+              sample_results: [
+                {
+                  index: 0,
+                  label: 'Case 1',
+                  input: '1 2',
+                  expected_output: '3',
+                  actual_output: '3',
+                  stderr: '',
+                  passed: true,
+                  verdict: 'passed',
+                  runtime_ms: 12,
+                },
+                {
+                  index: 1,
+                  label: 'Case 2',
+                  input: '10 20',
+                  expected_output: '30',
+                  actual_output: '30',
+                  stderr: '',
+                  passed: true,
+                  verdict: 'passed',
+                  runtime_ms: 14,
+                },
+              ],
+              first_failure_label: null,
+              first_failure_verdict: null,
+              question_status: 'solved',
+            },
+          },
+        };
+      }
+      return {
         data: {
-          verdict: 'accepted',
-          compile_output: '',
-          passed_count: 2,
-          total_count: 2,
-          all_passed: true,
-          total_runtime_ms: 48,
-          results: [
-            {
-              index: 0,
-              label: 'Case 1',
-              input: '1 2',
-              expected_output: '3',
-              actual_output: '3',
-              stderr: '',
-              passed: true,
-              verdict: 'passed',
-              runtime_ms: 24,
-            },
-            {
-              index: 1,
-              label: 'Case 2',
-              input: '10 20',
-              expected_output: '30',
-              actual_output: '30',
-              stderr: '',
-              passed: true,
-              verdict: 'passed',
-              runtime_ms: 24,
-            },
-          ],
+          data: {
+            verdict: 'accepted',
+            compile_output: '',
+            passed_count: 2,
+            total_count: 2,
+            all_passed: true,
+            total_runtime_ms: 48,
+            results: [
+              {
+                index: 0,
+                label: 'Case 1',
+                input: '1 2',
+                expected_output: '3',
+                actual_output: '3',
+                stderr: '',
+                passed: true,
+                verdict: 'passed',
+                runtime_ms: 24,
+              },
+              {
+                index: 1,
+                label: 'Case 2',
+                input: '10 20',
+                expected_output: '30',
+                actual_output: '30',
+                stderr: '',
+                passed: true,
+                verdict: 'passed',
+                runtime_ms: 24,
+              },
+            ],
+          },
         },
-      },
+      };
     });
 
     render(
@@ -443,14 +502,25 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /addition of two numbers/i, level: 1 })).toBeInTheDocument();
+      expect(screen.getByText('P01-Q01')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /solve on geeksforgeeks/i })).toHaveAttribute(
         'href',
         'https://practice.geeksforgeeks.org/problems/addition-of-two-numbers0812/1'
       );
       expect(screen.getByText(/test cases \(2\)/i)).toBeInTheDocument();
+      expect(screen.getByTestId('split-horizontal')).toBeInTheDocument();
+      expect(screen.getByTestId('split-vertical')).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /run test cases/i }));
+    // Auto-Complete defaults to OFF and toggles ON
+    const autoBtn = screen.getByRole('button', { name: /auto-complete: off/i });
+    expect(autoBtn).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(autoBtn);
+    expect(screen.getByRole('button', { name: /auto-complete: on/i })).toHaveAttribute('aria-pressed', 'true');
+
+    // Start Timer before running samples & submitting 34 cases
+    fireEvent.click(screen.getByRole('button', { name: /start timer/i }));
+    fireEvent.click(screen.getByRole('button', { name: /run samples/i }));
 
     await waitFor(() => {
       expect(postSpy).toHaveBeenCalledWith(
@@ -458,10 +528,28 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
         expect.objectContaining({
           language: 'python',
           question_id: 100,
+          duration_seconds: expect.any(Number),
         })
       );
       expect(screen.getByText(/2\/2 passed \(accepted\)/i)).toBeInTheDocument();
     });
+
+    fireEvent.click(screen.getByRole('button', { name: /submit \(34 cases\)/i }));
+    await waitFor(() => {
+      expect(postSpy).toHaveBeenCalledWith(
+        '/dsa/questions/100/submit',
+        expect.objectContaining({
+          language: 'python',
+          duration_seconds: expect.any(Number),
+        })
+      );
+      expect(screen.getByText(/samples: 2\/2 · hidden: 32\/32/i)).toBeInTheDocument();
+    });
+
+    // Notes & Runs tab displays exact case count & timer duration per user attempt
+    fireEvent.click(screen.getByRole('button', { name: /notes & runs/i }));
+    expect(screen.getByText(/34\/34 cases passed/i)).toBeInTheDocument();
+    expect(screen.getByText(/timer: 02:05/i)).toBeInTheDocument();
   });
 });
 
