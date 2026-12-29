@@ -364,9 +364,10 @@ describe('PrepOS Auth & Design System', () => {
     // 3b. Expandable searchbar icon left of theme toggle: opens with pop, contracts on outside click
     const searchShell = screen.getByTestId('navbar-search-container');
     expect(searchShell).toHaveAttribute('data-expanded', 'false');
-    fireEvent.click(screen.getByRole('button', { name: /open navbar search/i }));
+    const searchBtn = screen.getByRole('button', { name: /open navbar search/i });
+    fireEvent.click(searchBtn);
     expect(screen.getByTestId('navbar-search-container')).toHaveAttribute('data-expanded', 'true');
-    expect(screen.getByTestId('navbar-search-container').className).toContain('animate-search-pop');
+    expect(screen.getByRole('button', { name: /open navbar search/i }).className).toContain('animate-search-pop');
     const searchField = screen.getByLabelText(/navbar search input/i);
     expect(searchField).toBeInTheDocument();
     fireEvent.change(searchField, { target: { value: 'binary tree' } });

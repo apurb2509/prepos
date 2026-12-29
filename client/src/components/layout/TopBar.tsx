@@ -326,13 +326,12 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                     aria-expanded={isOpen}
                     aria-haspopup="menu"
                     onClick={() => toggleGroupMenu(group.key)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-semibold transition-colors ${
-                      isRouteActive
-                        ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white shadow-sm'
-                        : isOpen
-                          ? 'bg-[#3730A3]/10 dark:bg-white/10 text-[#3730A3] dark:text-white'
-                          : 'text-muted hover:text-[#3730A3] dark:hover:text-white hover:bg-[#3730A3]/10 dark:hover:bg-white/10'
-                    }`}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-semibold transition-colors ${isRouteActive
+                      ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white shadow-sm'
+                      : isOpen
+                        ? 'bg-[#3730A3]/10 dark:bg-white/10 text-[#3730A3] dark:text-white'
+                        : 'text-muted hover:text-[#3730A3] dark:hover:text-white hover:bg-[#3730A3]/10 dark:hover:bg-white/10'
+                      }`}
                   >
                     <span>{group.label}</span>
                     <ChevronDown
@@ -407,57 +406,60 @@ export function TopBar({ onMenuClick }: TopBarProps) {
 
         {/* RIGHT: Expandable Search Icon + Ball-Bearing Theme Toggle + Circular PFP Icon */}
         <div className="flex items-center gap-3 shrink-0">
-          {/* Expandable Searchbar on exact left of Theme Toggle */}
+          {/* Expandable Searchbar on exact left of Theme Toggle (persisted DOM node for smooth 500ms expand/collapse) */}
           <div
             ref={searchContainerRef}
-            key={`search-shell-${searchPopTick}`}
             data-testid="navbar-search-container"
             data-expanded={searchOpen ? 'true' : 'false'}
-            className={`relative flex items-center h-8 rounded-full border transition-all duration-300 ease-out overflow-hidden ${
-              searchPopTick > 0 ? 'animate-search-pop' : ''
-            } ${
-              searchOpen
-                ? 'w-52 sm:w-64 bg-app border-[#3730A3] shadow-sm px-2.5'
-                : 'w-8 bg-app border-subtle hover:border-[#3730A3]/60 justify-center'
-            }`}
+            className={`relative flex items-center h-8 rounded-full border overflow-hidden transition-[width,border-color,box-shadow,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${searchOpen
+              ? 'w-52 sm:w-64 bg-app border-[#3730A3] shadow-sm pl-8 pr-2.5'
+              : 'w-8 bg-app border-subtle hover:border-[#3730A3]/60'
+              }`}
           >
-            {!searchOpen ? (
-              <button
-                type="button"
-                aria-label="Open navbar search"
-                title="Search DSA problems"
-                onClick={handleToggleSearch}
-                className="w-full h-full flex items-center justify-center text-muted hover:text-[#3730A3] dark:hover:text-white active:scale-90 transition-transform focus:outline-none"
-              >
-                <Search className="w-4 h-4" />
-              </button>
-            ) : (
-              <form onSubmit={handleSearchSubmit} className="flex items-center gap-1.5 w-full">
-                <Search className="w-3.5 h-3.5 text-[#3730A3] dark:text-[#818CF8] shrink-0" />
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  aria-label="Navbar search input"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search problems..."
-                  className="w-full min-w-0 bg-transparent text-xs text-main placeholder:text-muted/70 focus:outline-none"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    aria-label="Clear navbar search"
-                    onClick={() => {
-                      setSearchQuery('');
-                      searchInputRef.current?.focus();
-                    }}
-                    className="text-muted hover:text-main p-0.5 rounded-full"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                )}
-              </form>
-            )}
+            <button
+              type="button"
+              key={`search-icon-${searchPopTick}`}
+              aria-label="Open navbar search"
+              title="Search DSA problems"
+              onClick={handleToggleSearch}
+              className={`absolute left-0 top-0 w-8 h-full flex items-center justify-center z-10 active:scale-90 transition-colors focus:outline-none ${searchPopTick > 0 ? 'animate-search-pop' : ''
+                } ${searchOpen
+                  ? 'text-[#3730A3] dark:text-[#818CF8]'
+                  : 'text-muted hover:text-[#3730A3] dark:hover:text-white'
+                }`}
+            >
+              <Search className="w-4 h-4" />
+            </button>
+
+            <form
+              onSubmit={handleSearchSubmit}
+              className={`flex items-center gap-1.5 w-full transition-opacity duration-300 ${searchOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+                }`}
+            >
+              <input
+                ref={searchInputRef}
+                type="text"
+                aria-label="Navbar search input"
+                tabIndex={searchOpen ? 0 : -1}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search anything..."
+                className="w-full min-w-0 bg-transparent text-xs text-main placeholder:text-muted/70 focus:outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  aria-label="Clear navbar search"
+                  onClick={() => {
+                    setSearchQuery('');
+                    searchInputRef.current?.focus();
+                  }}
+                  className="text-muted hover:text-main p-0.5 rounded-full shrink-0"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </form>
           </div>
 
           <button
