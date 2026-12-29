@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { api, ensureCsrfToken, setCsrfToken } from '../services/api';
+import { useToastStore } from './toastStore';
 import type { User, UserProfile, UserSettings } from '../types';
 
 interface AuthState {
@@ -68,6 +69,11 @@ export const useAuthStore = create<AuthState>((set) => ({
       localStorage.removeItem('prepos_token');
       setCsrfToken(null);
       set({ user: null, profile: null, settings: null, initialized: true });
+      useToastStore.getState().push({
+        variant: 'success',
+        title: 'Successfully logged out',
+        description: 'See you next session!',
+      });
     }
   },
 
