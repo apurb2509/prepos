@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
-import { usePreloaderStore } from './store/preloaderStore';
+import { usePreloaderStore, isKnownAppRoute, isSiteReload } from './store/preloaderStore';
 import { useThemeStore } from './store/themeStore';
 import { useOfflineStore } from './store/offlineStore';
 import { useToastStore } from './store/toastStore';
@@ -28,6 +28,11 @@ export function App() {
   const { setOnline, flushQueue } = useOfflineStore();
   const pushToast = useToastStore((s) => s.push);
   const welcomeShownRef = useRef(false);
+  const reloadWelcomeEligibleRef = useRef(
+    typeof window !== 'undefined' &&
+      isSiteReload() &&
+      isKnownAppRoute(window.location.pathname)
+  );
 
   useEffect(() => {
     applyTheme();
@@ -35,7 +40,14 @@ export function App() {
   }, [applyTheme, fetchMe]);
 
   useEffect(() => {
-    if (preloaderPhase !== 'done' || !authInitialized || !authUser || welcomeShownRef.current) {
+    if (
+      !reloadWelcomeEligibleRef.current ||
+      preloaderPhase !== 'done' ||
+      !authInitialized ||
+      !authUser ||
+      welcomeShownRef.current ||
+      (typeof window !== 'undefined' && !isKnownAppRoute(window.location.pathname))
+    ) {
       return;
     }
     welcomeShownRef.current = true;

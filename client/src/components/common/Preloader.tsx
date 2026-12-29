@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAuthStore } from '../../store/authStore';
-import { usePreloaderStore } from '../../store/preloaderStore';
+import { shouldActivatePreloader, usePreloaderStore } from '../../store/preloaderStore';
 
 const TARGET_TEXT = 'PrepOS.';
 const TAGLINE_TEXT = 'Prepare · Practice · Perform';
@@ -50,6 +50,7 @@ export function Preloader() {
   const { initialized } = useAuthStore();
   const { phase, setPhase } = usePreloaderStore();
 
+  const shouldRenderPreloader = shouldActivatePreloader();
   const [chars, setChars] = useState<string[]>(TARGET_TEXT.split('').map(() => '#'));
   const [typedCount, setTypedCount] = useState(0);
   const [decodeDone, setDecodeDone] = useState(false);
@@ -57,15 +58,26 @@ export function Preloader() {
   const revealStartedRef = useRef(false);
 
   useLayoutEffect(() => {
-    setPhase('scrambling');
-  }, [setPhase]);
+    if (!shouldRenderPreloader) {
+      if (phase !== 'done') {
+        setPhase('done');
+      }
+      return;
+    }
+    if (phase === 'done' && !revealStartedRef.current) {
+      setPhase('scrambling');
+    }
+  }, [shouldRenderPreloader, phase, setPhase]);
 
   useEffect(() => {
+    if (!shouldRenderPreloader) {
+      return;
+    }
+
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
-      ((typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches) ||
-        window.location.pathname.startsWith('/dsa/solve'));
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (prefersReducedMotion) {
       setChars(TARGET_TEXT.split(''));
@@ -119,7 +131,7 @@ export function Preloader() {
   }, []);
 
   useEffect(() => {
-    if (!decodeDone || !initialized || revealStartedRef.current) {
+    if (!shouldRenderPreloader || !decodeDone || !initialized || revealStartedRef.current) {
       return;
     }
     revealStartedRef.current = true;
@@ -134,9 +146,9 @@ export function Preloader() {
     }, 850);
 
     return () => window.clearTimeout(holdTimer);
-  }, [decodeDone, initialized, setPhase]);
+  }, [shouldRenderPreloader, decodeDone, initialized, setPhase]);
 
-  if (phase === 'done') {
+  if (!shouldRenderPreloader || phase === 'done') {
     return null;
   }
 
