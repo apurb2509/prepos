@@ -87,9 +87,9 @@ final class DashboardRepository
     public function getWeeklyDsaSolvedDelta(int $userId): int
     {
         $stmt = $this->db->prepare(
-            'SELECT COUNT(DISTINCT question_id)
-             FROM question_attempts
-             WHERE user_id = :uid AND verdict = "accepted" AND attempted_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)'
+            'SELECT COUNT(*)
+             FROM questions
+             WHERE user_id = :uid AND status = "solved" AND updated_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)'
         );
         $stmt->execute(['uid' => $userId]);
         return (int) $stmt->fetchColumn();

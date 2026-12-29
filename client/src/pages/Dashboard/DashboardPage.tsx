@@ -160,6 +160,12 @@ export function DashboardPage() {
     );
     const doneCount = optimisticTasks.filter((t) => t.is_completed === 1).length;
     const totalCount = optimisticTasks.length;
+    const prevDoneCount = data.welcome.completed_tasks;
+    const deltaDone = doneCount - prevDoneCount;
+    const nextWeeklyCompleted = Math.max(0, (data.metrics.weekly_completed_tasks ?? prevDoneCount) + deltaDone);
+    const weeklyPlanned = Math.max(1, data.metrics.weekly_planned_tasks ?? totalCount);
+    const nextWeeklyRate = Math.min(100, Math.round((nextWeeklyCompleted / weeklyPlanned) * 100));
+
     setData({
       ...data,
       today_checklist: optimisticTasks,
@@ -167,6 +173,11 @@ export function DashboardPage() {
         ...data.welcome,
         completed_tasks: doneCount,
         today_completion_pct: totalCount ? Math.round((doneCount / totalCount) * 100) : 0,
+      },
+      metrics: {
+        ...data.metrics,
+        weekly_completed_tasks: nextWeeklyCompleted,
+        weekly_completion_rate: nextWeeklyRate,
       },
       charts: {
         ...data.charts,
@@ -288,11 +299,11 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Welcome Banner: LeetCode-inspired Indigo-Violet Gradient + Geometric Graph Nodes Pattern */}
       <div
         data-testid="home-welcome-banner"
-        className="relative overflow-hidden rounded-3xl p-6 sm:p-7 text-white shadow-xl border border-indigo-400/30 flex flex-col lg:flex-row lg:items-center justify-start gap-6 lg:gap-12"
+        className="relative overflow-hidden rounded-3xl p-4 sm:p-5 text-white shadow-xl border border-indigo-400/30 flex flex-col lg:flex-row lg:items-center justify-start gap-5 lg:gap-10"
         style={{
           background:
             'linear-gradient(135deg, #9333EA 0%, #5B21B6 24%, #4338CA 58%, #3730A3 78%, #6366F1 100%)',
@@ -410,8 +421,8 @@ export function DashboardPage() {
           )}
         </div>
 
-        {/* Right Edge: Bigger Standing Milo peeking half-out from the right edge (full face + 1 visible waving hand) */}
-        <div className="hidden sm:block absolute right-0 bottom-0 z-10 translate-x-[30%] translate-y-3">
+        {/* Right Edge: Bigger Standing Milo peeking around the right edge (full face + partial body + 1 visible waving hand) */}
+        <div className="hidden sm:block absolute right-0 bottom-0 z-10 translate-x-[19%] translate-y-2">
           <MiloMascot
             mood={
               miloReaction === 'cheering'
