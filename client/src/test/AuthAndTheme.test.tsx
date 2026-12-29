@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { RegisterPage } from '../pages/auth/RegisterPage';
+import { TopBar } from '../components/layout/TopBar';
 import { api } from '../services/api';
 import { useAuthStore } from '../store/authStore';
 import { useThemeStore } from '../store/themeStore';
@@ -289,6 +290,109 @@ describe('PrepOS Auth & Design System', () => {
       challenge_token: 'email-chal-1',
       otp: '123456',
     });
+  });
+
+  it('renders TopBar navbar brand, smooth Core/Preparation/Productivity dropdowns, ball-bearing theme switch, PFP modal, and 2s hold logout', () => {
+    vi.useFakeTimers();
+    localStorage.removeItem('prepos_remember_password');
+    useThemeStore.getState().setTheme('dark');
+
+    useAuthStore.getState().setSessionData({
+      user: {
+        id: 1,
+        full_name: 'Apurb Baba',
+        username: 'apurb_dev',
+        email: 'apurb@example.com',
+        phone: null,
+        email_verified_at: '2026-12-29 10:00:00',
+        phone_verified_at: null,
+        status: 'active',
+        last_login_at: null,
+        created_at: '2026-12-29 10:00:00',
+      },
+      profile: {
+        user_id: 1,
+        avatar_url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        bio: null,
+        target_role: null,
+        target_companies: null,
+        graduation_year: 2026,
+        preferred_language: 'cpp',
+        daily_study_goal_minutes: 180,
+      },
+    });
+
+    const logoutSpy = vi.spyOn(useAuthStore.getState(), 'logout').mockResolvedValue(undefined);
+
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <TopBar />
+      </MemoryRouter>
+    );
+
+    // 1. Left brand logo + PrepOS + Prepare, Practice, Perform
+    expect(screen.getByAltText(/prepos logo/i)).toHaveAttribute('src', '/POS_logo.png');
+    expect(screen.getByText(/prepare, practice, perform/i)).toBeInTheDocument();
+
+    // 2. Center dropdowns Core, Preparation, Productivity (no System group)
+    expect(screen.queryByRole('button', { name: /^system$/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^core$/i }));
+    expect(screen.getByTestId('nav-vertical-pill-core')).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /dashboard/i })).toHaveAttribute('href', '/dashboard');
+    expect(screen.getByRole('menuitem', { name: /dsa library/i })).toHaveAttribute('href', '/dsa');
+    expect(screen.getByRole('menuitem', { name: /question planner/i })).toHaveAttribute('href', '/planner');
+    expect(screen.getByRole('menuitem', { name: /3-day exams/i })).toHaveAttribute('href', '/exams');
+    expect(screen.getByRole('menuitem', { name: /cp contests/i })).toHaveAttribute('href', '/contests');
+
+    fireEvent.click(screen.getByRole('button', { name: /^preparation$/i }));
+    expect(screen.getByRole('menuitem', { name: /calendar/i })).toHaveAttribute('href', '/calendar');
+    expect(screen.getByRole('menuitem', { name: /cs fundamentals/i })).toHaveAttribute('href', '/cs-fundamentals');
+    expect(screen.getByRole('menuitem', { name: /placement/i })).toHaveAttribute('href', '/placement');
+
+    fireEvent.click(screen.getByRole('button', { name: /^productivity$/i }));
+    expect(screen.getByRole('menuitem', { name: /habits & focus/i })).toHaveAttribute('href', '/habits');
+    expect(screen.getByRole('menuitem', { name: /journal/i })).toHaveAttribute('href', '/journal');
+    expect(screen.getByRole('menuitem', { name: /knowledge base/i })).toHaveAttribute('href', '/knowledge-base');
+    expect(screen.getByRole('menuitem', { name: /analytics/i })).toHaveAttribute('href', '/analytics');
+
+    // 3. Ball-bearing squash toggle switches between dark and light ONLY
+    const themeToggle = screen.getByTestId('ball-bearing-theme-toggle');
+    expect(themeToggle).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(themeToggle);
+    expect(useThemeStore.getState().preference).toBe('light');
+    expect(screen.getByTestId('ball-bearing-knob').className).toContain('animate-ball-squash');
+    fireEvent.click(themeToggle);
+    expect(useThemeStore.getState().preference).toBe('dark');
+
+    // 4. Circular PFP expands to view & close
+    fireEvent.click(screen.getByRole('button', { name: /view profile picture/i }));
+    expect(screen.getByRole('dialog', { name: /expanded profile picture/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /close profile picture view/i }));
+    expect(screen.queryByRole('dialog', { name: /expanded profile picture/i })).not.toBeInTheDocument();
+
+    // 5. Account dropdown: Settings, Notifications, Remember password (default OFF), Hold 2s to Logout
+    fireEvent.click(screen.getByRole('button', { name: /open account menu/i }));
+    expect(screen.getByRole('menuitem', { name: /settings/i })).toHaveAttribute('href', '/settings');
+    expect(screen.getByRole('menuitem', { name: /notifications/i })).toHaveAttribute('href', '/notifications');
+
+    const rememberCb = screen.getByLabelText(/remember password/i) as HTMLInputElement;
+    expect(rememberCb.checked).toBe(false);
+    fireEvent.click(rememberCb);
+    expect(rememberCb.checked).toBe(true);
+
+    const logoutBtn = screen.getByRole('button', { name: /hold to logout for 2 seconds/i });
+    fireEvent.pointerDown(logoutBtn);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    fireEvent.pointerUp(logoutBtn);
+    expect(logoutSpy).not.toHaveBeenCalled();
+
+    fireEvent.pointerDown(logoutBtn);
+    act(() => {
+      vi.advanceTimersByTime(2100);
+    });
+    expect(logoutSpy).toHaveBeenCalledTimes(1);
   });
 });
 

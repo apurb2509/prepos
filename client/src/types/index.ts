@@ -1,4 +1,4 @@
-export type ThemePreference = 'light' | 'dark' | 'system';
+export type ThemePreference = 'light' | 'dark';
 export type ProgrammingLanguage = 'java' | 'python' | 'cpp';
 
 export interface User {

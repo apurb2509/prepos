@@ -194,13 +194,12 @@ export function SettingsPage() {
               <div>
                 <label className="block text-xs font-medium text-muted mb-1">Theme</label>
                 <select
-                  value={settings.theme || 'dark'}
+                  value={settings.theme === 'light' ? 'light' : 'dark'}
                   onChange={(e) => setSettings({ ...settings, theme: e.target.value as ThemePreference })}
                   className="w-full px-3 py-2.5 text-sm rounded-xl bg-app border border-subtle text-main"
                 >
                   <option value="dark">Dark</option>
                   <option value="light">Light</option>
-                  <option value="system">System</option>
                 </select>
               </div>
               <div>

@@ -3,41 +3,33 @@ import type { ThemePreference } from '../types';
 
 interface ThemeState {
   preference: ThemePreference;
-  resolved: 'light' | 'dark';
+  resolved: ThemePreference;
   setTheme: (pref: ThemePreference) => void;
   applyTheme: () => void;
 }
 
-function resolveTheme(pref: ThemePreference): 'light' | 'dark' {
-  if (pref === 'system') {
-    if (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      return 'dark';
-    }
-    return 'light';
-  }
-  return pref;
+function normalizeTheme(raw: string | null | undefined): ThemePreference {
+  return raw === 'light' ? 'light' : 'dark';
 }
 
-const storedPref = (typeof localStorage !== 'undefined'
-  ? (localStorage.getItem('prepos_theme') as ThemePreference | null)
-  : null) || 'dark';
+const storedPref: ThemePreference = normalizeTheme(
+  typeof localStorage !== 'undefined' ? localStorage.getItem('prepos_theme') : null
+);
 
 export const useThemeStore = create<ThemeState>((set, get) => ({
   preference: storedPref,
-  resolved: resolveTheme(storedPref),
+  resolved: storedPref,
 
   setTheme: (pref) => {
-    localStorage.setItem('prepos_theme', pref);
-    const resolved = resolveTheme(pref);
-    document.documentElement.classList.toggle('dark', resolved === 'dark');
-    set({ preference: pref, resolved });
+    const clean = normalizeTheme(pref);
+    localStorage.setItem('prepos_theme', clean);
+    document.documentElement.classList.toggle('dark', clean === 'dark');
+    set({ preference: clean, resolved: clean });
   },
 
   applyTheme: () => {
-    const { preference } = get();
-    const resolved = resolveTheme(preference);
-    document.documentElement.classList.toggle('dark', resolved === 'dark');
-    set({ resolved });
+    const clean = normalizeTheme(get().preference);
+    document.documentElement.classList.toggle('dark', clean === 'dark');
+    set({ preference: clean, resolved: clean });
   },
 }));
-

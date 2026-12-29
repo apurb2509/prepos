@@ -129,7 +129,13 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
   const loginForm = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     reValidateMode: 'onChange',
-    defaultValues: { identifier: '', password: '', remember_me: false },
+    defaultValues: {
+      identifier: '',
+      password: '',
+      remember_me:
+        typeof localStorage !== 'undefined' &&
+        localStorage.getItem('prepos_remember_password') === 'true',
+    },
   });
 
   const registerForm = useForm<RegisterValues>({
