@@ -53,7 +53,7 @@ describe('PrepOS Scramble-Decode Preloader', () => {
     expect(screen.getByText('OS')).toBeInTheDocument();
 
     act(() => {
-      vi.advanceTimersByTime(1000);
+      vi.advanceTimersByTime(1300);
     });
 
     expect(screen.queryByTestId('prepos-preloader')).not.toBeInTheDocument();
@@ -73,13 +73,13 @@ describe('PrepOS Scramble-Decode Preloader', () => {
     expect(screen.getByTestId('prepos-preloader')).toBeInTheDocument();
 
     act(() => {
-      vi.advanceTimersByTime(220);
+      vi.advanceTimersByTime(480);
     });
 
     expect(usePreloaderStore.getState().phase).toBe('docking');
 
     act(() => {
-      vi.advanceTimersByTime(700);
+      vi.advanceTimersByTime(750);
     });
 
     expect(screen.queryByTestId('prepos-preloader')).not.toBeInTheDocument();

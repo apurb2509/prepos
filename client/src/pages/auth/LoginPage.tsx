@@ -71,13 +71,13 @@ export function LoginPage() {
         src={landingImage}
         alt=""
         aria-hidden="true"
-        className="absolute inset-0 w-full h-full object-cover object-center scale-[1.01]"
+        className="absolute inset-0 w-full h-full object-cover object-center scale-105 blur-[7px] brightness-[0.6] dark:brightness-[0.42]"
       />
 
-      {/* Theme-relevant overlay scrim */}
+      {/* Theme-relevant dark/blurred overlay scrim */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-br from-[#F7F8FC]/88 via-[#F7F8FC]/80 to-[#E5E7EB]/90 dark:from-[#0B1120]/88 dark:via-[#0B1120]/78 dark:to-[#111827]/92 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-gradient-to-br from-[#F7F8FC]/70 via-[#E5E7EB]/65 to-[#CBD5E1]/75 dark:from-[#050811]/88 dark:via-[#0B1120]/82 dark:to-[#070B14]/92 backdrop-blur-[3px]"
       />
 
       {/* Quick theme switcher */}
@@ -85,7 +85,7 @@ export function LoginPage() {
         type="button"
         onClick={cycleTheme}
         title={`Theme: ${preference} (click to switch)`}
-        className="absolute top-4 right-4 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-card/85 backdrop-blur-md border border-subtle text-xs font-medium text-muted hover:text-main shadow-sm"
+        className="absolute top-4 right-4 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/60 dark:bg-[#151F30]/60 backdrop-blur-md border border-black/10 dark:border-white/15 text-xs font-medium text-muted hover:text-main shadow-sm"
       >
         <ThemeIcon className="w-3.5 h-3.5" />
         <span className="capitalize">{preference}</span>
@@ -108,12 +108,13 @@ export function LoginPage() {
           </p>
         </div>
 
-        <Card className="bg-card/95 backdrop-blur-md shadow-xl">
+        <Card className="!bg-white/60 dark:!bg-[#151F30]/45 backdrop-blur-xl border border-black/10 dark:border-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             <Input
               label="Email or Username"
               placeholder="you@example.com or username"
               autoComplete="username"
+              className="!bg-white/60 dark:!bg-[#0B1120]/50 backdrop-blur-sm border-black/10 dark:border-white/15"
               error={errors.identifier?.message}
               {...register('identifier')}
             />
@@ -124,6 +125,7 @@ export function LoginPage() {
                 type={showPassword ? 'text' : 'password'}
                 placeholder="••••••••"
                 autoComplete="current-password"
+                className="!bg-white/60 dark:!bg-[#0B1120]/50 backdrop-blur-sm border-black/10 dark:border-white/15"
                 error={errors.password?.message}
                 {...register('password')}
               />

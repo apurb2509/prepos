@@ -34,7 +34,7 @@ export function Preloader() {
     }
 
     const startTime = performance.now();
-    const totalDuration = 1150;
+    const totalDuration = 2200;
     let frameId = 0;
 
     const step = (now: number) => {
@@ -73,7 +73,7 @@ export function Preloader() {
     const pauseTimer = window.setTimeout(() => {
       if (user) {
         setPhase('fading');
-        window.setTimeout(() => setPhase('done'), 460);
+        window.setTimeout(() => setPhase('done'), 700);
         return;
       }
 
@@ -95,12 +95,12 @@ export function Preloader() {
           scale,
         });
         setPhase('docking');
-        window.setTimeout(() => setPhase('done'), 580);
+        window.setTimeout(() => setPhase('done'), 700);
       } else {
         setPhase('fading');
-        window.setTimeout(() => setPhase('done'), 420);
+        window.setTimeout(() => setPhase('done'), 650);
       }
-    }, 180);
+    }, 450);
 
     return () => window.clearTimeout(pauseTimer);
   }, [initialized, scrambleComplete, setPhase, user]);
@@ -116,13 +116,13 @@ export function Preloader() {
     <div
       data-testid="prepos-preloader"
       aria-live="polite"
-      className={`fixed inset-0 z-50 flex items-center justify-center transition-opacity duration-500 ease-out ${
+      className={`fixed inset-0 z-50 flex items-center justify-center transition-opacity duration-700 ease-out ${
         isFading ? 'opacity-0 pointer-events-none' : isDocking ? 'pointer-events-none' : ''
       }`}
     >
       {/* Dark-theme gradient background that fades away when docking onto login */}
       <div
-        className={`absolute inset-0 transition-opacity duration-500 ease-out ${
+        className={`absolute inset-0 transition-opacity duration-700 ease-out ${
           isDocking ? 'opacity-0' : 'opacity-100'
         }`}
         style={{
@@ -134,7 +134,7 @@ export function Preloader() {
       {/* Side-by-side scramble-decode brand lockup */}
       <div
         ref={lockupRef}
-        className="relative z-10 flex flex-col items-center gap-3 transition-transform duration-500 ease-out"
+        className="relative z-10 flex flex-col items-center gap-3 transition-transform duration-700 ease-out"
         style={
           isDocking && dockTransform
             ? {
