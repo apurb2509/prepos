@@ -51,7 +51,10 @@ describe('PrepOS Scramble-Decode Preloader', () => {
     const preloader = screen.getByTestId('prepos-preloader');
     expect(preloader).toBeInTheDocument();
     expect(preloader.className).toContain('bg-white');
-    expect(screen.getByLabelText('PrepOS')).toBeInTheDocument();
+    expect(screen.getByLabelText('PrepOS.')).toBeInTheDocument();
+    expect(screen.getByTestId('prepos-tagline-typewriter')).toHaveTextContent(
+      'Prepare · Practice · Perform'
+    );
 
     act(() => {
       vi.advanceTimersByTime(900);

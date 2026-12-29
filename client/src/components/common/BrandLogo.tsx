@@ -38,7 +38,7 @@ export function BrandLogo({
         } font-mono`}
       >
         <span className={isDark ? 'text-[#F8FAFC]' : 'text-[#172033]'}>{prepPart}</span>
-        <span className={isDark ? 'text-[#818CF8]' : 'text-[#4F46E5]'}>
+        <span className={isDark ? 'text-[#818CF8]' : 'text-[#3730A3]'}>
           {osPart}
         </span>
       </span>
