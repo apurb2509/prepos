@@ -706,6 +706,9 @@ describe('PrepOS Auth & Design System', () => {
     );
 
     await waitFor(() => {
+      const paperFrame = screen.getByTestId('home-three-d-paper');
+      expect(paperFrame).toHaveClass('shader-frame');
+      expect(screen.getByTitle('3D Paper')).toBeInTheDocument();
       expect(screen.getByTestId('today-completion-ring')).toHaveAttribute('data-pct', '50');
       expect(screen.getByTestId('current-month-streak-graph')).toBeInTheDocument();
       expect(screen.getByText('Dec 2026')).toBeInTheDocument();

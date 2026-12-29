@@ -10,6 +10,7 @@ export default defineConfig({
       includeAssets: ['POS_logo.png', 'icons/icon-192.svg', 'icons/icon-512.svg'],
       manifest: false,
       workbox: {
+        maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
         navigateFallback: '/index.html',
         runtimeCaching: [

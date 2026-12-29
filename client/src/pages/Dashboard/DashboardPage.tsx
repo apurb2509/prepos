@@ -14,6 +14,8 @@ import {
   Tooltip,
   CartesianGrid,
 } from 'recharts';
+import { ThreeDPaper } from '../../shaders/3d-paper/ThreeDPaper';
+import '../../shaders/threeui.css';
 import { api } from '../../services/api';
 import { useOfflineStore } from '../../store/offlineStore';
 import { useToastStore } from '../../store/toastStore';
@@ -308,7 +310,15 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-5">
-      {/* First Viewport: Welcome Banner + 6 Metric Cards fitted cleanly to 100% screen */}
+      {/* First Section: ThreeDPaper (Original) from ThreeUI */}
+      <div
+        data-testid="home-three-d-paper"
+        className="shader-frame relative w-full h-[520px] sm:h-[600px] lg:h-[calc(100dvh-6.25rem)] min-h-[460px] rounded-3xl overflow-hidden border border-slate-200/60 dark:border-slate-800/80 shadow-xl"
+      >
+        <ThreeDPaper variant="original" />
+      </div>
+
+      {/* Welcome Banner + 6 Metric Cards fitted cleanly to 100% screen */}
       <section className="min-h-[calc(100dvh-5.75rem)] flex flex-col gap-4">
       {/* Welcome Banner: LeetCode-inspired Indigo-Violet Gradient + Geometric Graph Nodes Pattern */}
       <div
