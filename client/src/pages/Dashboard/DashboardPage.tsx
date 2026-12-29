@@ -334,8 +334,8 @@ export function DashboardPage() {
           aria-label="Scroll down to dashboard"
           className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 group cursor-pointer focus:outline-none"
         >
-          <span className="relative w-7 h-12 rounded-full border-2 border-indigo-950/65 dark:border-indigo-100/75 group-hover:border-[#3730A3] dark:group-hover:border-white transition-colors duration-200 flex items-end justify-center p-1.5">
-            <span className="w-2.5 h-2.5 rounded-full border-2 border-indigo-950/75 dark:border-indigo-100/85 group-hover:border-[#3730A3] dark:group-hover:border-white animate-bounce" />
+          <span className="scroll-pill-jelly relative w-7 h-12 rounded-full border-2 border-indigo-950/65 dark:border-indigo-100/75 bg-transparent group-hover:bg-[#3730A3] group-hover:border-[#3730A3] dark:group-hover:bg-white dark:group-hover:border-white group-hover:shadow-lg group-hover:shadow-[#3730A3]/25 dark:group-hover:shadow-white/20 flex items-end justify-center p-1.5">
+            <span className="w-2.5 h-2.5 rounded-full border-2 border-indigo-950/75 dark:border-indigo-100/85 group-hover:border-white group-hover:bg-white dark:group-hover:border-[#0b0f1e] dark:group-hover:bg-[#0b0f1e] transition-colors duration-200 animate-bounce" />
           </span>
           <span className="text-[11px] font-medium tracking-wider text-indigo-950/75 dark:text-indigo-100/80 group-hover:text-[#3730A3] dark:group-hover:text-white transition-colors">
             scroll

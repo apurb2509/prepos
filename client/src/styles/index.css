@@ -261,3 +261,35 @@ html {
   z-index: 9999;
 }
 
+/* Jelly squeeze-and-stretch hover animation for the Homepage vertical scroll capsule */
+@keyframes scrollPillJelly {
+  0% {
+    transform: scale(1, 1);
+  }
+  30% {
+    transform: scale(0.84, 1.22);
+  }
+  58% {
+    transform: scale(0.95, 1.07);
+  }
+  80% {
+    transform: scale(0.89, 1.15);
+  }
+  100% {
+    transform: scale(0.91, 1.13);
+  }
+}
+
+.scroll-pill-jelly {
+  transform-origin: center center;
+  transition:
+    transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 260ms ease,
+    border-color 260ms ease,
+    box-shadow 260ms ease;
+}
+
+.group:hover .scroll-pill-jelly {
+  animation: scrollPillJelly 520ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
