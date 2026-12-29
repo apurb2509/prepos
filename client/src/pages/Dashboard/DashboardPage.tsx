@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Circle,
@@ -21,6 +21,7 @@ import { useOfflineStore } from '../../store/offlineStore';
 import { useToastStore } from '../../store/toastStore';
 import { useCoinStore } from '../../store/coinStore';
 import { useAuthStore } from '../../store/authStore';
+import { useThemeStore } from '../../store/themeStore';
 import type { DashboardData, TaskItem } from '../../types';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
@@ -116,6 +117,8 @@ export function DashboardPage() {
 
   const { isOnline, enqueue } = useOfflineStore();
   const authUser = useAuthStore((s) => s.user);
+  const resolvedTheme = useThemeStore((s) => s.resolved);
+  const dashboardSectionRef = useRef<HTMLElement>(null);
   const miloReaction = useCoinStore((s) => s.miloMood);
   const pushToast = useToastStore((s) => s.push);
   const mounted = useMountAnimation();
@@ -308,18 +311,43 @@ export function DashboardPage() {
     );
   }
 
+  const handleScrollDown = () => {
+    if (dashboardSectionRef.current) {
+      dashboardSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (typeof window !== 'undefined') {
+      window.scrollBy({ top: window.innerHeight - 80, behavior: 'smooth' });
+    }
+  };
+
   return (
     <div className="space-y-5">
       {/* First Section: ThreeDPaper (Original) from ThreeUI */}
       <div
         data-testid="home-three-d-paper"
-        className="shader-frame relative w-full h-[520px] sm:h-[600px] lg:h-[calc(100dvh-6.25rem)] min-h-[460px] rounded-3xl overflow-hidden border border-slate-200/60 dark:border-slate-800/80 shadow-xl"
+        className="shader-frame relative w-full h-[520px] sm:h-[600px] lg:h-[calc(100dvh-6.25rem)] min-h-[460px] rounded-3xl overflow-hidden border border-indigo-200/70 dark:border-indigo-900/50 shadow-xl"
       >
-        <ThreeDPaper variant="original" />
+        <ThreeDPaper variant="original" theme={resolvedTheme} />
+        <button
+          type="button"
+          data-testid="home-scroll-down-btn"
+          onClick={handleScrollDown}
+          aria-label="Scroll down to dashboard"
+          className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 group cursor-pointer focus:outline-none"
+        >
+          <span className="relative w-7 h-12 rounded-full border-2 border-indigo-950/65 dark:border-indigo-100/75 group-hover:border-[#3730A3] dark:group-hover:border-white transition-colors duration-200 flex items-end justify-center p-1.5">
+            <span className="w-2.5 h-2.5 rounded-full border-2 border-indigo-950/75 dark:border-indigo-100/85 group-hover:border-[#3730A3] dark:group-hover:border-white animate-bounce" />
+          </span>
+          <span className="text-[11px] font-medium tracking-wider text-indigo-950/75 dark:text-indigo-100/80 group-hover:text-[#3730A3] dark:group-hover:text-white transition-colors">
+            scroll
+          </span>
+        </button>
       </div>
 
       {/* Welcome Banner + 6 Metric Cards fitted cleanly to 100% screen */}
-      <section className="min-h-[calc(100dvh-5.75rem)] flex flex-col gap-4">
+      <section
+        ref={dashboardSectionRef}
+        className="min-h-[calc(100dvh-5.75rem)] flex flex-col gap-4 scroll-mt-20"
+      >
       {/* Welcome Banner: LeetCode-inspired Indigo-Violet Gradient + Geometric Graph Nodes Pattern */}
       <div
         data-testid="home-welcome-banner"

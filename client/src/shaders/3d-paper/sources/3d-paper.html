@@ -1,4 +1,4 @@
-﻿<meta charset="utf-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>3D Paper</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0b0d'/%3E%3Ccircle cx='13' cy='19' r='6' fill='%23fff'/%3E%3Ccircle cx='25' cy='23' r='2.6' fill='%23fff'/%3E%3C/svg%3E">
@@ -6,10 +6,25 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{ --bg:#08080a; --ink:#f2f2f0; --dim:rgba(242,242,240,.38); }
+:root{
+  --bg:#0b0f1e; --ink:#e0e7ff; --dim:rgba(199,210,254,.46);
+  --wordmark:rgba(99,102,241,.22);
+  --dof-bg:rgba(11,15,30,.05);
+  --vig-edge:rgba(5,8,20,.56);
+  --hint:rgba(199,210,254,.42);
+  --hint-b:rgba(255,255,255,.78);
+}
+html[data-theme="light"]{
+  --bg:#eef2ff; --ink:#1e1b4b; --dim:rgba(55,48,163,.55);
+  --wordmark:rgba(55,48,163,.13);
+  --dof-bg:rgba(238,242,255,.06);
+  --vig-edge:rgba(55,48,163,.14);
+  --hint:rgba(55,48,163,.48);
+  --hint-b:rgba(30,27,75,.85);
+}
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%;background:var(--bg);overflow:hidden;
-  touch-action:none;overscroll-behavior:none}
+  touch-action:none;overscroll-behavior:none;transition:background-color .28s ease,color .28s ease}
 body{
   color:var(--ink);
   font-family:"Inter",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
@@ -21,16 +36,17 @@ body{
 #bg{position:fixed;inset:0;z-index:1;overflow:hidden}
 #bg h1{
   position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  font-family:"Inter Tight",sans-serif;font-weight:600;letter-spacing:-.055em;
-  font-size:clamp(96px,18.6vw,420px);line-height:.8;white-space:nowrap;
-  color:rgba(242,242,240,.125);
+  font-family:"Inter Tight",sans-serif;font-weight:600;letter-spacing:-.045em;
+  font-size:clamp(96px,19.5vw,420px);line-height:.82;white-space:nowrap;
+  color:var(--wordmark);
   -webkit-user-select:none;user-select:none;
+  transition:color .28s ease;
 }
 
 /* ---------- layers over it ---------- */
 #dof{position:fixed;inset:-30px;z-index:2;pointer-events:none;
      backdrop-filter:blur(2.4px);-webkit-backdrop-filter:blur(2.4px);
-     background:rgba(8,8,10,.05)}
+     background:var(--dof-bg)}
 #gl{position:fixed;top:0;left:0;width:100%;height:100%;z-index:3;
     pointer-events:none;display:block}
 #grain,#grain2{position:fixed;inset:0;z-index:4;pointer-events:none;
@@ -38,16 +54,16 @@ body{
 #grain{opacity:.05;mix-blend-mode:overlay}
 #grain2{opacity:.02}
 #vig{position:fixed;inset:0;z-index:5;pointer-events:none;
-     background:radial-gradient(120% 90% at 50% 45%,rgba(0,0,0,0) 42%,rgba(0,0,0,.52) 100%)}
-#hint{position:fixed;left:0;right:0;bottom:64px;z-index:6;pointer-events:none;
+     background:radial-gradient(120% 90% at 50% 45%,rgba(0,0,0,0) 44%,var(--vig-edge) 100%)}
+#hint{position:fixed;left:0;right:0;bottom:92px;z-index:6;pointer-events:none;
       text-align:center;font-size:10px;letter-spacing:.22em;text-transform:uppercase;
-      color:rgba(242,242,240,.30);opacity:0;transition:opacity .8s ease}
-#hint b{font-weight:500;color:rgba(242,242,240,.58)}
+      color:var(--hint);opacity:0;transition:opacity .8s ease}
+#hint b{font-weight:500;color:var(--hint-b)}
 @media(hover:none){ #hint .ptr{display:none} }
 
 </style>
 
-<div id="bg"><h1>NOCTURNE</h1></div>
+<div id="bg"><h1>PrepOS</h1></div>
 
 <div id="dof"></div>
 <canvas id="gl"></canvas>
@@ -110,61 +126,86 @@ function signature(ctx,x,y,s,seed,color){
   ctx.stroke(); ctx.restore();
 }
 
-function drawGlass(ctx){
+function drawGlass(ctx, isLight){
   // authored on the old 1200x1656 grid, scaled up for a crisper hero
   ctx.scale(TW/1200, TH/1656);
 
-  ctx.fillStyle='rgba(255,255,255,.030)'; ctx.fillRect(0,0,1200,1656);
-  // a whisper of frost behind the headline so it holds over the type below
+  ctx.fillStyle = isLight ? 'rgba(55,48,163,.085)' : 'rgba(55,48,163,.13)';
+  ctx.fillRect(0,0,1200,1656);
+
+  // subtle indigo frost behind the headline so it holds cleanly over the background wordmark
   const fr=ctx.createLinearGradient(0,240,0,880);
-  fr.addColorStop(0,'rgba(255,255,255,0)');   fr.addColorStop(.26,'rgba(255,255,255,.060)');
-  fr.addColorStop(.74,'rgba(255,255,255,.060)'); fr.addColorStop(1,'rgba(255,255,255,0)');
+  if(isLight){
+    fr.addColorStop(0,'rgba(255,255,255,0)');
+    fr.addColorStop(.26,'rgba(255,255,255,.42)');
+    fr.addColorStop(.74,'rgba(255,255,255,.42)');
+    fr.addColorStop(1,'rgba(255,255,255,0)');
+  } else {
+    fr.addColorStop(0,'rgba(129,140,248,0)');
+    fr.addColorStop(.26,'rgba(99,102,241,.11)');
+    fr.addColorStop(.74,'rgba(99,102,241,.11)');
+    fr.addColorStop(1,'rgba(129,140,248,0)');
+  }
   ctx.fillStyle=fr; ctx.fillRect(40,240,1120,640);
 
-  ctx.strokeStyle='rgba(255,255,255,.34)'; ctx.lineWidth=2;
+  ctx.strokeStyle = isLight ? 'rgba(55,48,163,.36)' : 'rgba(199,210,254,.38)';
+  ctx.lineWidth=2;
   rr(ctx,20,20,1160,1616,14); ctx.stroke();
-  ctx.strokeStyle='rgba(255,255,255,.12)'; ctx.lineWidth=1;
+  ctx.strokeStyle = isLight ? 'rgba(55,48,163,.16)' : 'rgba(129,140,248,.18)';
+  ctx.lineWidth=1;
   rr(ctx,36,36,1128,1584,10); ctx.stroke();
 
+  const inkStrong = isLight ? '#1e1b4b' : '#ffffff';
+  const inkSoft   = isLight ? 'rgba(55,48,163,.72)' : 'rgba(199,210,254,.68)';
+  const inkMid    = isLight ? 'rgba(30,27,75,.86)' : 'rgba(224,231,255,.90)';
+  const inkMuted  = isLight ? 'rgba(55,48,163,.68)' : 'rgba(199,210,254,.68)';
+  const accent    = isLight ? '#3730A3' : '#a5b4fc';
+
   const M=74;
-  ctx.fillStyle='#ffffff'; ctx.font='700 104px "Inter Tight", Inter, sans-serif';
-  ctx.fillText('o.', M, 190);
+  ctx.fillStyle=accent; ctx.font='700 84px "Inter Tight", Inter, sans-serif';
+  ctx.fillText('POS.', M, 185);
 
-  ctx.font='500 106px "Inter Tight", Inter, sans-serif';
-  ctx.fillStyle='rgba(255,255,255,.52)';
-  ctx.fillText('Studio of the Week.', M, 392);
-  ctx.fillText('Feb 14, 2026',        M, 518);
-  ctx.font='600 110px "Inter Tight", Inter, sans-serif'; ctx.fillStyle='#ffffff';
-  ctx.fillText('Nocturne Studio.', M, 664);
+  ctx.font='500 96px "Inter Tight", Inter, sans-serif';
+  ctx.fillStyle=inkSoft;
+  ctx.fillText('Prepare.', M, 384);
+  ctx.fillText('Practice. Perform.', M, 504);
+  ctx.font='600 106px "Inter Tight", Inter, sans-serif'; ctx.fillStyle=inkStrong;
+  ctx.fillText('PrepOS Workspace.', M, 654);
 
-  ctx.font='600 34px Inter, sans-serif'; ctx.fillStyle='rgba(255,255,255,.90)';
-  ['By Nocturne Studio','Ilya Marchetti','Dara Okonkwo'].forEach((s,i)=>
-    ctx.fillText(s, M+4, 752+i*45));
+  ctx.font='600 32px Inter, sans-serif'; ctx.fillStyle=inkMid;
+  ['Structured DSA & Core CS','Daily Execution & Consistency','Contests, Notes & Progress'].forEach((s,i)=>
+    ctx.fillText(s, M+4, 748+i*46));
 
-  const px=592, py=1158;
-  ctx.font='700 24px Inter, sans-serif'; ctx.fillStyle='rgba(255,255,255,.92)';
-  ctx.fillText('2026 Official Certificate.', px, py);
-  ctx.font='500 22px Inter, sans-serif'; ctx.fillStyle='rgba(255,255,255,.68)';
-  const endY = wrapL(ctx,'The orbit jury is proud to declare this website Studio of the Week in recognition of the great talent and effort invested in its creation.',px,py+36,296,28);
-  [0,1,2].forEach(i=> signature(ctx, px+6+i*100, endY+24, 0.86, i*5+3, 'rgba(255,255,255,.62)'));
+  const px=580, py=1146;
+  ctx.font='700 24px Inter, sans-serif'; ctx.fillStyle=inkStrong;
+  ctx.fillText('About PrepOS.', px, py);
+  ctx.font='500 22px Inter, sans-serif'; ctx.fillStyle=inkMuted;
+  const endY = wrapL(
+    ctx,
+    'A unified preparation workspace built to organize daily problem solving, core computer science revision, and contest schedules in one calm place.',
+    px, py+36, 330, 29
+  );
+  [0,1,2].forEach(i=> signature(ctx, px+6+i*100, endY+24, 0.86, i*5+3, inkMuted));
 
   ctx.save(); ctx.translate(1200-M-24, 1236); ctx.rotate(Math.PI/2);
-  ctx.font='500 23px Inter, sans-serif'; ctx.fillStyle='rgba(255,255,255,.62)';
-  ctx.fillText('â€”', 0, 0); ctx.fillText('SOTW', 48, 0);
+  ctx.font='500 23px Inter, sans-serif'; ctx.fillStyle=inkMuted;
+  ctx.fillText('\u2014', 0, 0); ctx.fillText('PREP', 48, 0);
   ctx.restore();
 
-  ctx.font='700 34px "Inter Tight", Inter, sans-serif'; ctx.fillStyle='#ffffff';
-  ctx.fillText('orbit.', M, 1516);
-  const w = ctx.measureText('orbit.').width;
+  ctx.font='700 34px "Inter Tight", Inter, sans-serif'; ctx.fillStyle=inkStrong;
+  ctx.fillText('prepos.', M, 1516);
+  const w = ctx.measureText('prepos.').width;
   ctx.font='500 34px "Inter Tight", Inter, sans-serif';
-  ctx.fillStyle='rgba(255,255,255,.62)'; ctx.fillText(' winners', M+w, 1516);
+  ctx.fillStyle=inkMuted; ctx.fillText(' workspace', M+w, 1516);
 }
 
-function makeCertTexture(){
+let currentTheme = 'dark';
+
+function makeCertTexture(isLight = currentTheme === 'light'){
   const c = document.createElement('canvas'); c.width=TW; c.height=TH;
   const ctx = c.getContext('2d');
   ctx.clearRect(0,0,TW,TH);
-  ctx.save(); rr(ctx,0,0,TW,TH,30); ctx.clip(); drawGlass(ctx); ctx.restore();
+  ctx.save(); rr(ctx,0,0,TW,TH,30); ctx.clip(); drawGlass(ctx, isLight); ctx.restore();
   const t = new T.CanvasTexture(c);
   t.encoding = T.sRGBEncoding; t.anisotropy = 8; t.needsUpdate = true;
   return t;
@@ -518,8 +559,29 @@ function frame(){
   renderer.render(scene,camera);
 }
 
+function applyTheme(nextTheme){
+  const isLight = nextTheme === 'light';
+  currentTheme = isLight ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', currentTheme);
+  mat.color.setHex(isLight ? 0x3730a3 : 0xc7d2fe);
+  uni.uRimCol.value.setHex(isLight ? 0x4f46e5 : 0xe0e7ff);
+  touchLight.color.setHex(isLight ? 0x6366f1 : 0xdfe8ff);
+  if (mat.map) {
+    const old = mat.map;
+    mat.map = makeCertTexture(isLight);
+    mat.needsUpdate = true;
+    old.dispose();
+  }
+}
+
+window.addEventListener('message', (ev)=>{
+  if (ev && ev.data && ev.data.type === 'prepos-theme') {
+    applyTheme(ev.data.theme);
+  }
+});
+
 function boot(){
-  const t2 = makeCertTexture();
+  const t2 = makeCertTexture(currentTheme === 'light');
   tex.dispose(); mat.map = t2; mat.needsUpdate = true;
   resize();
   mesh.visible = true; mat.opacity = 0.002;

@@ -709,11 +709,18 @@ describe('PrepOS Auth & Design System', () => {
       const paperFrame = screen.getByTestId('home-three-d-paper');
       expect(paperFrame).toHaveClass('shader-frame');
       expect(screen.getByTitle('3D Paper')).toBeInTheDocument();
+      expect(screen.getByTestId('home-scroll-down-btn')).toBeInTheDocument();
       expect(screen.getByTestId('today-completion-ring')).toHaveAttribute('data-pct', '50');
       expect(screen.getByTestId('current-month-streak-graph')).toBeInTheDocument();
       expect(screen.getByText('Dec 2026')).toBeInTheDocument();
       expect(screen.queryByText('Daily %')).not.toBeInTheDocument();
     });
+
+    const scrollBtn = screen.getByTestId('home-scroll-down-btn');
+    const scrollIntoViewMock = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoViewMock;
+    fireEvent.click(scrollBtn);
+    expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
   });
 
   it('renders full-page interactive translucent ice-cube 404 page with mouse rotation', () => {

@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import threeDPaperSource from "./sources/3d-paper.html?raw";
 import certificateSource from "./sources/3d-paper-certificate.html?raw";
@@ -11,6 +11,7 @@ export type ThreeDPaperProps = {
   className?: string;
   style?: CSSProperties;
   variant?: ThreeDPaperVariant;
+  theme?: "light" | "dark";
 };
 
 const sources: Record<ThreeDPaperVariant, string> = {
@@ -27,8 +28,9 @@ const titles: Record<ThreeDPaperVariant, string> = {
   certificate: "3D Paper â€” Certificate",
 };
 
-export function ThreeDPaper({ className = "", style, variant = "original" }: ThreeDPaperProps) {
+export function ThreeDPaper({ className = "", style, variant = "original", theme = "dark" }: ThreeDPaperProps) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
   const [documentVisible, setDocumentVisible] = useState(() => (
     typeof document === "undefined" || !document.hidden
   ));
@@ -58,6 +60,13 @@ export function ThreeDPaper({ className = "", style, variant = "original" }: Thr
     setReady(false);
   }, [mounted, variant]);
 
+  useEffect(() => {
+    if (!ready) return;
+    iframeRef.current?.contentWindow?.postMessage({ type: "prepos-theme", theme }, "*");
+  }, [theme, ready]);
+
+  const bgFallback = theme === "light" ? "#eef2ff" : "#0b0f1e";
+
   return (
     <div
       ref={hostRef}
@@ -68,18 +77,22 @@ export function ThreeDPaper({ className = "", style, variant = "original" }: Thr
       style={{
         position: "relative",
         overflow: "hidden",
-        background: "#08080a",
+        background: bgFallback,
         pointerEvents: "auto",
         ...style,
       }}
     >
       {mounted ? (
         <iframe
+          ref={iframeRef}
           title={titles[variant]}
           srcDoc={sources[variant]}
           sandbox="allow-scripts"
           loading="eager"
-          onLoad={() => setReady(true)}
+          onLoad={() => {
+            setReady(true);
+            iframeRef.current?.contentWindow?.postMessage({ type: "prepos-theme", theme }, "*");
+          }}
           style={{
             position: "absolute",
             inset: 0,
@@ -87,10 +100,10 @@ export function ThreeDPaper({ className = "", style, variant = "original" }: Thr
             width: "100%",
             height: "100%",
             border: 0,
-            background: "#08080a",
+            background: bgFallback,
             opacity: ready ? 1 : 0,
             pointerEvents: ready ? "auto" : "none",
-            transition: "opacity 240ms ease-out",
+            transition: "opacity 240ms ease-out, background-color 240ms ease-out",
           }}
         />
       ) : null}
