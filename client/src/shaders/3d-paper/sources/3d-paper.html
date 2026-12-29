@@ -4,11 +4,12 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0b0d'/%3E%3Ccircle cx='13' cy='19' r='6' fill='%23fff'/%3E%3Ccircle cx='25' cy='23' r='2.6' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@300;400;500;600;700&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#0b0f1e; --ink:#e0e7ff; --dim:rgba(199,210,254,.46);
   --wordmark:rgba(99,102,241,.22);
+  --wordmark-os:rgba(165,180,252,.28);
   --dof-bg:rgba(11,15,30,.05);
   --vig-edge:rgba(5,8,20,.56);
   --hint:rgba(199,210,254,.42);
@@ -16,7 +17,8 @@
 }
 html[data-theme="light"]{
   --bg:#eef2ff; --ink:#1e1b4b; --dim:rgba(55,48,163,.55);
-  --wordmark:rgba(55,48,163,.13);
+  --wordmark:rgba(15,23,42,.12);
+  --wordmark-os:rgba(18,22,92,.18);
   --dof-bg:rgba(238,242,255,.06);
   --vig-edge:rgba(55,48,163,.14);
   --hint:rgba(55,48,163,.48);
@@ -24,7 +26,7 @@ html[data-theme="light"]{
 }
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%;background:var(--bg);overflow:hidden;
-  touch-action:none;overscroll-behavior:none;transition:background-color .28s ease,color .28s ease}
+  touch-action:pan-y;overscroll-behavior:auto;transition:background-color .28s ease,color .28s ease}
 body{
   color:var(--ink);
   font-family:"Inter",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
@@ -32,16 +34,20 @@ body{
 }
 .mono{font-size:10px;letter-spacing:.2em;text-transform:uppercase;font-weight:500;color:var(--dim)}
 
-/* ---------- background: one giant word, nothing else ---------- */
-#bg{position:fixed;inset:0;z-index:1;overflow:hidden}
+/* ---------- background: one giant word, preloader-style wide ---------- */
+#bg{position:fixed;inset:0;z-index:1;overflow:hidden;display:flex;align-items:center;justify-content:center}
 #bg h1{
-  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  font-family:"Inter Tight",sans-serif;font-weight:600;letter-spacing:-.045em;
-  font-size:clamp(96px,19.5vw,420px);line-height:.82;white-space:nowrap;
+  position:relative;
+  display:flex;align-items:baseline;justify-content:center;gap:0.02em;
+  width:96vw;text-align:center;
+  font-family:"Barlow Condensed",Impact,"Arial Narrow",sans-serif;
+  font-weight:900;letter-spacing:0.03em;
+  font-size:clamp(6rem,28vw,27rem);line-height:.92;white-space:nowrap;
   color:var(--wordmark);
   -webkit-user-select:none;user-select:none;
   transition:color .28s ease;
 }
+#bg h1 .os{color:var(--wordmark-os);transition:color .28s ease}
 
 /* ---------- layers over it ---------- */
 #dof{position:fixed;inset:-30px;z-index:2;pointer-events:none;
@@ -63,14 +69,14 @@ body{
 
 </style>
 
-<div id="bg"><h1>PrepOS</h1></div>
+<div id="bg"><h1><span>Prep</span><span class="os">OS</span></h1></div>
 
 <div id="dof"></div>
 <canvas id="gl"></canvas>
 <div id="grain"></div>
 <div id="grain2"></div>
 <div id="vig"></div>
-<div id="hint"><b>Drag</b> to turn it<span class="ptr"> &nbsp;Â·&nbsp; <b>Hover</b> to light it</span></div>
+<div id="hint"><b>Drag</b> to turn it<span class="ptr"> &nbsp;&middot;&nbsp; <b>Hover</b> to light it</span></div>
 
 <script>/**
  * @license
@@ -579,6 +585,17 @@ window.addEventListener('message', (ev)=>{
     applyTheme(ev.data.theme);
   }
 });
+
+window.addEventListener('wheel', (e)=>{
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({
+      type: 'prepos-wheel',
+      deltaX: e.deltaX,
+      deltaY: e.deltaY,
+      deltaMode: e.deltaMode
+    }, '*');
+  }
+}, { passive: true });
 
 function boot(){
   const t2 = makeCertTexture(currentTheme === 'light');

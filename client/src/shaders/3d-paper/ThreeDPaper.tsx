@@ -65,6 +65,22 @@ export function ThreeDPaper({ className = "", style, variant = "original", theme
     iframeRef.current?.contentWindow?.postMessage({ type: "prepos-theme", theme }, "*");
   }, [theme, ready]);
 
+  useEffect(() => {
+    const onMessage = (ev: MessageEvent) => {
+      if (ev.source !== iframeRef.current?.contentWindow) return;
+      if (ev.data?.type === "prepos-wheel") {
+        const mult = ev.data.deltaMode === 1 ? 32 : ev.data.deltaMode === 2 ? window.innerHeight : 1;
+        window.scrollBy({
+          top: (Number(ev.data.deltaY) || 0) * mult,
+          left: (Number(ev.data.deltaX) || 0) * mult,
+          behavior: "auto",
+        });
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+
   const bgFallback = theme === "light" ? "#eef2ff" : "#0b0f1e";
 
   return (

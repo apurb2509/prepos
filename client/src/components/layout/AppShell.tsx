@@ -8,7 +8,7 @@ export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-app text-main">
+    <div className="relative min-h-screen flex flex-col bg-app text-main overflow-x-clip">
       {/* Fixed GPU-cached geometric pattern layer so scrolling stays buttery 60-120 FPS */}
       <div
         aria-hidden="true"

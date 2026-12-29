@@ -321,10 +321,10 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-5">
-      {/* First Section: ThreeDPaper (Original) from ThreeUI */}
+      {/* First Section: Full-bleed ThreeDPaper (Original) from ThreeUI */}
       <div
         data-testid="home-three-d-paper"
-        className="shader-frame relative w-full h-[520px] sm:h-[600px] lg:h-[calc(100dvh-6.25rem)] min-h-[460px] rounded-3xl overflow-hidden border border-indigo-200/70 dark:border-indigo-900/50 shadow-xl"
+        className="shader-frame relative w-screen left-1/2 -translate-x-1/2 -mt-4 sm:-mt-5 h-[calc(100dvh-4rem)] min-h-[480px] overflow-hidden"
       >
         <ThreeDPaper variant="original" theme={resolvedTheme} />
         <button
