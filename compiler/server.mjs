@@ -15,7 +15,7 @@ const MAX_SOURCE_BYTES = 64 * 1024;
 const MAX_STDIN_BYTES = 64 * 1024;
 const MAX_OUTPUT_BYTES = 64 * 1024;
 const COMPILE_TIMEOUT_MS = 25000;
-const RUN_TIMEOUT_MS = 3500;
+const RUN_TIMEOUT_MS = 5000;
 
 fs.mkdirSync(JOBS_ROOT, { recursive: true });
 

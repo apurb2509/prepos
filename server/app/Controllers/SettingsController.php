@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PrepOS\Controllers;
 
+use PrepOS\Helpers\Mailer;
 use PrepOS\Helpers\Request;
 use PrepOS\Helpers\Response;
 use PrepOS\Helpers\Security;
@@ -62,9 +63,20 @@ final class SettingsController
         }
 
         try {
+            $oldUsername = (string) ($request->authUser['username'] ?? '');
             (new SettingsRepository())->updateProfile($userId, $payload);
             $updatedUser = (new UserRepository())->findById($userId);
             $bundle = (new SettingsRepository())->getProfileAndSettings($userId);
+
+            if ($updatedUser !== null && isset($payload['username']) && strcasecmp($oldUsername, (string) $updatedUser['username']) !== 0) {
+                Mailer::sendAccountNoticeEmail(
+                    (string) $updatedUser['email'],
+                    (string) $updatedUser['full_name'],
+                    'PrepOS Username Changed',
+                    'Your PrepOS username was updated',
+                    "Your username was changed from @{$oldUsername} to @{$updatedUser['username']}. Because usernames can only be changed once, your new username is now locked."
+                );
+            }
 
             Response::json(true, [
                 'user' => $updatedUser,
@@ -150,6 +162,11 @@ final class SettingsController
 
     public function updatePassword(Request $request): void
     {
+        $this->requestPasswordOtp($request);
+    }
+
+    public function requestPasswordOtp(Request $request): void
+    {
         $input = $request->json();
         $current = (string) ($input['current_password'] ?? '');
         $next = (string) ($input['new_password'] ?? '');
@@ -160,8 +177,36 @@ final class SettingsController
             return;
         }
 
-        $res = (new SettingsService())->changePassword((int) $request->authUser['id'], $current, $next);
-        Response::json($res['ok'], null, $res['message'], $res['status']);
+        $res = (new SettingsService())->requestPasswordChangeOtp((int) $request->authUser['id'], $current, $next);
+        Response::json($res['ok'], $res['data'] ?? null, $res['message'], $res['status']);
+    }
+
+    public function confirmPasswordOtp(Request $request): void
+    {
+        $input = $request->json();
+        $challengeToken = trim((string) ($input['challenge_token'] ?? ''));
+        $otp = trim((string) ($input['otp'] ?? ''));
+        $next = (string) ($input['new_password'] ?? '');
+        $confirm = (string) ($input['confirm_password'] ?? '');
+
+        if ($next !== $confirm) {
+            Response::validationError(['confirm_password' => 'Passwords do not match.']);
+            return;
+        }
+        if ($challengeToken === '' || !preg_match('/^\d{6}$/', $otp)) {
+            Response::validationError(['otp' => 'Please enter the 6-digit confirmation OTP.']);
+            return;
+        }
+
+        $res = (new SettingsService())->confirmPasswordChangeWithOtp(
+            (int) $request->authUser['id'],
+            $challengeToken,
+            $otp,
+            $next,
+            $request->ip(),
+            $request->userAgent()
+        );
+        Response::json($res['ok'], $res['data'] ?? null, $res['message'], $res['status']);
     }
 
     public function logoutOtherSessions(Request $request): void

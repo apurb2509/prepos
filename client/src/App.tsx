@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
+import { usePreloaderStore } from './store/preloaderStore';
 import { useThemeStore } from './store/themeStore';
 import { useOfflineStore } from './store/offlineStore';
 import { useToastStore } from './store/toastStore';
@@ -19,14 +20,32 @@ import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 
 export function App() {
   const fetchMe = useAuthStore((s) => s.fetchMe);
+  const authUser = useAuthStore((s) => s.user);
+  const authInitialized = useAuthStore((s) => s.initialized);
+  const preloaderPhase = usePreloaderStore((s) => s.phase);
   const applyTheme = useThemeStore((s) => s.applyTheme);
   const { setOnline, flushQueue } = useOfflineStore();
   const pushToast = useToastStore((s) => s.push);
+  const welcomeShownRef = useRef(false);
 
   useEffect(() => {
     applyTheme();
     void fetchMe();
   }, [applyTheme, fetchMe]);
+
+  useEffect(() => {
+    if (preloaderPhase !== 'done' || !authInitialized || !authUser || welcomeShownRef.current) {
+      return;
+    }
+    welcomeShownRef.current = true;
+    const firstName =
+      authUser.first_name?.trim() || authUser.full_name.trim().split(/\s+/)[0] || authUser.username;
+    pushToast({
+      variant: 'info',
+      title: `Welcome back, ${firstName}!`,
+      description: 'Ready for another disciplined prep session.',
+    });
+  }, [preloaderPhase, authInitialized, authUser, pushToast]);
 
   useEffect(() => {
     const handleOnline = async () => {

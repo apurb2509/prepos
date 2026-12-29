@@ -27,7 +27,7 @@ describe('PrepOS Scramble-Decode Preloader', () => {
   afterEach(() => {
     vi.useRealTimers();
     useAuthStore.setState({ user: null, initialized: false });
-    usePreloaderStore.setState({ phase: 'done' });
+    usePreloaderStore.setState({ phase: 'scrambling' });
   });
 
   it('renders on solid white background and slides upward when logged in', () => {

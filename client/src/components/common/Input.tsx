@@ -1,4 +1,4 @@
-import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from 'react';
 import { ErrorBubble } from './ErrorBubble';
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -23,7 +23,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     },
     ref
   ) => {
-    const inputId = id || rest.name;
+    const autoId = useId();
+    const inputId = id || rest.name || autoId;
     const isTooltip = errorDisplay === 'tooltip';
 
     return (

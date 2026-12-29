@@ -5,9 +5,11 @@ import { LoginPage } from '../pages/auth/LoginPage';
 import { RegisterPage } from '../pages/auth/RegisterPage';
 import { TopBar } from '../components/layout/TopBar';
 import { SettingsPage } from '../pages/Settings/SettingsPage';
+import { ToastContainer } from '../components/common/ToastContainer';
 import { api } from '../services/api';
 import { useAuthStore } from '../store/authStore';
 import { useThemeStore } from '../store/themeStore';
+import { useToastStore } from '../store/toastStore';
 
 describe('PrepOS Auth & Design System', () => {
   afterEach(() => {
@@ -406,7 +408,7 @@ describe('PrepOS Auth & Design System', () => {
     expect(logoutSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('supports SettingsPage PFP upload/remove and one-time username availability & lock check', async () => {
+  it('supports SettingsPage PFP confirmation, non-editable email, username availability, OTP password change & history, and top-center toast', async () => {
     vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
       if (url === '/settings') {
         return {
@@ -414,6 +416,7 @@ describe('PrepOS Auth & Design System', () => {
             data: {
               user: {
                 id: 1,
+                first_name: 'Apurb',
                 full_name: 'Apurb Baba',
                 username: 'apurb_dev',
                 username_change_count: 0,
@@ -429,13 +432,21 @@ describe('PrepOS Auth & Design System', () => {
               },
               profile: {
                 user_id: 1,
-                avatar_url: null,
+                avatar_url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
                 target_role: 'SDE',
                 daily_study_goal_minutes: 180,
                 preferred_language: 'cpp',
               },
               settings: { theme: 'dark', exam_default_language: 'cpp' },
               sessions: [],
+              password_history: [
+                {
+                  id: 1,
+                  method: 'settings_otp',
+                  ip_address: '127.0.0.1',
+                  changed_at: '2026-12-29 14:05:09',
+                },
+              ],
             },
           },
         };
@@ -453,28 +464,106 @@ describe('PrepOS Auth & Design System', () => {
           },
         };
       }
+      return { data: { data: { csrf_token: 'csrf-1' } } };
+    });
+
+    const postSpy = vi.spyOn(api, 'post').mockImplementation(async (url: string) => {
+      if (url === '/settings/password/request-otp') {
+        return {
+          data: {
+            data: {
+              challenge_token: 'pw-chal-1',
+              masked_email: 'ap***@example.com',
+              expires_in_seconds: 300,
+              dev_otp_preview: '654321',
+            },
+          },
+        };
+      }
+      if (url === '/settings/password/confirm') {
+        return {
+          data: {
+            data: {
+              password_history: [
+                {
+                  id: 2,
+                  method: 'settings_otp',
+                  ip_address: '127.0.0.1',
+                  changed_at: '2026-12-29 15:10:25',
+                },
+              ],
+            },
+          },
+        };
+      }
       return { data: { data: {} } };
     });
 
     render(
       <MemoryRouter>
+        <ToastContainer />
         <SettingsPage />
       </MemoryRouter>
     );
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /upload photo/i })).toBeInTheDocument();
       expect(screen.getByText(/one-time change allowed/i)).toBeInTheDocument();
+      expect(screen.getByText(/password change history \(1\)/i)).toBeInTheDocument();
     });
 
+    // No hover caution inside Settings (moved to Registration)
     const uInput = screen.getByLabelText(/^username$/i) as HTMLInputElement;
+    expect(uInput.title).toBe('');
     expect(uInput.disabled).toBe(false);
-    expect(uInput.title).toMatch(/7 days/i);
-    fireEvent.change(uInput, { target: { value: 'apurb_new' } });
 
+    // Email is non-editable and non-selectable
+    const emailInput = screen.getByLabelText(/^email$/i) as HTMLInputElement;
+    expect(emailInput.disabled).toBe(true);
+    expect(emailInput.readOnly).toBe(true);
+    expect(emailInput.className).toContain('select-none');
+
+    // Live username availability check
+    fireEvent.change(uInput, { target: { value: 'apurb_new' } });
     await waitFor(() => {
       expect(screen.getByText('Username available')).toBeInTheDocument();
     });
+
+    // Removing PFP opens "Are you sure? Yes / No" confirmation card
+    fireEvent.click(screen.getByRole('button', { name: /^remove$/i }));
+    expect(screen.getByRole('alertdialog', { name: /confirm profile picture change/i })).toBeInTheDocument();
+    expect(screen.getByText(/are you sure\?/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^no$/i }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+
+    // Password change uses 2-step email OTP confirmation
+    fireEvent.change(screen.getByLabelText(/current password/i), { target: { value: 'OldPass123!' } });
+    fireEvent.change(screen.getByLabelText(/^new password$/i), { target: { value: 'NewPass123!' } });
+    fireEvent.change(screen.getByLabelText(/confirm new password/i), { target: { value: 'NewPass123!' } });
+    fireEvent.click(screen.getByRole('button', { name: /update password/i }));
+
+    await waitFor(() => {
+      expect(postSpy).toHaveBeenCalledWith(
+        '/settings/password/request-otp',
+        expect.objectContaining({ current_password: 'OldPass123!', new_password: 'NewPass123!' })
+      );
+      expect(screen.getByLabelText(/confirm otp/i)).toBeInTheDocument();
+      // Top-center notification renders with Close button
+      expect(screen.getByTestId('top-center-notifications')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /close notification/i })).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText(/confirm otp/i), { target: { value: '654321' } });
+    fireEvent.click(screen.getByRole('button', { name: /verify otp & change password/i }));
+
+    await waitFor(() => {
+      expect(postSpy).toHaveBeenCalledWith(
+        '/settings/password/confirm',
+        expect.objectContaining({ challenge_token: 'pw-chal-1', otp: '654321' })
+      );
+    });
+
+    // Clear any lingering toast store notifications cleanly
+    useToastStore.getState().toasts.forEach((t) => useToastStore.getState().dismiss(t.id));
   });
 });
 

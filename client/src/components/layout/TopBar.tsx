@@ -414,7 +414,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
           </button>
 
           {user && (
-            <div className="relative">
+            <div className="relative flex items-center">
               {/* Circular PFP Icon — Clicking opens the Right-Corner Account Card directly below */}
               <button
                 type="button"
@@ -422,13 +422,13 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                 aria-expanded={openMenu === 'account'}
                 aria-haspopup="menu"
                 onClick={() => toggleGroupMenu('account')}
-                className="rounded-full hover:scale-105 transition-transform focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className="inline-flex items-center justify-center rounded-full hover:scale-105 transition-transform focus:outline-none focus:ring-2 focus:ring-primary/40"
               >
                 <UserAvatarIcon
                   avatarUrl={profile?.avatar_url}
                   gender={user.gender}
                   alt={user.full_name}
-                  sizeClass="w-9 h-9"
+                  sizeClass="w-8 h-8"
                 />
               </button>
 
@@ -436,7 +436,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                 <div
                   role="menu"
                   aria-label="Account menu"
-                  className="absolute right-0 mt-2 w-72 rounded-2xl bg-card border border-subtle shadow-2xl p-3 z-50 space-y-2.5"
+                  className="absolute right-0 top-full mt-2 w-72 rounded-2xl bg-card border border-subtle shadow-2xl p-3 z-50 space-y-2.5"
                 >
                   {/* Profile Card Header: Tap PFP inside card to Expand & View / Close */}
                   <div className="flex items-center gap-3 p-2 rounded-xl bg-app/70 border border-subtle">

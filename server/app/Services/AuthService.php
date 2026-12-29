@@ -120,6 +120,7 @@ final class AuthService
         $this->users->markEmailVerified($userId);
         $this->rateLimits->clearWindow('otp_verify', $nonceKey);
         $this->rateLimits->recordAuditEvent($userId, 'email_verified', $ip, $userAgent);
+        Mailer::sendWelcomeEmail((string) $user['email'], (string) ($user['first_name'] ?: $user['full_name']));
 
         return $this->issueSessionForUser($userId, false, $ip, $userAgent, 'Email verified and signed in.');
     }
@@ -294,7 +295,15 @@ final class AuthService
 
         $userId = (int) $user['id'];
         $this->users->updatePassword($userId, Security::hashPassword($newPassword));
+        $this->settings->recordPasswordChange($userId, 'forgot_reset', $ip, $userAgent);
         $this->rateLimits->recordAuditEvent($userId, 'password_reset_completed', $ip, $userAgent);
+        Mailer::sendAccountNoticeEmail(
+            (string) $user['email'],
+            (string) $user['full_name'],
+            'PrepOS Password Reset Successful',
+            'Your PrepOS password has been reset',
+            'Your password was successfully reset via OTP recovery. You can now sign in with your new password.'
+        );
 
         return ['ok' => true, 'status' => 200, 'message' => 'Password updated. You may now sign in.'];
     }

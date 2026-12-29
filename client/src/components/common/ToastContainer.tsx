@@ -14,23 +14,28 @@ export function ToastContainer() {
   };
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0">
+    <div
+      aria-live="polite"
+      data-testid="top-center-notifications"
+      className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 max-w-md w-full pointer-events-none px-4"
+    >
       {toasts.map((toast) => (
         <div
           key={toast.id}
           role="status"
-          className="pointer-events-auto flex items-start gap-3 p-3.5 rounded-xl bg-card border border-subtle shadow-lg"
+          className="pointer-events-auto w-full flex items-start gap-3 p-3.5 rounded-2xl bg-card/95 backdrop-blur-md border border-subtle shadow-2xl"
         >
           {icons[toast.variant]}
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-main">{toast.title}</p>
+            <p className="text-sm font-semibold text-main">{toast.title}</p>
             {toast.description && <p className="text-xs text-muted mt-0.5">{toast.description}</p>}
           </div>
           <button
             type="button"
             onClick={() => dismiss(toast.id)}
-            className="text-muted hover:text-main p-0.5 rounded"
-            aria-label="Dismiss notification"
+            className="text-muted hover:text-main p-1 rounded-lg hover:bg-app transition-colors"
+            aria-label="Close notification"
+            title="Close notification"
           >
             <X className="w-4 h-4" />
           </button>
@@ -39,4 +44,3 @@ export function ToastContainer() {
     </div>
   );
 }
-

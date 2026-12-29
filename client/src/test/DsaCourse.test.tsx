@@ -213,9 +213,8 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
       expect(screen.getByText(/day 1 active/i)).toBeInTheDocument();
     });
 
-    fireEvent.change(screen.getByLabelText(/status for addition of two numbers/i), {
-      target: { value: 'solved' },
-    });
+    fireEvent.click(screen.getByRole('button', { name: /status for addition of two numbers/i }));
+    fireEvent.click(screen.getByRole('option', { name: /^solved$/i }));
 
     await waitFor(() => {
       expect(patchSpy).toHaveBeenCalledWith('/dsa/questions/100', { status: 'solved' });
@@ -232,8 +231,10 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
       );
     });
 
-    fireEvent.change(screen.getByLabelText(/filter by topic/i), { target: { value: 'Math' } });
-    fireEvent.change(screen.getByLabelText(/sort questions/i), { target: { value: 'name_asc' } });
+    fireEvent.click(screen.getByRole('button', { name: /filter by topic/i }));
+    fireEvent.click(screen.getByRole('option', { name: /^math$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /sort questions/i }));
+    fireEvent.click(screen.getByRole('option', { name: /^name \(a-z\)$/i }));
 
     await waitFor(() => {
       expect(getSpy).toHaveBeenCalledWith(

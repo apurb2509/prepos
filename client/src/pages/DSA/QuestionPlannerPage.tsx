@@ -4,6 +4,7 @@ import { FileSpreadsheet, ListPlus, PlusCircle, Upload } from 'lucide-react';
 import { api, ensureCsrfToken } from '../../services/api';
 import { useToastStore } from '../../store/toastStore';
 import { Button } from '../../components/common/Button';
+import { SmoothSelect } from '../../components/common/SmoothSelect';
 import { Card } from '../../components/common/Card';
 import { Input } from '../../components/common/Input';
 
@@ -181,19 +182,18 @@ export function QuestionPlannerPage() {
             />
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label htmlFor="planner-q-difficulty" className="block text-xs font-medium text-muted">Difficulty</label>
-                <select
-                  id="planner-q-difficulty"
-                  value={difficulty}
-                  onChange={(e) => setDifficulty(e.target.value as 'easy' | 'moderate' | 'hard')}
-                  className="w-full px-3 py-2.5 text-sm rounded-xl bg-app border border-subtle text-main"
-                >
-                  <option value="easy">Easy</option>
-                  <option value="moderate">Medium</option>
-                  <option value="hard">Hard</option>
-                </select>
-              </div>
+              <SmoothSelect
+                id="planner-q-difficulty"
+                label="Difficulty"
+                ariaLabel="Difficulty"
+                value={difficulty}
+                onChange={(val) => setDifficulty(val as 'easy' | 'moderate' | 'hard')}
+                options={[
+                  { value: 'easy', label: 'Easy' },
+                  { value: 'moderate', label: 'Medium' },
+                  { value: 'hard', label: 'Hard' },
+                ]}
+              />
               <Input
                 id="planner-q-topic"
                 label="Topic"

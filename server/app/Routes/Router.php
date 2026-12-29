@@ -165,6 +165,16 @@ final class Router
                 return;
             }
 
+            if ($method === 'POST' && $path === '/api/settings/password/request-otp') {
+                (new SettingsController())->requestPasswordOtp($request);
+                return;
+            }
+
+            if ($method === 'POST' && $path === '/api/settings/password/confirm') {
+                (new SettingsController())->confirmPasswordOtp($request);
+                return;
+            }
+
             if ($method === 'DELETE' && $path === '/api/settings/sessions') {
                 (new SettingsController())->logoutOtherSessions($request);
                 return;

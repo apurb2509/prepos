@@ -3,6 +3,8 @@ export type ProgrammingLanguage = 'java' | 'python' | 'cpp';
 
 export interface User {
   id: number;
+  first_name?: string | null;
+  last_name?: string | null;
   full_name: string;
   username: string;
   username_change_count?: number;

@@ -17,7 +17,7 @@ final class CompilerService
     private const MAX_SOURCE_BYTES = 65536;
     private const MAX_OUTPUT_BYTES = 65536;
     private const COMPILE_TIMEOUT_MS = 25000;
-    private const RUN_TIMEOUT_MS = 3500;
+    private const RUN_TIMEOUT_MS = 5000;
     private ?string $extraBinPath = null;
 
     public function getStatus(): array
@@ -400,7 +400,10 @@ final class CompilerService
     private function probeExecutable(array $candidates, string $flag): array
     {
         foreach ($candidates as $cand) {
-            $res = $this->runBoundedProcess([$cand, $flag], sys_get_temp_dir(), '', 2000);
+            if ((str_contains($cand, '\\') || str_contains($cand, '/')) && !is_file($cand)) {
+                continue;
+            }
+            $res = $this->runBoundedProcess([$cand, $flag], sys_get_temp_dir(), '', 5000);
             $text = trim($res['stdout'] ?: $res['stderr']);
             if ($res['exit_code'] === 0 && $text !== '') {
                 $firstLine = strtok($text, "\r\n") ?: $text;

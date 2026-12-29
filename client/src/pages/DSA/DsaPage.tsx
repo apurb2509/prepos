@@ -32,6 +32,7 @@ import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { EmptyState } from '../../components/common/EmptyState';
 import { Skeleton } from '../../components/common/Skeleton';
+import { SmoothSelect } from '../../components/common/SmoothSelect';
 import {
   CodeWorkbench,
 } from '../../components/dsa/CodeWorkbench';
@@ -618,71 +619,71 @@ export function DsaPage() {
               />
             </div>
 
-            <select
-              aria-label="Filter by topic"
+            <SmoothSelect
+              ariaLabel="Filter by topic"
               value={libTopic}
-              onChange={(e) => setLibTopic(e.target.value)}
-              className="px-2.5 py-2 text-xs rounded-xl bg-app border border-subtle text-main focus:outline-none focus:border-primary"
-            >
-              <option value="">All Topics</option>
-              {libTopics.map((topicName) => (
-                <option key={topicName} value={topicName}>
-                  {topicName}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setLibTopic(val)}
+              buttonClassName="!py-2 !px-2.5 !text-xs"
+              options={[
+                { value: '', label: 'All Topics' },
+                ...libTopics.map((topicName) => ({ value: topicName, label: topicName })),
+              ]}
+            />
 
-            <select
-              aria-label="Filter by difficulty"
+            <SmoothSelect
+              ariaLabel="Filter by difficulty"
               value={libDifficulty}
-              onChange={(e) => setLibDifficulty(e.target.value)}
-              className="px-2.5 py-2 text-xs rounded-xl bg-app border border-subtle text-main focus:outline-none focus:border-primary"
-            >
-              <option value="">All Difficulties</option>
-              <option value="easy">Easy</option>
-              <option value="moderate">Medium</option>
-              <option value="hard">Hard</option>
-            </select>
+              onChange={(val) => setLibDifficulty(val)}
+              buttonClassName="!py-2 !px-2.5 !text-xs"
+              options={[
+                { value: '', label: 'All Difficulties' },
+                { value: 'easy', label: 'Easy' },
+                { value: 'moderate', label: 'Medium' },
+                { value: 'hard', label: 'Hard' },
+              ]}
+            />
 
-            <select
-              aria-label="Filter by phase"
+            <SmoothSelect
+              ariaLabel="Filter by phase"
               value={libPhase}
-              onChange={(e) => setLibPhase(e.target.value)}
-              className="px-2.5 py-2 text-xs rounded-xl bg-app border border-subtle text-main focus:outline-none focus:border-primary"
-            >
-              <option value="">All Phases</option>
-              {phases.map((p) => (
-                <option key={p.week_number} value={String(p.week_number)}>
-                  Phase-{p.week_number}: {p.topic_label}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setLibPhase(val)}
+              buttonClassName="!py-2 !px-2.5 !text-xs"
+              options={[
+                { value: '', label: 'All Phases' },
+                ...phases.map((p) => ({
+                  value: String(p.week_number),
+                  label: `Phase-${p.week_number}: ${p.topic_label}`,
+                })),
+              ]}
+            />
 
             <div className="grid grid-cols-2 gap-2">
-              <select
-                aria-label="Filter by status"
+              <SmoothSelect
+                ariaLabel="Filter by status"
                 value={libStatus}
-                onChange={(e) => setLibStatus(e.target.value)}
-                className="px-2 py-2 text-xs rounded-xl bg-app border border-subtle text-main focus:outline-none focus:border-primary"
-              >
-                <option value="">All Status</option>
-                <option value="not_started">Not Started</option>
-                <option value="attempted">Attempted</option>
-                <option value="solved">Solved</option>
-                <option value="needs_revision">Revision</option>
-              </select>
+                onChange={(val) => setLibStatus(val)}
+                buttonClassName="!py-2 !px-2 !text-xs"
+                options={[
+                  { value: '', label: 'All Status' },
+                  { value: 'not_started', label: 'Not Started' },
+                  { value: 'attempted', label: 'Attempted' },
+                  { value: 'solved', label: 'Solved' },
+                  { value: 'needs_revision', label: 'Revision' },
+                ]}
+              />
 
-              <select
-                aria-label="Sort questions"
+              <SmoothSelect
+                ariaLabel="Sort questions"
                 value={libSort}
-                onChange={(e) => setLibSort(e.target.value)}
-                className="px-2 py-2 text-xs rounded-xl bg-app border border-subtle text-main focus:outline-none focus:border-primary"
-              >
-                <option value="day_asc">Phase Order</option>
-                <option value="name_asc">Name (A-Z)</option>
-                <option value="name_desc">Name (Z-A)</option>
-                <option value="difficulty_asc">Difficulty</option>
-              </select>
+                onChange={(val) => setLibSort(val)}
+                buttonClassName="!py-2 !px-2 !text-xs"
+                options={[
+                  { value: 'day_asc', label: 'Phase Order' },
+                  { value: 'name_asc', label: 'Name (A-Z)' },
+                  { value: 'name_desc', label: 'Name (Z-A)' },
+                  { value: 'difficulty_asc', label: 'Difficulty' },
+                ]}
+              />
             </div>
           </div>
 
@@ -746,21 +747,19 @@ export function DsaPage() {
                             <Badge variant={meta.badge}>{meta.label}</Badge>
                           </td>
                           <td className="py-2.5 px-2">
-                            <select
-                              aria-label={`Library status for ${q.title}`}
+                            <SmoothSelect
+                              ariaLabel={`Library status for ${q.title}`}
                               value={q.status}
                               disabled={updatingQuestionId === q.id}
-                              onChange={(e) =>
-                                void handleStatusChange(q.id, e.target.value as QuestionStatus)
+                              onChange={(val) =>
+                                void handleStatusChange(q.id, val as QuestionStatus)
                               }
-                              className="px-2 py-1 rounded-lg bg-app border border-subtle text-main text-xs"
-                            >
-                              {Object.entries(STATUS_LABEL).map(([val, lbl]) => (
-                                <option key={val} value={val}>
-                                  {lbl}
-                                </option>
-                              ))}
-                            </select>
+                              buttonClassName="!py-1 !px-2 !text-xs !rounded-lg min-w-[125px]"
+                              options={Object.entries(STATUS_LABEL).map(([val, lbl]) => ({
+                                value: val,
+                                label: lbl,
+                              }))}
+                            />
                           </td>
                           <td className="py-2.5 px-2 text-right whitespace-nowrap">
                             <div className="inline-flex items-center justify-end gap-1.5">
@@ -964,23 +963,21 @@ function DailyQuestionCard({
             </a>
           </div>
 
-          <select
-            aria-label={`Status for ${item.title}`}
+          <SmoothSelect
+            ariaLabel={`Status for ${item.title}`}
             value={item.status}
             disabled={busy}
-            onChange={(e) => onStatusChange(e.target.value as QuestionStatus)}
-            className={`px-2.5 py-1 rounded-xl text-xs font-semibold border focus:outline-none ${
+            onChange={(val) => onStatusChange(val as QuestionStatus)}
+            buttonClassName={`!py-1 !px-2.5 !text-xs font-semibold min-w-[130px] ${
               isSolved
-                ? 'bg-success/15 text-success border-success/40'
-                : 'bg-app text-main border-subtle'
+                ? '!bg-success/15 !text-success !border-success/40'
+                : ''
             }`}
-          >
-            {Object.entries(STATUS_LABEL).map(([val, lbl]) => (
-              <option key={val} value={val}>
-                {lbl}
-              </option>
-            ))}
-          </select>
+            options={Object.entries(STATUS_LABEL).map(([val, lbl]) => ({
+              value: val,
+              label: lbl,
+            }))}
+          />
         </div>
 
         {editingNotes ? (

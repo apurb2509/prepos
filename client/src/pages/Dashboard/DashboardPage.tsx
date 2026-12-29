@@ -30,6 +30,7 @@ import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { Skeleton } from '../../components/common/Skeleton';
+import { SmoothSelect } from '../../components/common/SmoothSelect';
 import { EmptyState } from '../../components/common/EmptyState';
 
 const DASHBOARD_CACHE_KEY = 'prepos_dashboard_cache';
@@ -305,18 +306,19 @@ export function DashboardPage() {
               placeholder="Add custom preparation task..."
               className="flex-1 px-3 py-2 text-sm rounded-xl bg-app border border-subtle text-main placeholder:text-muted/60 focus:outline-none focus:border-primary"
             />
-            <select
+            <SmoothSelect
+              ariaLabel="Task category"
               value={newTaskCategory}
-              onChange={(e) => setNewTaskCategory(e.target.value as TaskItem['category'])}
-              className="px-2.5 py-2 text-xs rounded-xl bg-app border border-subtle text-main"
-              aria-label="Task category"
-            >
-              <option value="custom">Custom</option>
-              <option value="dsa">DSA</option>
-              <option value="cs">CS</option>
-              <option value="revision">Revision</option>
-              <option value="placement">Placement</option>
-            </select>
+              onChange={(val) => setNewTaskCategory(val as TaskItem['category'])}
+              buttonClassName="!py-2 !px-2.5 !text-xs min-w-[110px]"
+              options={[
+                { value: 'custom', label: 'Custom' },
+                { value: 'dsa', label: 'DSA' },
+                { value: 'cs', label: 'CS' },
+                { value: 'revision', label: 'Revision' },
+                { value: 'placement', label: 'Placement' },
+              ]}
+            />
             <Button type="submit" size="sm" loading={submittingTask} aria-label="Add task">
               <Plus className="w-4 h-4" />
             </Button>

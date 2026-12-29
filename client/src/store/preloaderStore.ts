@@ -8,7 +8,7 @@ interface PreloaderState {
 }
 
 export const usePreloaderStore = create<PreloaderState>((set) => ({
-  phase: 'done',
+  phase: 'scrambling',
   setPhase: (phase) => set({ phase }),
 }));
 

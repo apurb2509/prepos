@@ -15,6 +15,7 @@ final class StatelessOtpService
 {
     public const PURPOSE_EMAIL_VERIFY = 'email_verify';
     public const PURPOSE_PASSWORD_RESET = 'password_reset';
+    public const PURPOSE_PASSWORD_CHANGE = 'password_change';
 
     /**
      * @return array{otp_code: string, challenge_token: string, masked_email: string, expires_in_seconds: int}

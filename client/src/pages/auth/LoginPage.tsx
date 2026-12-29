@@ -843,11 +843,12 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                           setTypedLength(e.target.value.length);
                         }}
                       />
-                      <div>
+                      <div className="relative group/regucaution">
                         <Input
                           id="reg-username"
                           label="Username"
                           placeholder="username_tech"
+                          title="Caution: Username can only be changed once after registration and stays locked for 7+ days."
                           tabIndex={isRegister ? 0 : -1}
                           className={`!py-1.5 !px-2.5 !text-xs ${inputBaseClass}`}
                           error={
@@ -868,6 +869,12 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                             setTypedLength(e.target.value.length);
                           }}
                         />
+                        <div
+                          role="note"
+                          className="hidden group-hover/regucaution:block absolute right-0 -top-9 z-30 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-[10px] font-semibold shadow-md whitespace-nowrap"
+                        >
+                          Caution: Username can only be changed once (cannot be changed for 7 days / one-time only).
+                        </div>
                         {regUsernameCheck === 'available' && (
                           <p className="text-[10px] font-semibold text-emerald-700 mt-0.5 pl-1">
                             Username available

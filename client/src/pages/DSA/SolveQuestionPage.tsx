@@ -27,6 +27,7 @@ import type { QuestionDifficulty, QuestionStatus } from '../../types';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { Skeleton } from '../../components/common/Skeleton';
+import { SmoothSelect } from '../../components/common/SmoothSelect';
 
 type CompilerLang = 'python' | 'java' | 'cpp';
 
@@ -746,22 +747,20 @@ export function SolveQuestionPage() {
           )}
 
           {/* Status Selector */}
-          <select
-            aria-label="Solve status"
+          <SmoothSelect
+            ariaLabel="Solve status"
             value={question.status}
-            onChange={(e) => void handleStatusUpdate(e.target.value as QuestionStatus)}
-            className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border focus:outline-none ${
+            onChange={(val) => void handleStatusUpdate(val as QuestionStatus)}
+            buttonClassName={`!py-1.5 !px-2.5 !text-xs font-semibold min-w-[130px] ${
               question.status === 'solved'
-                ? 'bg-success/15 text-success border-success/40'
-                : 'bg-app text-main border-subtle'
+                ? '!bg-success/15 !text-success !border-success/40'
+                : ''
             }`}
-          >
-            {Object.entries(STATUS_LABEL).map(([val, lbl]) => (
-              <option key={val} value={val}>
-                {lbl}
-              </option>
-            ))}
-          </select>
+            options={Object.entries(STATUS_LABEL).map(([val, lbl]) => ({
+              value: val,
+              label: lbl,
+            }))}
+          />
 
           {/* Smooth Extended Tab-Pill Language Guide */}
           <div

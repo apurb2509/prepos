@@ -36,6 +36,33 @@ final class SettingsRepository
         ];
     }
 
+    public function recordPasswordChange(int $userId, string $method, string $ip, string $userAgent): void
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO password_change_history (user_id, method, ip_address, user_agent, changed_at)
+             VALUES (:uid, :method, :ip, :ua, NOW())'
+        );
+        $stmt->execute([
+            'uid' => $userId,
+            'method' => substr($method, 0, 32),
+            'ip' => substr($ip, 0, 45),
+            'ua' => substr($userAgent, 0, 255),
+        ]);
+    }
+
+    public function getPasswordChangeHistory(int $userId, int $limit = 15): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id, method, ip_address, user_agent, changed_at
+             FROM password_change_history
+             WHERE user_id = :uid
+             ORDER BY changed_at DESC, id DESC
+             LIMIT ' . max(1, min(50, $limit))
+        );
+        $stmt->execute(['uid' => $userId]);
+        return $stmt->fetchAll();
+    }
+
     public function updateProfile(int $userId, array $data): void
     {
         $this->db->beginTransaction();

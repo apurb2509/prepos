@@ -31,9 +31,10 @@ Response format:
 - `PATCH /api/dashboard/tasks/{id}/toggle` — Toggle task completion
 - `GET /api/settings` — Fetch profile, settings, and active sessions
 - `GET /api/settings/check-username?username=...` — Live DB username availability + one-time change eligibility check
-- `PUT /api/settings/profile` — Update user profile, PFP avatar (set/replace/remove), and one-time username change
+- `PUT /api/settings/profile` — Update user profile, PFP avatar (set/replace/remove), and one-time username change (sends notice email)
 - `PUT /api/settings/preferences` — Update appearance, DSA, exam, calendar, and notification settings
-- `PUT /api/settings/password` — Change password
+- `POST /api/settings/password/request-otp` — Send 6-digit email OTP to confirm password change in Settings
+- `POST /api/settings/password/confirm` — Verify OTP, update password, log `password_change_history`, and send confirmation email
 - `DELETE /api/settings/sessions` — Logout all other sessions
 - `GET /api/settings/export` — Export account data (JSON or CSV)
 
