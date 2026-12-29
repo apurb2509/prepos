@@ -9,6 +9,7 @@ import { api, ensureCsrfToken } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 import { useToastStore } from '../../store/toastStore';
 import { BrandLogo } from '../../components/common/BrandLogo';
+import { MiloMascot, type MiloMood } from '../../components/auth/MiloMascot';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
 
@@ -25,6 +26,8 @@ export function LoginPage() {
   const setSessionData = useAuthStore((s) => s.setSessionData);
   const pushToast = useToastStore((s) => s.push);
   const [showPassword, setShowPassword] = useState(false);
+  const [focusedField, setFocusedField] = useState<'none' | 'identifier' | 'password'>('none');
+  const [identifierLength, setIdentifierLength] = useState(0);
 
   const {
     register,
@@ -34,6 +37,16 @@ export function LoginPage() {
     resolver: zodResolver(loginSchema),
     defaultValues: { identifier: '', password: '', remember_me: false },
   });
+
+  const identifierField = register('identifier');
+  const passwordField = register('password');
+
+  const miloMood: MiloMood =
+    focusedField === 'password'
+      ? 'hiding_eyes'
+      : focusedField === 'identifier'
+        ? 'watching'
+        : 'greeting';
 
   const onSubmit = async (values: LoginValues) => {
     try {
@@ -52,97 +65,126 @@ export function LoginPage() {
   };
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center p-4 overflow-hidden bg-[#F7F8FC] text-[#172033]">
-      {/* Crisp background photo with subtle softening only */}
+    <div className="relative min-h-screen flex items-center justify-center p-4 sm:p-6 overflow-hidden bg-[#F7F8FC] text-[#172033]">
+      {/* Sharp workspace background photo */}
       <img
         src={landingImage}
         alt=""
         aria-hidden="true"
-        className="absolute inset-0 w-full h-full object-cover object-center scale-[1.01] blur-[1.5px]"
+        className="absolute inset-0 w-full h-full object-cover object-center scale-[1.01] blur-[1px]"
       />
 
-      {/* Clean white-theme veil so photo remains clear and text stays high-contrast */}
+      {/* Light veil keeping photo visible beneath the glass card */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-b from-white/80 via-[#F7F8FC]/60 to-white/80"
+        className="absolute inset-0 bg-gradient-to-b from-white/65 via-white/35 to-white/60"
       />
 
-      <div className="relative z-10 w-full max-w-md space-y-6">
-        {/* PrepOS brand header above the login box */}
+      <div className="relative z-10 w-full max-w-4xl space-y-6">
+        {/* PrepOS brand header above the login area */}
         <div className="text-center space-y-2">
           <div className="inline-flex justify-center">
             <BrandLogo size="md" variant="light" />
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-[#172033]">
+          <h1 className="text-xl font-bold tracking-tight text-[#12165c]">
             Sign in to your workspace
           </h1>
-          <p className="text-sm font-medium text-[#475569]">
+          <p className="text-sm font-medium text-[#334155]">
             Prepare with purpose. Practice with discipline. Perform with confidence.
           </p>
         </div>
 
-        {/* Translucent white glassmorphism login card */}
-        <div className="rounded-2xl bg-white/75 backdrop-blur-xl border border-white/90 shadow-[0_20px_50px_rgba(15,23,42,0.12)] p-6">
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 [&_label]:!text-[#334155]" noValidate>
-            <Input
-              label="Email or Username"
-              placeholder="you@example.com or username"
-              autoComplete="username"
-              className="!bg-white/85 !text-[#172033] !border-[#CBD5E1] placeholder:!text-[#94A3B8] focus:!border-[#4263EB] focus:!ring-[#4263EB]/20 [&+p]:!text-[#DC2626]"
-              error={errors.identifier?.message}
-              {...register('identifier')}
-            />
+        {/* Milo Mascot + Frosted Glass Login Box */}
+        <div className="flex flex-col md:flex-row items-center justify-center gap-6 md:gap-10">
+          <div className="shrink-0">
+            <MiloMascot mood={miloMood} lookProgress={Math.min(1, identifierLength / 24)} />
+          </div>
 
-            <div className="relative">
-              <Input
-                label="Password"
-                type={showPassword ? 'text' : 'password'}
-                placeholder="••••••••"
-                autoComplete="current-password"
-                className="!bg-white/85 !text-[#172033] !border-[#CBD5E1] placeholder:!text-[#94A3B8] focus:!border-[#4263EB] focus:!ring-[#4263EB]/20"
-                error={errors.password?.message}
-                {...register('password')}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-3 top-[30px] text-[#64748B] hover:text-[#172033] p-1"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+          <div className="w-full max-w-md space-y-4">
+            <div className="rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.16)] p-6 sm:p-7">
+              <form
+                onSubmit={handleSubmit(onSubmit)}
+                className="space-y-4 [&_label]:!text-[#1E293B] [&_label]:!font-semibold"
+                noValidate
               >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-
-            <div className="flex items-center justify-between text-xs">
-              <label className="inline-flex items-center gap-2 text-[#475569] font-medium cursor-pointer">
-                <input
-                  type="checkbox"
-                  className="rounded border-[#CBD5E1] bg-white text-[#4263EB] focus:ring-[#4263EB]"
-                  {...register('remember_me')}
+                <Input
+                  label="Email or Username"
+                  placeholder="you@example.com or username"
+                  autoComplete="username"
+                  className="!bg-white/65 backdrop-blur-md !text-[#0F172A] !border-white/85 placeholder:!text-[#64748B] focus:!border-[#12165c] focus:!ring-[#12165c]/20 [&+p]:!text-[#DC2626]"
+                  error={errors.identifier?.message}
+                  name={identifierField.name}
+                  ref={identifierField.ref}
+                  onFocus={() => setFocusedField('identifier')}
+                  onBlur={(e) => {
+                    identifierField.onBlur(e);
+                    setFocusedField((prev) => (prev === 'identifier' ? 'none' : prev));
+                  }}
+                  onChange={(e) => {
+                    identifierField.onChange(e);
+                    setIdentifierLength(e.target.value.length);
+                  }}
                 />
-                <span>Remember me for 30 days</span>
-              </label>
-              <Link to="/forgot-password" className="text-[#4263EB] hover:underline font-semibold">
-                Forgot password?
-              </Link>
+
+                <div className="relative">
+                  <Input
+                    label="Password"
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="••••••••"
+                    autoComplete="current-password"
+                    className="!bg-white/65 backdrop-blur-md !text-[#0F172A] !border-white/85 placeholder:!text-[#64748B] focus:!border-[#12165c] focus:!ring-[#12165c]/20 [&+p]:!text-[#DC2626]"
+                    error={errors.password?.message}
+                    name={passwordField.name}
+                    ref={passwordField.ref}
+                    onFocus={() => setFocusedField('password')}
+                    onBlur={(e) => {
+                      passwordField.onBlur(e);
+                      setFocusedField((prev) => (prev === 'password' ? 'none' : prev));
+                    }}
+                    onChange={passwordField.onChange}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-3 top-[30px] text-[#475569] hover:text-[#12165c] p-1"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between text-xs">
+                  <label className="inline-flex items-center gap-2 text-[#1E293B] font-medium cursor-pointer">
+                    <input
+                      type="checkbox"
+                      className="rounded border-white/80 bg-white/75 accent-[#12165c] focus:ring-[#12165c]"
+                      {...register('remember_me')}
+                    />
+                    <span>Remember me for 30 days</span>
+                  </label>
+                  <Link to="/forgot-password" className="text-[#12165c] hover:underline font-semibold">
+                    Forgot password?
+                  </Link>
+                </div>
+
+                <Button
+                  type="submit"
+                  className="w-full !bg-[#12165c] hover:!bg-[#1b217a] !text-white shadow-lg shadow-[#12165c]/25"
+                  loading={isSubmitting}
+                >
+                  Sign In
+                </Button>
+              </form>
             </div>
 
-            <Button
-              type="submit"
-              className="w-full !bg-[#4263EB] hover:!bg-[#3B5BDB] !text-white shadow-md shadow-[#4263EB]/20"
-              loading={isSubmitting}
-            >
-              Sign In
-            </Button>
-          </form>
+            <p className="text-center text-xs font-medium text-[#1E293B]">
+              New to PrepOS?{' '}
+              <Link to="/register" className="text-[#12165c] font-bold hover:underline">
+                Create your account
+              </Link>
+            </p>
+          </div>
         </div>
-
-        <p className="text-center text-xs font-medium text-[#475569]">
-          New to PrepOS?{' '}
-          <Link to="/register" className="text-[#4263EB] font-semibold hover:underline">
-            Create your account
-          </Link>
-        </p>
       </div>
     </div>
   );

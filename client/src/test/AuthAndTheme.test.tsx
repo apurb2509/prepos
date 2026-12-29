@@ -61,5 +61,23 @@ describe('PrepOS Auth & Design System', () => {
     useThemeStore.getState().setTheme('dark');
     expect(document.documentElement.classList.contains('dark')).toBe(true);
   });
+
+  it('shows Milo waving and greeting, watching identifier, and hiding eyes on password', () => {
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>
+    );
+
+    const milo = screen.getByTestId('milo-mascot');
+    expect(milo).toHaveAttribute('data-milo-state', 'greeting');
+    expect(screen.getByText(/hey, i'm milo!/i)).toBeInTheDocument();
+
+    fireEvent.focus(screen.getByLabelText(/email or username/i));
+    expect(milo).toHaveAttribute('data-milo-state', 'watching');
+
+    fireEvent.focus(screen.getByLabelText(/^password$/i));
+    expect(milo).toHaveAttribute('data-milo-state', 'hiding_eyes');
+  });
 });
 
