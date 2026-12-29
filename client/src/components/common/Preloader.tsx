@@ -152,17 +152,8 @@ export function Preloader() {
         transition: 'transform 750ms cubic-bezier(0.76, 0, 0.24, 1)',
       }}
     >
-      {/* Minimalistic technical pattern backdrop */}
+      {/* Minimalistic technical pattern backdrop on plain white */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        {/* Corner mist */}
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(circle at 0% 0%, rgba(99, 102, 241, 0.22), transparent 46%), radial-gradient(circle at 100% 100%, rgba(99, 102, 241, 0.22), transparent 46%)',
-          }}
-        />
-
         {/* Architectural grid faded softly around center */}
         <div
           className="absolute inset-0"
