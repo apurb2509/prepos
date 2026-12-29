@@ -40,6 +40,11 @@ describe('PrepOS Auth & Design System', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /show password/i }));
     expect(passwordInput.type).toBe('text');
+
+    const forgotLink = screen.getByRole('link', { name: /forgot password\?/i });
+    expect(forgotLink).toHaveAttribute('href', '/forgot-password');
+    expect(forgotLink).toHaveAttribute('target', '_blank');
+    expect(forgotLink).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
   it('validates mismatched passwords on register page', async () => {

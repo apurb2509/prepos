@@ -534,6 +534,8 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                       </label>
                       <Link
                         to="/forgot-password"
+                        target="_blank"
+                        rel="noopener noreferrer"
                         tabIndex={isRegister ? -1 : 0}
                         className="text-[#12165c] hover:underline font-semibold"
                       >
