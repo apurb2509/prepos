@@ -31,6 +31,7 @@ export function RegisterPage() {
     defaultValues: {
       country_code: '+91',
       gender: 'M',
+      dob: '2004-01-15',
       security_question: SECURITY_QUESTIONS[0],
       terms_accepted: false,
     },

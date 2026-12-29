@@ -150,6 +150,13 @@ describe('PrepOS Auth & Design System', () => {
     ).toHaveLength(6);
     expect(screen.getByLabelText(/i agree to the terms and conditions/i)).toBeInTheDocument();
 
+    const dobBtn = screen.getByRole('button', { name: /date of birth/i });
+    expect(dobBtn).toHaveTextContent('DD/MM/YYYY');
+    fireEvent.click(dobBtn);
+    expect(screen.getByRole('dialog', { name: /choose date of birth/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^15$/ }));
+    expect(dobBtn).toHaveTextContent('15/01/2004');
+
     fireEvent.focus(screen.getByLabelText(/create password/i));
     expect(screen.getByTestId('milo-mascot')).toHaveAttribute('data-milo-state', 'hiding_eyes');
 

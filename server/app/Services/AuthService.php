@@ -48,6 +48,7 @@ final class AuthService
             'email' => trim((string) $input['email']),
             'phone' => trim((string) ($input['phone'] ?? '')),
             'gender' => $input['gender'] ?? null,
+            'dob' => trim((string) ($input['dob'] ?? '')),
             'password_hash' => Security::hashPassword((string) $input['password']),
             'security_question' => Security::sanitizeText((string) ($input['security_question'] ?? ''), 255),
             'security_answer_hash' => $securityAnswer !== '' ? Security::hashPassword($securityAnswer) : null,

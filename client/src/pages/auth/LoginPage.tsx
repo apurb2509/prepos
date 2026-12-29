@@ -31,6 +31,7 @@ import {
 } from '../../utils/authSchemas';
 import { AvatarCropModal } from '../../components/auth/AvatarCropModal';
 import { AvatarPreviewModal } from '../../components/auth/AvatarPreviewModal';
+import { DobCalendarField } from '../../components/auth/DobCalendarField';
 import { MiloMascot, type MiloMood } from '../../components/auth/MiloMascot';
 import { Button } from '../../components/common/Button';
 import { ErrorBubble } from '../../components/common/ErrorBubble';
@@ -150,6 +151,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
       country_code: '+91',
       phone: '',
       gender: 'M',
+      dob: '',
       security_question: SECURITY_QUESTIONS[0],
       security_answer: '',
       password: '',
@@ -159,6 +161,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
   });
 
   const selectedGender = registerForm.watch('gender');
+  const selectedDob = registerForm.watch('dob');
   const genderIndex = Math.max(0, GENDERS.indexOf(selectedGender));
 
   const identifierField = loginForm.register('identifier');
@@ -640,7 +643,52 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                       </div>
                     </div>
 
-                    {/* Row 3: Security Question */}
+                    {/* Row 3: Gender (M / F / Others Tab Pill) + Date of Birth (Calendar DD/MM/YYYY) */}
+                    <div className="grid grid-cols-1 sm:grid-cols-[1.15fr_0.85fr] gap-2.5 items-end">
+                      <div className="space-y-1">
+                        <span className="block text-[11px] font-semibold text-[#1E293B]">Gender</span>
+                        <div
+                          role="tablist"
+                          aria-label="Gender"
+                          className="relative grid grid-cols-3 w-full rounded-xl bg-white/60 border border-white/85 p-0.5 select-none"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(33.333%-2px)] rounded-[10px] bg-[#12165c] shadow-sm transition-transform duration-200 ease-out"
+                            style={{ transform: `translateX(${genderIndex * 100}%)` }}
+                          />
+                          {GENDERS.map((g) => (
+                            <button
+                              key={g}
+                              type="button"
+                              role="tab"
+                              aria-selected={selectedGender === g}
+                              tabIndex={isRegister ? 0 : -1}
+                              onClick={() => registerForm.setValue('gender', g)}
+                              className={`relative z-10 py-1 text-[11px] font-semibold rounded-[10px] transition-colors ${
+                                selectedGender === g
+                                  ? 'text-white'
+                                  : 'text-[#334155] hover:text-[#12165c]'
+                              }`}
+                            >
+                              {g}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <DobCalendarField
+                        value={selectedDob}
+                        onChange={(iso) =>
+                          registerForm.setValue('dob', iso, { shouldValidate: true })
+                        }
+                        error={registerForm.formState.errors.dob?.message}
+                        tabIndex={isRegister ? 0 : -1}
+                        jitter={jitterActive}
+                      />
+                    </div>
+
+                    {/* Row 4: Security Question */}
                     <div className="space-y-1 relative group">
                       <label htmlFor="reg-security-q" className="block text-[11px] font-semibold text-[#1E293B]">
                         Security Question (Required)
@@ -757,39 +805,6 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                         onBlur={regConfirm.onBlur}
                         onChange={regConfirm.onChange}
                       />
-                    </div>
-
-                    {/* Row 6: Gender M / F / Others (Sliding Tab Pill Guide) */}
-                    <div className="flex items-center justify-start gap-3">
-                      <span className="text-[11px] font-semibold text-[#1E293B]">Gender</span>
-                      <div
-                        role="tablist"
-                        aria-label="Gender"
-                        className="relative grid grid-cols-3 w-56 rounded-xl bg-white/60 border border-white/85 p-0.5 select-none"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(33.333%-2px)] rounded-[10px] bg-[#12165c] shadow-sm transition-transform duration-200 ease-out"
-                          style={{ transform: `translateX(${genderIndex * 100}%)` }}
-                        />
-                        {GENDERS.map((g) => (
-                          <button
-                            key={g}
-                            type="button"
-                            role="tab"
-                            aria-selected={selectedGender === g}
-                            tabIndex={isRegister ? 0 : -1}
-                            onClick={() => registerForm.setValue('gender', g)}
-                            className={`relative z-10 py-1 text-[11px] font-semibold rounded-[10px] transition-colors ${
-                              selectedGender === g
-                                ? 'text-white'
-                                : 'text-[#334155] hover:text-[#12165c]'
-                            }`}
-                          >
-                            {g}
-                          </button>
-                        ))}
-                      </div>
                     </div>
 
                     {/* Row 7: I agree to the Terms and Conditions */}

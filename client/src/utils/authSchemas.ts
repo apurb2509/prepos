@@ -42,6 +42,7 @@ export const registerSchema = z
       .optional()
       .refine((v) => !v || /^[\d\s()-]{6,15}$/.test(v), 'Invalid phone number'),
     gender: z.enum(['M', 'F', 'Others']),
+    dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Select date of birth'),
     security_question: z.string().min(1, 'Select a security question'),
     security_answer: z.string().min(2, 'Security answer is required'),
     password: z.string().min(8, 'At least 8 characters'),

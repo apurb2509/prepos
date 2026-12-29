@@ -65,8 +65,8 @@ final class UserRepository
         $this->db->beginTransaction();
         try {
             $stmt = $this->db->prepare(
-                'INSERT INTO users (full_name, username, email, phone, gender, password_hash, security_question, security_answer_hash, terms_accepted_at, status)
-                 VALUES (:full_name, :username, :email, :phone, :gender, :password_hash, :security_question, :security_answer_hash, :terms_accepted_at, :status)'
+                'INSERT INTO users (full_name, username, email, phone, gender, dob, password_hash, security_question, security_answer_hash, terms_accepted_at, status)
+                 VALUES (:full_name, :username, :email, :phone, :gender, :dob, :password_hash, :security_question, :security_answer_hash, :terms_accepted_at, :status)'
             );
             $stmt->execute([
                 'full_name' => $data['full_name'],
@@ -74,6 +74,7 @@ final class UserRepository
                 'email' => strtolower($data['email']),
                 'phone' => $data['phone'] !== '' ? $data['phone'] : null,
                 'gender' => $data['gender'] ?? null,
+                'dob' => !empty($data['dob']) ? $data['dob'] : null,
                 'password_hash' => $data['password_hash'],
                 'security_question' => $data['security_question'] ?? null,
                 'security_answer_hash' => $data['security_answer_hash'] ?? null,

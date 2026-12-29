@@ -42,6 +42,13 @@ final class AuthValidator
             $errors['gender'] = 'Invalid gender selection.';
         }
 
+        if (array_key_exists('dob', $input) && trim((string) $input['dob']) !== '') {
+            $dob = trim((string) $input['dob']);
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dob) || strtotime($dob) === false || $dob > date('Y-m-d')) {
+                $errors['dob'] = 'Please enter a valid date of birth.';
+            }
+        }
+
         if (array_key_exists('security_question', $input)) {
             $sq = trim((string) $input['security_question']);
             $sa = trim((string) ($input['security_answer'] ?? ''));
