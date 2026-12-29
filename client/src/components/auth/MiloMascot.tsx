@@ -145,7 +145,7 @@ export function MiloMascot({
         title={hoverWaveOnly ? undefined : 'Hover to rotate or drag Milo in 3D'}
         className={`relative flex items-center justify-center touch-none ${
           peekRight
-            ? 'w-32 h-40 sm:w-40 sm:h-48'
+            ? 'w-24 h-32 sm:w-28 sm:h-36'
             : compact
               ? 'w-24 h-28 sm:w-28 sm:h-32'
               : 'w-36 h-48 sm:w-40 sm:h-52'

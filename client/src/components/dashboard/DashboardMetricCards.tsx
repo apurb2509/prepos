@@ -65,7 +65,7 @@ function useExamCountdown(targetDateIso?: string | null) {
 }
 
 const CARD_CLASS =
-  'group relative overflow-hidden flex flex-col justify-between gap-2 p-3.5 sm:p-4 border-subtle transition-all duration-300 hover:bg-[#3730A3]/[0.05] dark:hover:bg-[#818CF8]/[0.09] hover:border-[#3730A3]/45 dark:hover:border-[#818CF8]/45';
+  'group relative overflow-hidden flex flex-col justify-between gap-2.5 p-4 sm:p-5 h-full border-subtle transition-all duration-300 hover:bg-[#3730A3]/[0.05] dark:hover:bg-[#818CF8]/[0.09] hover:border-[#3730A3]/45 dark:hover:border-[#818CF8]/45';
 
 export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
   const mounted = useAnimatedMount();
@@ -127,7 +127,7 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+    <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
       {/* CARD 1: DSA Problems Solved */}
       <Card className={CARD_CLASS}>
         <div aria-hidden="true" className="sparkle-card-sheen" />

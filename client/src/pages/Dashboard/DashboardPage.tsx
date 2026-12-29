@@ -299,7 +299,9 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      {/* First Viewport: Welcome Banner + 6 Metric Cards fitted cleanly to 100% screen */}
+      <section className="min-h-[calc(100dvh-5.75rem)] flex flex-col gap-4">
       {/* Welcome Banner: LeetCode-inspired Indigo-Violet Gradient + Geometric Graph Nodes Pattern */}
       <div
         data-testid="home-welcome-banner"
@@ -421,8 +423,8 @@ export function DashboardPage() {
           )}
         </div>
 
-        {/* Right Edge: Bigger Standing Milo peeking around the right edge (full face + partial body + 1 visible waving hand) */}
-        <div className="hidden sm:block absolute right-0 bottom-0 z-10 translate-x-[19%] translate-y-2">
+        {/* Right Edge: Smaller Slanting Milo peeking out from the right edge (full face + 1 visible waving hand) */}
+        <div className="hidden sm:block absolute right-0 bottom-0 z-10 -rotate-12 origin-bottom-right translate-x-[22%] translate-y-2">
           <MiloMascot
             mood={
               miloReaction === 'cheering'
@@ -439,6 +441,7 @@ export function DashboardPage() {
 
       {/* 6 Rich Theme-Matched Metric Cards */}
       <DashboardMetricCards data={data} />
+      </section>
 
       {/* Checklist + Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -515,8 +518,8 @@ export function DashboardPage() {
                   <XAxis dataKey="label" stroke="#8B9BB8" fontSize={12} />
                   <YAxis stroke="#8B9BB8" fontSize={12} />
                   <Tooltip />
-                  <Bar dataKey="study_hours" name="Study Hours" fill="#638BFF" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="problems_solved" name="Problems Solved" fill="#22C55E" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="study_hours" name="Study Hours" fill="#818CF8" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="problems_solved" name="Problems Solved" fill="#3730A3" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
