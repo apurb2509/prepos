@@ -32,6 +32,7 @@ import { useOfflineStore } from '../../store/offlineStore';
 import { useCoinStore } from '../../store/coinStore';
 import { YearlyStreakModal } from '../common/StreakHeatmap';
 import { PosCoinIcon } from '../common/PosCoinIcon';
+import { NavbarIstClock } from '../common/NavbarIstClock';
 import { UserAvatarIcon } from '../common/UserAvatarIcon';
 
 interface NavItemDef {
@@ -302,7 +303,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
     <>
       <header
         ref={navContainerRef}
-        className="sticky top-0 z-30 h-16 bg-sidebar/95 backdrop-blur-md border-b border-subtle px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0"
+        className="sticky top-0 z-30 h-16 bg-sidebar/95 backdrop-blur-md border-b border-subtle px-3 sm:px-5 flex items-center justify-between gap-4 shrink-0"
       >
         {/* LEFT: Circular Brand Logo + PrepOS / Prepare, Practice, Perform */}
         <div className="flex items-center gap-4 min-w-0">
@@ -464,8 +465,10 @@ export function TopBar({ onMenuClick }: TopBarProps) {
           )}
         </div>
 
-        {/* RIGHT: Expandable Search Icon + Ball-Bearing Theme Toggle + Circular PFP Icon */}
+        {/* RIGHT: IST 24h Clock + Expandable Search Icon + Ball-Bearing Theme Toggle + Circular PFP Icon */}
         <div className="flex items-center gap-3 shrink-0">
+          <NavbarIstClock />
+
           {/* Expandable Searchbar on exact left of Theme Toggle (persisted DOM node for smooth 500ms expand/collapse) */}
           <div
             ref={searchContainerRef}

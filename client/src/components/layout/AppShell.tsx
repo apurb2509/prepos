@@ -18,7 +18,7 @@ export function AppShell() {
       <div className="relative z-10 min-h-screen flex flex-col">
         <TopBar onMenuClick={() => setMobileOpen(true)} />
         <Sidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
-        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+        <main className="flex-1 px-3 sm:px-5 py-4 sm:py-5 max-w-[1600px] w-full mx-auto">
           <PwaPrompt />
           <Outlet />
         </main>

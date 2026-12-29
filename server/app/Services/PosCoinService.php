@@ -152,24 +152,55 @@ final class PosCoinService
     }
 
     /**
+     * Strictly reconciles POS Coins for a daily task toggle ONLY on the current IST day (cutoff 23:59:59 IST).
+     * Previous or future days can never add or deduct coins.
+     *
      * @return array<int, array{amount: int, category: string, reason: string, balance: int}>
      */
-    public function awardDailyTaskCompleted(int $userId, int $taskId, string $taskTitle, string $dueDate): array
-    {
-        $awarded = [];
-
-        $single = $this->awardUnique(
-            $userId,
-            self::REWARD_DAILY_TASK,
-            'daily_task',
-            'Completed task: ' . $taskTitle,
-            sprintf('daily_task:%d:%s', $taskId, $dueDate)
-        );
-        if ($single !== null) {
-            $awarded[] = $single;
+    public function syncDailyTaskToggle(
+        int $userId,
+        int $taskId,
+        string $taskTitle,
+        string $dueDate,
+        bool $isCompleted
+    ): array {
+        $todayIst = (new DateTimeImmutable('now', new DateTimeZone('Asia/Kolkata')))->format('Y-m-d');
+        if ($dueDate !== $todayIst) {
+            return [];
         }
 
-        // Check if all tasks for this date are completed -> award bonus!
+        $awarded = [];
+        $taskPrefix = sprintf('daily_task:%d:%s', $taskId, $dueDate);
+        $bonusPrefix = 'daily_all_tasks:' . $dueDate;
+
+        $currentTaskNet = $this->getNetForPrefix($userId, $taskPrefix);
+        if ($isCompleted && $currentTaskNet < self::REWARD_DAILY_TASK) {
+            $delta = self::REWARD_DAILY_TASK - $currentTaskNet;
+            $res = $this->recordAdjustment(
+                $userId,
+                $delta,
+                'daily_task',
+                'Completed task: ' . $taskTitle,
+                sprintf('%s:add:%d', $taskPrefix, (int) (microtime(true) * 1000))
+            );
+            if ($res !== null) {
+                $awarded[] = $res;
+            }
+        } elseif (!$isCompleted && $currentTaskNet > 0) {
+            $delta = -$currentTaskNet;
+            $res = $this->recordAdjustment(
+                $userId,
+                $delta,
+                'daily_task_revoke',
+                'Unchecked task: ' . $taskTitle,
+                sprintf('%s:rev:%d', $taskPrefix, (int) (microtime(true) * 1000))
+            );
+            if ($res !== null) {
+                $awarded[] = $res;
+            }
+        }
+
+        // Check all-tasks completion bonus net for today
         $stmt = $this->db->prepare(
             'SELECT COUNT(*) AS total, SUM(CASE WHEN is_completed = 1 THEN 1 ELSE 0 END) AS done
              FROM tasks
@@ -179,21 +210,128 @@ final class PosCoinService
         $row = $stmt->fetch();
         $total = (int) ($row['total'] ?? 0);
         $done = (int) ($row['done'] ?? 0);
+        $allDone = ($total > 0 && $done >= $total);
 
-        if ($total > 0 && $done >= $total) {
-            $bonus = $this->awardUnique(
+        $currentBonusNet = $this->getNetForPrefix($userId, $bonusPrefix);
+        if ($allDone && $currentBonusNet < self::REWARD_ALL_TASKS_BONUS) {
+            $delta = self::REWARD_ALL_TASKS_BONUS - $currentBonusNet;
+            $bonus = $this->recordAdjustment(
                 $userId,
-                self::REWARD_ALL_TASKS_BONUS,
+                $delta,
                 'daily_all_tasks',
                 sprintf('All %d/%d daily tasks completed (%s)', $done, $total, $dueDate),
-                'daily_all_tasks:' . $dueDate
+                sprintf('%s:add:%d', $bonusPrefix, (int) (microtime(true) * 1000))
             );
             if ($bonus !== null) {
                 $awarded[] = $bonus;
             }
+        } elseif (!$allDone && $currentBonusNet > 0) {
+            $delta = -$currentBonusNet;
+            $revoke = $this->recordAdjustment(
+                $userId,
+                $delta,
+                'daily_all_tasks_revoke',
+                sprintf('Daily completion bonus revoked (%d/%d left)', $done, $total),
+                sprintf('%s:rev:%d', $bonusPrefix, (int) (microtime(true) * 1000))
+            );
+            if ($revoke !== null) {
+                $awarded[] = $revoke;
+            }
         }
 
         return $awarded;
+    }
+
+    /**
+     * @return array<int, array{amount: int, category: string, reason: string, balance: int}>
+     */
+    public function awardDailyTaskCompleted(int $userId, int $taskId, string $taskTitle, string $dueDate): array
+    {
+        return $this->syncDailyTaskToggle($userId, $taskId, $taskTitle, $dueDate, true);
+    }
+
+    private function getNetForPrefix(int $userId, string $prefix): int
+    {
+        $stmt = $this->db->prepare(
+            'SELECT COALESCE(SUM(amount), 0)
+             FROM pos_coin_transactions
+             WHERE user_id = :user_id AND (dedupe_key = :exact OR dedupe_key LIKE :like)'
+        );
+        $stmt->execute([
+            'user_id' => $userId,
+            'exact' => $prefix,
+            'like' => $prefix . ':%',
+        ]);
+        return (int) ($stmt->fetchColumn() ?: 0);
+    }
+
+    /**
+     * Atomically records a positive or negative coin adjustment clamped so balance >= 0.
+     *
+     * @return array{amount: int, category: string, reason: string, balance: int}|null
+     */
+    private function recordAdjustment(
+        int $userId,
+        int $delta,
+        string $category,
+        string $reason,
+        string $dedupeKey
+    ): ?array {
+        if ($userId <= 0 || $delta === 0) {
+            return null;
+        }
+
+        $safeKey = substr($dedupeKey, 0, 175);
+        $safeReason = substr($reason, 0, 250);
+        $safeCategory = substr($category, 0, 45);
+
+        $startedTx = !$this->db->inTransaction();
+        if ($startedTx) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $insert = $this->db->prepare(
+                'INSERT IGNORE INTO pos_coin_transactions (user_id, amount, category, reason, dedupe_key)
+                 VALUES (:user_id, :amount, :category, :reason, :dedupe_key)'
+            );
+            $insert->execute([
+                'user_id' => $userId,
+                'amount' => $delta,
+                'category' => $safeCategory,
+                'reason' => $safeReason,
+                'dedupe_key' => $safeKey,
+            ]);
+
+            if ($insert->rowCount() === 0) {
+                if ($startedTx) {
+                    $this->db->commit();
+                }
+                return null;
+            }
+
+            $update = $this->db->prepare(
+                'UPDATE users SET pos_coins = GREATEST(0, CAST(pos_coins AS SIGNED) + :delta) WHERE id = :id'
+            );
+            $update->execute(['delta' => $delta, 'id' => $userId]);
+
+            $balance = $this->getBalance($userId);
+            if ($startedTx) {
+                $this->db->commit();
+            }
+
+            return [
+                'amount' => $delta,
+                'category' => $safeCategory,
+                'reason' => $safeReason,
+                'balance' => $balance,
+            ];
+        } catch (\Throwable $e) {
+            if ($startedTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     /**

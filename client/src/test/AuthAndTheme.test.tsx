@@ -389,7 +389,11 @@ describe('PrepOS Auth & Design System', () => {
     expect(cpContestsLink).toHaveAttribute('href', '/contests');
     expect(cpContestsLink.querySelector('svg')).toBeNull();
 
-    // 3b. Expandable searchbar icon left of theme toggle: opens with pop, contracts on outside click
+    // 3b. IST 24h clock sits immediately left of expandable searchbar icon
+    expect(screen.getByTestId('navbar-ist-clock')).toBeInTheDocument();
+    expect(screen.getByTestId('ist-clock-seconds').className).toContain('animate-digit-roll-up');
+
+    // 3c. Expandable searchbar icon left of theme toggle: opens with pop, contracts on outside click
     const searchShell = screen.getByTestId('navbar-search-container');
     expect(searchShell).toHaveAttribute('data-expanded', 'false');
     const searchBtn = screen.getByRole('button', { name: /open navbar search/i });

@@ -77,6 +77,10 @@ final class SettingsRepository
             $requestedUsername = isset($data['username']) ? trim((string) $data['username']) : (string) $current['username'];
             $isChangingUsername = strcasecmp($requestedUsername, (string) $current['username']) !== 0;
 
+            $nameParts = preg_split('/\s+/', trim((string) $data['full_name'])) ?: [];
+            $derivedFirstName = $nameParts[0] ?? '';
+            $derivedLastName = count($nameParts) > 1 ? implode(' ', array_slice($nameParts, 1)) : '';
+
             if ($isChangingUsername) {
                 if ((int) ($current['username_change_count'] ?? 0) >= 1 || !empty($current['username_changed_at'])) {
                     throw new \InvalidArgumentException('Username has already been changed once and cannot be changed again.');
@@ -93,6 +97,8 @@ final class SettingsRepository
                 $userStmt = $this->db->prepare(
                     'UPDATE users
                      SET full_name = :full_name,
+                         first_name = :first_name,
+                         last_name = :last_name,
                          phone = :phone,
                          username = :username,
                          username_change_count = 1,
@@ -101,16 +107,25 @@ final class SettingsRepository
                 );
                 $userStmt->execute([
                     'full_name' => $data['full_name'],
+                    'first_name' => $derivedFirstName !== '' ? $derivedFirstName : null,
+                    'last_name' => $derivedLastName !== '' ? $derivedLastName : null,
                     'phone' => $data['phone'] !== '' ? $data['phone'] : null,
                     'username' => $requestedUsername,
                     'uid' => $userId,
                 ]);
             } else {
                 $userStmt = $this->db->prepare(
-                    'UPDATE users SET full_name = :full_name, phone = :phone WHERE id = :uid'
+                    'UPDATE users
+                     SET full_name = :full_name,
+                         first_name = :first_name,
+                         last_name = :last_name,
+                         phone = :phone
+                     WHERE id = :uid'
                 );
                 $userStmt->execute([
                     'full_name' => $data['full_name'],
+                    'first_name' => $derivedFirstName !== '' ? $derivedFirstName : null,
+                    'last_name' => $derivedLastName !== '' ? $derivedLastName : null,
                     'phone' => $data['phone'] !== '' ? $data['phone'] : null,
                     'uid' => $userId,
                 ]);

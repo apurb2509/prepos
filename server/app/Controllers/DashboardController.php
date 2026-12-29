@@ -73,15 +73,13 @@ final class DashboardController
         }
 
         $coinSvc = new PosCoinService();
-        $awarded = [];
-        if ((int) ($task['is_completed'] ?? 0) === 1) {
-            $awarded = $coinSvc->awardDailyTaskCompleted(
-                $userId,
-                $taskId,
-                (string) ($task['title'] ?? 'Task'),
-                (string) ($task['due_date'] ?? date('Y-m-d'))
-            );
-        }
+        $awarded = $coinSvc->syncDailyTaskToggle(
+            $userId,
+            $taskId,
+            (string) ($task['title'] ?? 'Task'),
+            (string) ($task['due_date'] ?? date('Y-m-d')),
+            (int) ($task['is_completed'] ?? 0) === 1
+        );
 
         Response::json(true, [
             'task' => $task,

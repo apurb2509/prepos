@@ -165,8 +165,11 @@ export function CoinsPage() {
                       {new Date(txn.created_at.replace(' ', 'T')).toLocaleString()}
                     </p>
                   </div>
-                  <Badge variant="warning" className="shrink-0 font-bold">
-                    +{txn.amount} POS
+                  <Badge
+                    variant={txn.amount < 0 ? 'error' : 'warning'}
+                    className="shrink-0 font-bold tabular-nums"
+                  >
+                    {txn.amount < 0 ? `${txn.amount} POS` : `+${txn.amount} POS`}
                   </Badge>
                 </div>
               ))}

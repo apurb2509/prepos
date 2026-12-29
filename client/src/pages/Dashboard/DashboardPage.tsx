@@ -26,6 +26,7 @@ import { api } from '../../services/api';
 import { useOfflineStore } from '../../store/offlineStore';
 import { useToastStore } from '../../store/toastStore';
 import { useCoinStore } from '../../store/coinStore';
+import { useAuthStore } from '../../store/authStore';
 import type { DashboardData, TaskItem } from '../../types';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
@@ -110,6 +111,7 @@ export function DashboardPage() {
   const [submittingTask, setSubmittingTask] = useState(false);
 
   const { isOnline, enqueue } = useOfflineStore();
+  const authUser = useAuthStore((s) => s.user);
   const pushToast = useToastStore((s) => s.push);
 
   const loadDashboard = async () => {
@@ -408,14 +410,14 @@ export function DashboardPage() {
         <div className="relative z-10 space-y-2">
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow-sm">
-              Welcome back, {data.welcome.full_name}
+              Welcome back, {authUser?.full_name || data.welcome.full_name}
             </h1>
             <span className="inline-flex items-center px-3 py-1 rounded-full bg-white text-[#3730A3] text-xs font-bold shadow-sm">
               {data.welcome.streak}d streak
             </span>
           </div>
           <p className="text-sm font-medium text-indigo-100/95">
-            {data.welcome.date} ({data.welcome.timezone}) · {data.welcome.completed_tasks} of{' '}
+            {data.welcome.date} · {data.welcome.completed_tasks} of{' '}
             {data.welcome.total_tasks} daily items completed
           </p>
         </div>

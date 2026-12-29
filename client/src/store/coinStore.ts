@@ -37,7 +37,7 @@ export const useCoinStore = create<CoinState>((set, get) => ({
   setBalance: (balance) => set({ balance, loaded: true }),
 
   pushAward: (amount, reason, category = 'reward') => {
-    if (amount <= 0) return;
+    if (amount === 0) return;
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     set((state) => ({
       awards: [...state.awards, { id, amount, category, reason }],
@@ -60,7 +60,7 @@ export const useCoinStore = create<CoinState>((set, get) => ({
     }
     const items = Array.isArray(payload.newly_awarded) ? payload.newly_awarded : [];
     for (const item of items) {
-      if (item && typeof item.amount === 'number' && item.amount > 0) {
+      if (item && typeof item.amount === 'number' && item.amount !== 0) {
         get().pushAward(item.amount, item.reason, item.category);
       }
     }
