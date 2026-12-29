@@ -35,6 +35,7 @@ import { Skeleton } from '../../components/common/Skeleton';
 import { SmoothSelect } from '../../components/common/SmoothSelect';
 import { MonthlyStreakGraph } from '../../components/common/StreakHeatmap';
 import { EmptyState } from '../../components/common/EmptyState';
+import { MiloMascot } from '../../components/auth/MiloMascot';
 
 const DASHBOARD_CACHE_KEY = 'prepos_dashboard_cache';
 const DIFFICULTY_COLORS = ['#22C55E', '#F59E0B', '#EF4444'];
@@ -328,7 +329,7 @@ export function DashboardPage() {
       {/* Welcome Banner: LeetCode-inspired Indigo-Violet Gradient + Geometric Graph Nodes Pattern */}
       <div
         data-testid="home-welcome-banner"
-        className="relative overflow-hidden rounded-3xl p-6 sm:p-7 text-white shadow-xl border border-indigo-400/30 flex flex-col lg:flex-row lg:items-center justify-between gap-6"
+        className="relative overflow-hidden rounded-3xl p-6 sm:p-7 text-white shadow-xl border border-indigo-400/30 flex flex-col lg:flex-row lg:items-center justify-start gap-6 lg:gap-12"
         style={{
           background:
             'linear-gradient(135deg, #9333EA 0%, #5B21B6 24%, #4338CA 58%, #3730A3 78%, #6366F1 100%)',
@@ -445,6 +446,11 @@ export function DashboardPage() {
             />
           )}
         </div>
+
+        {/* Right Side: Interactive Milo Bot (hover to wave Hi!) */}
+        <div className="relative z-10 hidden sm:flex items-center justify-center lg:ml-auto shrink-0 pr-1">
+          <MiloMascot mood="greeting" compact hoverWaveOnly />
+        </div>
       </div>
 
       {/* 6 Main Metric Cards */}
@@ -515,6 +521,7 @@ export function DashboardPage() {
               ariaLabel="Task category"
               value={newTaskCategory}
               onChange={(val) => setNewTaskCategory(val as TaskItem['category'])}
+              placement="top"
               buttonClassName="!py-2 !px-2.5 !text-xs min-w-[110px]"
               options={[
                 { value: 'custom', label: 'Custom' },

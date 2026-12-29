@@ -5,9 +5,16 @@ export type MiloMood = 'greeting' | 'watching' | 'hiding_eyes' | 'sad';
 interface MiloMascotProps {
   mood: MiloMood;
   lookProgress?: number; // 0..1 as user types identifier
+  compact?: boolean;
+  hoverWaveOnly?: boolean;
 }
 
-export function MiloMascot({ mood, lookProgress = 0 }: MiloMascotProps) {
+export function MiloMascot({
+  mood,
+  lookProgress = 0,
+  compact = false,
+  hoverWaveOnly = false,
+}: MiloMascotProps) {
   const isWatching = mood === 'watching';
   const isHiding = mood === 'hiding_eyes';
   const isSad = mood === 'sad';
@@ -19,6 +26,9 @@ export function MiloMascot({ mood, lookProgress = 0 }: MiloMascotProps) {
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+
+  const shouldWave = hoverWaveOnly ? isHovered : isGreeting;
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (dragOriginRef.current) {
@@ -74,27 +84,39 @@ export function MiloMascot({ mood, lookProgress = 0 }: MiloMascotProps) {
   return (
     <div
       data-testid="milo-mascot"
-      data-milo-state={mood}
+      data-milo-state={hoverWaveOnly ? (isHovered ? 'waving' : 'idle') : mood}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
       className="relative flex flex-col items-center select-none"
     >
       {/* Speech Bubble */}
       <div
-        className={`relative mb-1.5 px-3.5 py-1.5 rounded-2xl bg-white/85 backdrop-blur-md border border-white/95 shadow-[0_10px_28px_rgba(18,22,92,0.16)] transition-all duration-300 ${
-          isHiding ? 'scale-95 opacity-95' : 'scale-100 opacity-100'
+        className={`${
+          hoverWaveOnly ? 'absolute -top-7 left-1/2 -translate-x-1/2 z-20 pointer-events-none' : 'relative mb-1.5'
+        } px-3.5 py-1.5 rounded-2xl bg-white/90 backdrop-blur-md border border-white/95 shadow-[0_10px_28px_rgba(18,22,92,0.16)] transition-all duration-300 ${
+          hoverWaveOnly
+            ? isHovered
+              ? 'opacity-100 scale-100 translate-y-0'
+              : 'opacity-0 scale-90 translate-y-1'
+            : isHiding
+              ? 'scale-95 opacity-95'
+              : 'scale-100 opacity-100'
         }`}
       >
         <p className="text-xs font-semibold text-[#12165c] whitespace-nowrap">
-          {isHiding
-            ? 'Eyes covered!'
-            : isSad
-              ? 'Check the red box!'
-              : isWatching
-                ? 'Watching you type...'
-                : "Hey, I'm Milo!"}
+          {hoverWaveOnly
+            ? 'Hi!'
+            : isHiding
+              ? 'Eyes covered!'
+              : isSad
+                ? 'Check the red box!'
+                : isWatching
+                  ? 'Watching you type...'
+                  : "Hey, I'm Milo!"}
         </p>
         <span
           aria-hidden="true"
-          className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 rotate-45 bg-white/85 border-r border-b border-white/95"
+          className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 rotate-45 bg-white/90 border-r border-b border-white/95"
         />
       </div>
 
@@ -110,10 +132,10 @@ export function MiloMascot({ mood, lookProgress = 0 }: MiloMascotProps) {
             setTilt({ rx: 0, ry: 0 });
           }
         }}
-        title="Hover to rotate or drag Milo in 3D"
-        className={`relative w-36 h-48 sm:w-40 sm:h-52 flex items-center justify-center touch-none ${
-          isDragging ? 'cursor-grabbing' : 'cursor-grab'
-        }`}
+        title={hoverWaveOnly ? 'Hover Milo to say Hi!' : 'Hover to rotate or drag Milo in 3D'}
+        className={`relative flex items-center justify-center touch-none ${
+          compact ? 'w-24 h-28 sm:w-28 sm:h-32' : 'w-36 h-48 sm:w-40 sm:h-52'
+        } ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
         style={{ perspective: '850px' }}
       >
         <div
@@ -403,7 +425,7 @@ export function MiloMascot({ mood, lookProgress = 0 }: MiloMascotProps) {
                     : isWatching
                       ? 'rotate(16deg)'
                       : undefined,
-                  animation: isGreeting ? 'miloWave 1.3s ease-in-out infinite' : undefined,
+                  animation: shouldWave ? 'miloWave 1.3s ease-in-out infinite' : undefined,
                   transition: 'transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1)',
                 }}
               >

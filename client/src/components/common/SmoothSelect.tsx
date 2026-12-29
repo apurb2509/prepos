@@ -18,6 +18,7 @@ interface SmoothSelectProps {
   buttonClassName?: string;
   menuClassName?: string;
   tabIndex?: number;
+  placement?: 'bottom' | 'top';
 }
 
 const OPTION_HEIGHT = 36;
@@ -34,6 +35,7 @@ export function SmoothSelect({
   buttonClassName = '',
   menuClassName = '',
   tabIndex,
+  placement = 'bottom',
 }: SmoothSelectProps) {
   const autoId = useId();
   const controlId = id ?? autoId;
@@ -105,7 +107,9 @@ export function SmoothSelect({
           role="listbox"
           aria-label={ariaLabel || label || 'Options'}
           onMouseLeave={() => setHoveredIdx(null)}
-          className={`absolute left-0 right-0 mt-1.5 min-w-[160px] rounded-2xl bg-card border border-subtle shadow-2xl p-1.5 z-50 max-h-60 overflow-y-auto ${menuClassName}`}
+          className={`absolute left-0 right-0 min-w-[160px] rounded-2xl bg-card border border-subtle shadow-2xl p-1.5 z-50 max-h-60 overflow-y-auto ${
+            placement === 'top' ? 'bottom-full mb-1.5 origin-bottom' : 'mt-1.5 origin-top'
+          } ${menuClassName}`}
         >
           <div className="relative flex flex-col">
             <div
