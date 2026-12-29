@@ -422,12 +422,12 @@ export function DashboardPage() {
           </p>
         </div>
 
-        {/* Right: Dynamic Completion Ring + Current Month Streak Graph */}
-        <div className="relative z-10 flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-slate-950/35 border border-white/25 backdrop-blur-md shadow-lg">
+        {/* Right: Plain Today's Completion Ring + Current Month Streak Graph (no inner box backgrounds) */}
+        <div className="relative z-10 flex flex-wrap items-center gap-6 sm:gap-8 lg:gap-10 shrink-0">
+          <div className="flex items-center gap-3 shrink-0">
             <div className="text-right">
-              <p className="text-xs font-medium text-indigo-100">Today’s Completion</p>
-              <p className="text-xs font-bold text-white">
+              <p className="text-xs font-medium text-indigo-100 drop-shadow-sm">Today’s Completion</p>
+              <p className="text-xs font-bold text-white drop-shadow-sm">
                 {data.welcome.completed_tasks}/{data.welcome.total_tasks} tasks
               </p>
             </div>

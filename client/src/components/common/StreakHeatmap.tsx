@@ -65,14 +65,14 @@ export function MonthlyStreakGraph({
   return (
     <div
       data-testid="current-month-streak-graph"
-      className={`flex flex-col items-end gap-1.5 px-3.5 py-2.5 rounded-2xl shrink-0 ${
+      className={`flex flex-col items-end gap-1.5 shrink-0 ${
         onBanner
-          ? 'bg-slate-950/35 border border-white/25 backdrop-blur-md shadow-lg'
-          : 'bg-app/75 border border-subtle'
+          ? 'px-1 py-0.5'
+          : 'px-3 py-2 rounded-2xl bg-app/75 border border-subtle'
       }`}
     >
       <div className="flex items-center justify-between w-full">
-        <span className={`text-[11px] font-semibold ${onBanner ? 'text-white' : 'text-main'}`}>
+        <span className={`text-[11px] font-semibold ${onBanner ? 'text-white drop-shadow-sm' : 'text-main'}`}>
           {monthLabel}
         </span>
       </div>
