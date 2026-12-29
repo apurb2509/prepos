@@ -96,7 +96,7 @@ export function LoginPage() {
 
         {/* Centered Frosted Glass Login Box with Milo perched right beside it */}
         <div className="relative">
-          <div className="mb-3 flex justify-center md:mb-0 md:block md:absolute md:-left-[188px] md:top-1/2 md:-translate-y-1/2 z-20">
+          <div className="mb-3 flex justify-center md:mb-0 md:block md:absolute md:-left-[200px] md:top-1/2 md:-translate-y-1/2 z-20">
             <MiloMascot mood={miloMood} lookProgress={Math.min(1, identifierLength / 24)} />
           </div>
 

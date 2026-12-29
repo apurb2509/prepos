@@ -24,23 +24,23 @@ export function MiloMascot({ mood, lookProgress = 0 }: MiloMascotProps) {
       const dx = e.clientX - dragOriginRef.current.x;
       const dy = e.clientY - dragOriginRef.current.y;
       setDragOffset({
-        x: Math.max(-36, Math.min(36, dx * 0.45)),
-        y: Math.max(-28, Math.min(28, dy * 0.45)),
+        x: Math.max(-40, Math.min(40, dx * 0.45)),
+        y: Math.max(-30, Math.min(30, dy * 0.45)),
       });
       setTilt({
         rx: Math.max(-28, Math.min(28, -dy * 0.35)),
-        ry: Math.max(-45, Math.min(45, dx * 0.55)),
+        ry: Math.max(-48, Math.min(48, dx * 0.55)),
       });
       return;
     }
 
     const rect = stageRef.current?.getBoundingClientRect();
     if (!rect || rect.width === 0 || rect.height === 0) return;
-    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2; // -1..1
-    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2; // -1..1
+    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
     setTilt({
-      rx: -ny * 18,
-      ry: nx * 28,
+      rx: -ny * 20,
+      ry: nx * 32,
     });
   };
 
@@ -60,14 +60,15 @@ export function MiloMascot({ mood, lookProgress = 0 }: MiloMascotProps) {
     setTilt({ rx: 0, ry: 0 });
   };
 
-  // Look right toward the login box when watching credentials
-  const baseYaw = isWatching ? 16 : 0;
-  const basePitch = isWatching ? -3 + lookProgress * 5 : 0;
+  // Turn Milo toward the login box on the right when watching user type
+  const baseYaw = isWatching ? 22 : isHiding ? 4 : 0;
+  const basePitch = isWatching ? -4 + lookProgress * 6 : isHiding ? 4 : 0;
   const combinedRx = tilt.rx + basePitch;
   const combinedRy = tilt.ry + baseYaw;
 
-  const pupilX = isWatching ? 5.5 : tilt.ry * 0.14;
-  const pupilY = isWatching ? -1 + lookProgress * 4 : -tilt.rx * 0.12;
+  // Decisive pupil & iris gaze toward the login card on the right
+  const gazeX = isWatching ? 8.5 : Math.max(-5, Math.min(5, tilt.ry * 0.16));
+  const gazeY = isWatching ? 1 + lookProgress * 4.5 : Math.max(-4, Math.min(4, -tilt.rx * 0.14));
 
   return (
     <div
@@ -94,7 +95,7 @@ export function MiloMascot({ mood, lookProgress = 0 }: MiloMascotProps) {
         />
       </div>
 
-      {/* Interactive 3D Hover + Moveable Stage */}
+      {/* Interactive 3D Stage */}
       <div
         ref={stageRef}
         onPointerMove={handlePointerMove}
@@ -106,241 +107,305 @@ export function MiloMascot({ mood, lookProgress = 0 }: MiloMascotProps) {
             setTilt({ rx: 0, ry: 0 });
           }
         }}
-        title="Hover to rotate or drag Milo"
-        className={`relative w-40 h-52 sm:w-44 sm:h-56 flex items-center justify-center touch-none ${
+        title="Hover to rotate or drag Milo in 3D"
+        className={`relative w-44 h-56 sm:w-48 sm:h-60 flex items-center justify-center touch-none ${
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
-        style={{ perspective: '900px' }}
+        style={{ perspective: '850px' }}
       >
         <div
           className="relative w-full h-full flex items-center justify-center"
           style={{
             transformStyle: 'preserve-3d',
             transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) rotateX(${combinedRx.toFixed(1)}deg) rotateY(${combinedRy.toFixed(1)}deg)`,
-            transition: isDragging ? 'none' : 'transform 360ms cubic-bezier(0.22, 1, 0.36, 1)',
+            transition: isDragging ? 'none' : 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1)',
           }}
         >
           {/* Floating Bob Wrapper */}
           <div
-            className="w-full h-full flex items-center justify-center"
+            className="relative w-full h-full flex items-center justify-center"
             style={{
               transformStyle: 'preserve-3d',
               animation: isDragging ? 'none' : 'miloFloat 4s ease-in-out infinite',
             }}
           >
+            {/* LAYER 1 (Back / Depth -14px): Rear 3D Shell & Ground Shadow */}
             <svg
-              viewBox="0 0 220 290"
-              className="w-full h-full drop-shadow-[0_18px_28px_rgba(18,22,92,0.24)] overflow-visible"
+              viewBox="0 0 240 300"
+              className="absolute inset-0 w-full h-full overflow-visible pointer-events-none"
+              style={{ transform: 'translateZ(-14px)' }}
+              aria-hidden="true"
+            >
+              <ellipse cx="120" cy="284" rx="60" ry="11" fill="#12165c" fillOpacity="0.22" />
+              {/* Rear depth extrusion for head, torso & boots */}
+              <rect x="48" y="34" width="144" height="114" rx="48" fill="#B4C0EB" />
+              <rect x="64" y="136" width="112" height="82" rx="42" fill="#B4C0EB" />
+              <rect x="74" y="242" width="38" height="28" rx="14" fill="#090B33" />
+              <rect x="128" y="242" width="38" height="28" rx="14" fill="#090B33" />
+            </svg>
+
+            {/* LAYER 2 (Core 0px): Chunky Sculpted Legs, Boots & Torso */}
+            <svg
+              viewBox="0 0 240 300"
+              className="absolute inset-0 w-full h-full overflow-visible drop-shadow-[0_14px_24px_rgba(18,22,92,0.2)]"
+              style={{ transform: 'translateZ(0px)' }}
               aria-label="Milo the PrepOS mascot"
             >
               <defs>
-                <radialGradient id="miloBodyGrad" cx="35%" cy="28%" r="72%">
+                <radialGradient id="miloBody3D" cx="32%" cy="24%" r="76%">
                   <stop offset="0%" stopColor="#FFFFFF" />
-                  <stop offset="55%" stopColor="#EEF2FF" />
-                  <stop offset="100%" stopColor="#C7D2FE" />
+                  <stop offset="48%" stopColor="#EEF2FF" />
+                  <stop offset="82%" stopColor="#CBD5F5" />
+                  <stop offset="100%" stopColor="#94A3D8" />
                 </radialGradient>
 
-                <radialGradient id="miloIndigoGrad" cx="32%" cy="25%" r="75%">
-                  <stop offset="0%" stopColor="#2D3594" />
-                  <stop offset="55%" stopColor="#12165c" />
-                  <stop offset="100%" stopColor="#090B33" />
+                <radialGradient id="miloIndigo3D" cx="30%" cy="22%" r="78%">
+                  <stop offset="0%" stopColor="#3540B0" />
+                  <stop offset="52%" stopColor="#12165c" />
+                  <stop offset="100%" stopColor="#070929" />
                 </radialGradient>
 
-                <linearGradient id="miloVisorGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#1E2478" />
+                <linearGradient id="miloNeckShadow" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stopColor="#12165c" stopOpacity="0.32" />
+                  <stop offset="100%" stopColor="#12165c" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+
+              {/* Thick Sculpted Legs & Boots */}
+              <g>
+                {/* Hip Sockets */}
+                <ellipse cx="94" cy="210" rx="16" ry="10" fill="#12165c" fillOpacity="0.85" />
+                <ellipse cx="146" cy="210" rx="16" ry="10" fill="#12165c" fillOpacity="0.85" />
+
+                {/* Left Leg + Boot */}
+                <rect x="80" y="204" width="28" height="46" rx="14" fill="url(#miloBody3D)" stroke="#FFFFFF" strokeWidth="1.5" />
+                <rect x="72" y="240" width="40" height="28" rx="14" fill="url(#miloIndigo3D)" />
+                <ellipse cx="88" cy="246" rx="11" ry="3.5" fill="#FFFFFF" fillOpacity="0.32" />
+                <rect x="74" y="261" width="36" height="5" rx="2.5" fill="#E0E7FF" fillOpacity="0.6" />
+
+                {/* Right Leg + Boot */}
+                <rect x="132" y="204" width="28" height="46" rx="14" fill="url(#miloBody3D)" stroke="#FFFFFF" strokeWidth="1.5" />
+                <rect x="128" y="240" width="40" height="28" rx="14" fill="url(#miloIndigo3D)" />
+                <ellipse cx="144" cy="246" rx="11" ry="3.5" fill="#FFFFFF" fillOpacity="0.32" />
+                <rect x="130" y="261" width="36" height="5" rx="2.5" fill="#E0E7FF" fillOpacity="0.6" />
+              </g>
+
+              {/* Plump 3D Torso */}
+              <g>
+                {/* Neck Joint */}
+                <rect x="98" y="128" width="44" height="18" rx="9" fill="#12165c" />
+
+                {/* Torso Body Mass */}
+                <rect
+                  x="64"
+                  y="136"
+                  width="112"
+                  height="84"
+                  rx="42"
+                  fill="url(#miloBody3D)"
+                  stroke="#FFFFFF"
+                  strokeWidth="2"
+                />
+
+                {/* Under-chin ambient occlusion cast by head */}
+                <ellipse cx="120" cy="146" rx="42" ry="12" fill="url(#miloNeckShadow)" />
+
+                {/* Belly Specular Highlight */}
+                <ellipse cx="100" cy="154" rx="24" ry="8" fill="#FFFFFF" fillOpacity="0.65" />
+
+                {/* Beveled Chest Core Plate */}
+                <rect x="86" y="156" width="68" height="40" rx="18" fill="#CBD5F5" />
+                <rect x="89" y="158" width="62" height="35" rx="16" fill="url(#miloIndigo3D)" />
+                <circle cx="107" cy="175.5" r="5" fill="#818CF8" />
+                <circle cx="105.5" cy="174" r="1.8" fill="#FFFFFF" />
+                <rect x="118" y="172.5" width="20" height="6" rx="3" fill="#E0E7FF" fillOpacity="0.88" />
+              </g>
+            </svg>
+
+            {/* LAYER 3 (+16px): Sculpted 3D Head, Ear Pods & Antenna */}
+            <svg
+              viewBox="0 0 240 300"
+              className="absolute inset-0 w-full h-full overflow-visible pointer-events-none"
+              style={{ transform: 'translateZ(16px)' }}
+              aria-hidden="true"
+            >
+              {/* Antenna */}
+              <line x1="120" y1="20" x2="120" y2="38" stroke="#12165c" strokeWidth="5" strokeLinecap="round" />
+              <circle cx="120" cy="16" r="8" fill="url(#miloIndigo3D)" />
+              <circle cx="117" cy="13" r="2.6" fill="#FFFFFF" fillOpacity="0.7" />
+
+              {/* 3D Side Ear Pods */}
+              <rect x="34" y="68" width="18" height="44" rx="9" fill="url(#miloIndigo3D)" />
+              <rect x="38" y="74" width="5" height="22" rx="2.5" fill="#FFFFFF" fillOpacity="0.24" />
+              <rect x="188" y="68" width="18" height="44" rx="9" fill="url(#miloIndigo3D)" />
+              <rect x="192" y="74" width="5" height="22" rx="2.5" fill="#FFFFFF" fillOpacity="0.24" />
+
+              {/* Chunky 3D Head Shell */}
+              <rect
+                x="48"
+                y="32"
+                width="144"
+                height="114"
+                rx="48"
+                fill="url(#miloBody3D)"
+                stroke="#FFFFFF"
+                strokeWidth="2.5"
+              />
+              {/* Top Crown Specular Rim */}
+              <ellipse cx="102" cy="46" rx="34" ry="9" fill="#FFFFFF" fillOpacity="0.82" />
+            </svg>
+
+            {/* LAYER 4 (+24px): Recessed Dark Visor & Box-Tracking Eyes */}
+            <svg
+              viewBox="0 0 240 300"
+              className="absolute inset-0 w-full h-full overflow-visible pointer-events-none"
+              style={{ transform: 'translateZ(24px)' }}
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="miloVisor3D" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#1E2580" />
                   <stop offset="55%" stopColor="#12165c" />
-                  <stop offset="100%" stopColor="#07092B" />
+                  <stop offset="100%" stopColor="#060826" />
                 </linearGradient>
 
-                <radialGradient id="miloEyeGlow" cx="40%" cy="35%" r="65%">
-                  <stop offset="0%" stopColor="#E0E7FF" />
-                  <stop offset="55%" stopColor="#818CF8" />
-                  <stop offset="100%" stopColor="#4F46E5" />
+                <radialGradient id="miloIrisGrad" cx="45%" cy="40%" r="60%">
+                  <stop offset="0%" stopColor="#EEF2FF" />
+                  <stop offset="65%" stopColor="#A5B4FC" />
+                  <stop offset="100%" stopColor="#6366F1" />
                 </radialGradient>
               </defs>
 
-              {/* Ground Contact Shadow */}
-              <ellipse cx="110" cy="276" rx="52" ry="9" fill="#12165c" fillOpacity="0.18" />
+              {/* Outer Visor Bevel */}
+              <rect x="61" y="53" width="118" height="72" rx="31" fill="#94A3D8" fillOpacity="0.55" />
+              {/* Visor Glass */}
+              <rect
+                x="64"
+                y="56"
+                width="112"
+                height="66"
+                rx="28"
+                fill="url(#miloVisor3D)"
+                stroke="#2D3594"
+                strokeWidth="2"
+              />
+              {/* Visor Specular Reflection */}
+              <path
+                d="M78 66 Q120 60 160 66"
+                stroke="#FFFFFF"
+                strokeOpacity="0.26"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                fill="none"
+              />
 
-              {/* Complete Legs & Boots */}
-              <g>
-                {/* Left Leg */}
-                <rect
-                  x="78"
-                  y="198"
-                  width="22"
-                  height="46"
-                  rx="11"
-                  fill="url(#miloBodyGrad)"
-                  stroke="#E0E7FF"
-                  strokeWidth="1.5"
-                />
-                {/* Left Boot */}
-                <rect x="70" y="238" width="34" height="24" rx="12" fill="url(#miloIndigoGrad)" />
-                <ellipse cx="84" cy="244" rx="8" ry="3" fill="#FFFFFF" fillOpacity="0.28" />
-
-                {/* Right Leg */}
-                <rect
-                  x="120"
-                  y="198"
-                  width="22"
-                  height="46"
-                  rx="11"
-                  fill="url(#miloBodyGrad)"
-                  stroke="#E0E7FF"
-                  strokeWidth="1.5"
-                />
-                {/* Right Boot */}
-                <rect x="116" y="238" width="34" height="24" rx="12" fill="url(#miloIndigoGrad)" />
-                <ellipse cx="130" cy="244" rx="8" ry="3" fill="#FFFFFF" fillOpacity="0.28" />
-              </g>
-
-              {/* Torso */}
-              <g>
-                <rect
-                  x="66"
-                  y="132"
-                  width="88"
-                  height="76"
-                  rx="38"
-                  fill="url(#miloBodyGrad)"
-                  stroke="#FFFFFF"
-                  strokeWidth="2"
-                />
-                <rect x="86" y="152" width="48" height="32" rx="14" fill="url(#miloIndigoGrad)" />
-                <circle cx="101" cy="168" r="4" fill="#818CF8" />
-                <rect x="110" y="165.5" width="14" height="5" rx="2.5" fill="#E0E7FF" fillOpacity="0.85" />
-              </g>
-
-              {/* Head Assembly */}
-              <g>
-                <line x1="110" y1="22" x2="110" y2="38" stroke="#12165c" strokeWidth="4" strokeLinecap="round" />
-                <circle cx="110" cy="18" r="7" fill="url(#miloIndigoGrad)" />
-                <circle cx="108" cy="16" r="2.2" fill="#FFFFFF" fillOpacity="0.65" />
-
-                <rect x="38" y="68" width="14" height="36" rx="7" fill="url(#miloIndigoGrad)" />
-                <rect x="168" y="68" width="14" height="36" rx="7" fill="url(#miloIndigoGrad)" />
-
-                <rect
-                  x="48"
-                  y="34"
-                  width="124"
-                  height="102"
-                  rx="44"
-                  fill="url(#miloBodyGrad)"
-                  stroke="#FFFFFF"
-                  strokeWidth="2.5"
-                />
-                <ellipse cx="92" cy="48" rx="28" ry="8" fill="#FFFFFF" fillOpacity="0.75" />
-
-                <rect
-                  x="62"
-                  y="56"
-                  width="96"
-                  height="60"
-                  rx="26"
-                  fill="url(#miloVisorGrad)"
-                  stroke="#2D3594"
-                  strokeWidth="2"
-                />
-                <path
-                  d="M74 66 Q110 60 144 66"
-                  stroke="#FFFFFF"
-                  strokeOpacity="0.22"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  fill="none"
-                />
-
-                {/* Eyes */}
-                <g
-                  style={{
-                    transform: `translate(${pupilX.toFixed(1)}px, ${pupilY.toFixed(1)}px)`,
-                    transition: 'transform 180ms ease-out',
-                  }}
-                >
-                  <ellipse
-                    cx="90"
-                    cy="84"
-                    rx="10.5"
-                    ry={isHiding ? 1.5 : 12.5}
-                    fill="url(#miloEyeGlow)"
-                    style={{ transition: 'ry 160ms ease' }}
-                  />
-                  {!isHiding && <circle cx="87" cy="79" r="3.2" fill="#FFFFFF" />}
-
-                  <ellipse
-                    cx="130"
-                    cy="84"
-                    rx="10.5"
-                    ry={isHiding ? 1.5 : 12.5}
-                    fill="url(#miloEyeGlow)"
-                    style={{ transition: 'ry 160ms ease' }}
-                  />
-                  {!isHiding && <circle cx="127" cy="79" r="3.2" fill="#FFFFFF" />}
+              {/* Eyes (Outer Sockets stay fixed; Iris/Pupil track right toward login box!) */}
+              {isHiding ? (
+                <g stroke="#C7D2FE" strokeWidth="3.5" strokeLinecap="round" fill="none">
+                  <path d="M84 88 Q96 94 108 88" />
+                  <path d="M132 88 Q144 94 156 88" />
                 </g>
+              ) : (
+                <g>
+                  {/* Left Eye Socket */}
+                  <ellipse cx="96" cy="87" rx="14" ry="15" fill="url(#miloIrisGrad)" />
+                  {/* Right Eye Socket */}
+                  <ellipse cx="144" cy="87" rx="14" ry="15" fill="url(#miloIrisGrad)" />
 
-                <path
-                  d={isHiding ? 'M102 103 Q110 101 118 103' : 'M99 101 Q110 109 121 101'}
-                  stroke="#C7D2FE"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  fill="none"
-                />
-              </g>
+                  {/* Directional Pupils & Specular Catchlights looking toward login box */}
+                  <g
+                    style={{
+                      transform: `translate(${gazeX.toFixed(1)}px, ${gazeY.toFixed(1)}px)`,
+                      transition: 'transform 180ms ease-out',
+                    }}
+                  >
+                    <circle cx="96" cy="87" r="6.2" fill="#0B0E3B" />
+                    <circle cx="93.5" cy="83.5" r="2.6" fill="#FFFFFF" />
 
-              {/* Arms rendered AFTER Head so hands cleanly cover eyes in front of visor */}
-              {/* Left Arm (shoulder 62, 146 -> hand 62, 202) */}
+                    <circle cx="144" cy="87" r="6.2" fill="#0B0E3B" />
+                    <circle cx="141.5" cy="83.5" r="2.6" fill="#FFFFFF" />
+                  </g>
+                </g>
+              )}
+
+              {/* Expressive Mouth */}
+              <path
+                d={
+                  isHiding
+                    ? 'M112 109 Q120 106 128 109'
+                    : isWatching
+                      ? 'M110 108 Q120 113 130 108'
+                      : 'M108 106 Q120 116 132 106'
+                }
+                stroke="#C7D2FE"
+                strokeWidth="3"
+                strokeLinecap="round"
+                fill="none"
+              />
+            </svg>
+
+            {/* LAYER 5 (+34px): Chunky 3D Arms & Hands floating in front of visor */}
+            <svg
+              viewBox="0 0 240 300"
+              className="absolute inset-0 w-full h-full overflow-visible pointer-events-none"
+              style={{ transform: 'translateZ(34px)' }}
+              aria-hidden="true"
+            >
+              {/* Shoulder Ball Joints */}
+              <circle cx="62" cy="152" r="11" fill="url(#miloIndigo3D)" />
+              <circle cx="178" cy="152" r="11" fill="url(#miloIndigo3D)" />
+
+              {/* Left Arm & 3D Mitt (shoulder 62,152 -> hand 62,212) */}
               <g
                 style={{
-                  transformOrigin: '62px 146px',
+                  transformOrigin: '62px 152px',
                   transform: isHiding
-                    ? 'translate(6px, -6px) rotate(-156deg)'
+                    ? 'translate(9px, -7px) rotate(-154deg)'
                     : isWatching
-                      ? 'rotate(-10deg)'
+                      ? 'rotate(-14deg)'
                       : 'rotate(8deg)',
                   transition: 'transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1)',
                 }}
               >
                 <rect
-                  x="50"
-                  y="142"
-                  width="24"
-                  height="56"
-                  rx="12"
-                  fill="url(#miloBodyGrad)"
-                  stroke="#E0E7FF"
-                  strokeWidth="1.5"
+                  x="48"
+                  y="146"
+                  width="28"
+                  height="62"
+                  rx="14"
+                  fill="url(#miloBody3D)"
+                  stroke="#FFFFFF"
+                  strokeWidth="1.8"
                 />
-                <circle cx="62" cy="202" r="14" fill="url(#miloIndigoGrad)" />
-                <ellipse cx="58" cy="197" rx="4.5" ry="2.8" fill="#FFFFFF" fillOpacity="0.35" />
+                <circle cx="62" cy="212" r="16" fill="url(#miloIndigo3D)" />
+                <ellipse cx="57" cy="206" rx="5.5" ry="3" fill="#FFFFFF" fillOpacity="0.38" />
               </g>
 
-              {/* Right Arm (shoulder 158, 146 -> hand 158, 202) */}
+              {/* Right Arm & 3D Mitt (shoulder 178,152 -> hand 178,212) */}
               <g
                 style={{
-                  transformOrigin: '158px 146px',
+                  transformOrigin: '178px 152px',
                   transform: isHiding
-                    ? 'translate(-6px, -6px) rotate(156deg)'
+                    ? 'translate(-9px, -7px) rotate(154deg)'
                     : isWatching
-                      ? 'rotate(12deg)'
+                      ? 'rotate(16deg)'
                       : undefined,
                   animation: isGreeting ? 'miloWave 1.3s ease-in-out infinite' : undefined,
                   transition: 'transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1)',
                 }}
               >
                 <rect
-                  x="146"
-                  y="142"
-                  width="24"
-                  height="56"
-                  rx="12"
-                  fill="url(#miloBodyGrad)"
-                  stroke="#E0E7FF"
-                  strokeWidth="1.5"
+                  x="164"
+                  y="146"
+                  width="28"
+                  height="62"
+                  rx="14"
+                  fill="url(#miloBody3D)"
+                  stroke="#FFFFFF"
+                  strokeWidth="1.8"
                 />
-                <circle cx="158" cy="202" r="14" fill="url(#miloIndigoGrad)" />
-                <ellipse cx="154" cy="197" rx="4.5" ry="2.8" fill="#FFFFFF" fillOpacity="0.35" />
+                <circle cx="178" cy="212" r="16" fill="url(#miloIndigo3D)" />
+                <ellipse cx="173" cy="206" rx="5.5" ry="3" fill="#FFFFFF" fillOpacity="0.38" />
               </g>
             </svg>
           </div>
