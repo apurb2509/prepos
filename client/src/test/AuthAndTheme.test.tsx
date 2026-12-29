@@ -6,6 +6,7 @@ import { RegisterPage } from '../pages/auth/RegisterPage';
 import { TopBar } from '../components/layout/TopBar';
 import { SettingsPage } from '../pages/Settings/SettingsPage';
 import { DashboardPage } from '../pages/Dashboard/DashboardPage';
+import { NotFoundPage } from '../pages/NotFoundPage';
 import { ToastContainer } from '../components/common/ToastContainer';
 import { api } from '../services/api';
 import { useAuthStore } from '../store/authStore';
@@ -678,6 +679,29 @@ describe('PrepOS Auth & Design System', () => {
       expect(screen.getByText('Dec 2026')).toBeInTheDocument();
       expect(screen.queryByText('Daily %')).not.toBeInTheDocument();
     });
+  });
+
+  it('renders full-page interactive translucent ice-cube 404 page with mouse rotation', () => {
+    render(
+      <MemoryRouter>
+        <NotFoundPage />
+      </MemoryRouter>
+    );
+
+    const page = screen.getByTestId('not-found-page');
+    const cube = screen.getByTestId('ice-cube-404');
+    const initialRotY = Number(cube.getAttribute('data-rot-y'));
+
+    expect(screen.getByLabelText('404')).toBeInTheDocument();
+    expect(screen.getByText(/^page not found$/i)).toBeInTheDocument();
+
+    fireEvent(page, new MouseEvent('pointerdown', { bubbles: true, clientX: 200, clientY: 200 }));
+    fireEvent(page, new MouseEvent('pointermove', { bubbles: true, clientX: 280, clientY: 160 }));
+    fireEvent(page, new MouseEvent('pointerup', { bubbles: true }));
+
+    const finalRotY = Number(cube.getAttribute('data-rot-y'));
+    expect(Number.isFinite(finalRotY)).toBe(true);
+    expect(finalRotY).not.toBe(initialRotY);
   });
 });
 

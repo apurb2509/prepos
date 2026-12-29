@@ -17,6 +17,7 @@ import { QuestionPlannerPage } from './pages/DSA/QuestionPlannerPage';
 import { SolveQuestionPage } from './pages/DSA/SolveQuestionPage';
 import { SettingsPage } from './pages/Settings/SettingsPage';
 import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 
 export function App() {
   const fetchMe = useAuthStore((s) => s.fetchMe);
@@ -194,7 +195,9 @@ export function App() {
           </Route>
         </Route>
 
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/404" element={<NotFoundPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
       <ToastContainer />
     </BrowserRouter>
