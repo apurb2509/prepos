@@ -17,10 +17,10 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const variants = {
-    primary: 'bg-primary text-white hover:opacity-90 shadow-sm',
-    secondary: 'bg-card text-main border border-subtle hover:bg-app',
+    primary: 'bg-[#3730A3] text-white hover:bg-[#312E81] active:bg-[#1E1B4B] shadow-sm',
+    secondary: 'bg-card text-main border border-subtle hover:bg-app active:bg-subtle/40',
     ghost: 'text-muted hover:text-main hover:bg-app/60',
-    danger: 'bg-error text-white hover:opacity-90',
+    danger: 'bg-error text-white hover:opacity-90 active:opacity-80',
   };
 
   const sizes = {
@@ -32,7 +32,7 @@ export function Button({
   return (
     <button
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center gap-2 font-medium focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-50 disabled:cursor-not-allowed ${variants[variant]} ${sizes[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#3730A3]/45 disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${variants[variant]} ${sizes[size]} ${className}`}
       {...rest}
     >
       {loading && <Loader2 className="w-4 h-4 animate-spin" />}

@@ -542,7 +542,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                         type="button"
                         onClick={handleQuickLogin}
                         loading={quickLoggingIn}
-                        className="w-full !py-3 !bg-[#12165c] hover:!bg-[#1b217a] !text-white shadow-lg shadow-[#12165c]/25"
+                        className="w-full !py-3 !bg-[#3730A3] hover:!bg-[#312E81] active:!bg-[#1E1B4B] !text-white shadow-lg shadow-[#3730A3]/25"
                       >
                         Continue as @{trustedAccount.account.username}
                       </Button>
@@ -652,7 +652,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                     <Button
                       type="submit"
                       tabIndex={isRegister ? -1 : 0}
-                      className="w-full !py-3 !bg-[#12165c] hover:!bg-[#1b217a] !text-white shadow-lg shadow-[#12165c]/25"
+                      className="w-full !py-3 !bg-[#3730A3] hover:!bg-[#312E81] active:!bg-[#1E1B4B] !text-white shadow-lg shadow-[#3730A3]/25"
                       loading={loginForm.formState.isSubmitting}
                     >
                       Sign In
@@ -717,7 +717,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                         <Button
                           type="submit"
                           tabIndex={isRegister ? 0 : -1}
-                          className="w-full !py-2.5 !bg-[#12165c] hover:!bg-[#1b217a] !text-white shadow-lg shadow-[#12165c]/25"
+                          className="w-full !py-2.5 !bg-[#3730A3] hover:!bg-[#312E81] active:!bg-[#1E1B4B] !text-white shadow-lg shadow-[#3730A3]/25"
                           loading={emailOtpStatus === 'checking'}
                           disabled={emailOtpStatus === 'verified'}
                         >
@@ -968,7 +968,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                         >
                           <span
                             aria-hidden="true"
-                            className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(33.333%-2px)] rounded-[10px] bg-[#12165c] shadow-sm transition-transform duration-200 ease-out"
+                            className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(33.333%-2px)] rounded-[10px] bg-[#3730A3] shadow-sm transition-transform duration-200 ease-out"
                             style={{ transform: `translateX(${genderIndex * 100}%)` }}
                           />
                           {GENDERS.map((g) => (

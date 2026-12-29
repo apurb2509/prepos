@@ -708,7 +708,7 @@ export function SolveQuestionPage() {
               className={`px-2 py-0.5 rounded-lg font-semibold transition-colors ${
                 timerRunning
                   ? 'bg-warning/20 text-warning hover:bg-warning/30'
-                  : 'bg-primary/20 text-primary hover:bg-primary/30'
+                  : 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white'
               }`}
             >
               {timerRunning ? (
@@ -739,7 +739,7 @@ export function SolveQuestionPage() {
               href={question.external_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white transition-colors"
             >
               Solve on {question.source_platform || 'Platform'}
               <ExternalLink className="w-3.5 h-3.5" />
@@ -770,7 +770,7 @@ export function SolveQuestionPage() {
           >
             <div
               aria-hidden="true"
-              className="absolute top-1 bottom-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-lg bg-primary shadow-sm transition-transform duration-300 ease-out"
+              className="absolute top-1 bottom-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-lg bg-[#3730A3] shadow-sm transition-transform duration-300 ease-out"
               style={{ transform: `translateX(${Math.max(0, activeLangIndex) * 100}%)` }}
             />
             {LANG_OPTIONS.map((opt) => {
@@ -848,8 +848,8 @@ export function SolveQuestionPage() {
               <button
                 type="button"
                 onClick={() => setLeftTab('problem')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
-                  leftTab === 'problem' ? 'bg-primary text-white' : 'text-muted hover:text-main'
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  leftTab === 'problem' ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white' : 'text-muted hover:text-main'
                 }`}
               >
                 Problem &amp; Examples
@@ -857,8 +857,8 @@ export function SolveQuestionPage() {
               <button
                 type="button"
                 onClick={() => setLeftTab('notes')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 ${
-                  leftTab === 'notes' ? 'bg-primary text-white' : 'text-muted hover:text-main'
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-colors ${
+                  leftTab === 'notes' ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white' : 'text-muted hover:text-main'
                 }`}
               >
                 <History className="w-3.5 h-3.5" />
@@ -1076,7 +1076,7 @@ export function SolveQuestionPage() {
                 onClick={() => setAutoComplete((v) => !v)}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors ${
                   autoComplete
-                    ? 'bg-primary/20 text-primary border-primary/40'
+                    ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white border-[#3730A3]'
                     : 'bg-card text-muted border-subtle hover:text-main'
                 }`}
               >
@@ -1127,8 +1127,8 @@ export function SolveQuestionPage() {
                 <button
                   type="button"
                   onClick={() => setConsoleTab('cases')}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
-                    consoleTab === 'cases' ? 'bg-primary text-white' : 'text-muted hover:text-main'
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                    consoleTab === 'cases' ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white' : 'text-muted hover:text-main'
                   }`}
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
@@ -1137,8 +1137,8 @@ export function SolveQuestionPage() {
                 <button
                   type="button"
                   onClick={() => setConsoleTab('custom')}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 ${
-                    consoleTab === 'custom' ? 'bg-primary text-white' : 'text-muted hover:text-main'
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                    consoleTab === 'custom' ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white' : 'text-muted hover:text-main'
                   }`}
                 >
                   <Terminal className="w-3.5 h-3.5" />
@@ -1218,8 +1218,8 @@ export function SolveQuestionPage() {
                             onClick={() => setActiveCaseIdx(idx)}
                             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
                               isActive
-                                ? 'bg-primary text-white border-primary'
-                                : 'bg-app text-main border-subtle hover:border-primary/40'
+                                ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white border-[#3730A3]'
+                                : 'bg-app text-main border-subtle hover:border-[#3730A3]/50'
                             }`}
                           >
                             {r &&

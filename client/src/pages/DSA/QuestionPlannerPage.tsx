@@ -152,7 +152,7 @@ export function QuestionPlannerPage() {
               type="file"
               accept=".xlsx"
               onChange={(e) => setExcelFile(e.target.files?.[0] ?? null)}
-              className="w-full px-3 py-2 text-xs rounded-xl bg-app border border-subtle text-main file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-primary/15 file:text-primary file:font-semibold"
+              className="w-full px-3 py-2 text-xs rounded-xl bg-app border border-subtle text-main file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#3730A3] hover:file:bg-[#312E81] file:text-white file:font-semibold file:cursor-pointer"
             />
           </div>
 

@@ -216,8 +216,8 @@ export function CodeWorkbench({
                 title={rt?.version || (compilerStatus?.worker_online ? 'Compiler missing' : 'Worker offline')}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
                   active
-                    ? 'bg-primary text-white border-primary'
-                    : 'bg-card text-main border-subtle hover:border-primary/50'
+                    ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white border-[#3730A3]'
+                    : 'bg-card text-main border-subtle hover:border-[#3730A3]/60'
                 }`}
               >
                 <span
@@ -282,7 +282,7 @@ export function CodeWorkbench({
                 href={primaryLink.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-primary text-white hover:opacity-90 transition-opacity"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white transition-colors"
               >
                 {primaryLink.label}
                 <ExternalLink className="w-3.5 h-3.5" />

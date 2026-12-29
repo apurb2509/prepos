@@ -198,10 +198,10 @@ export function DobCalendarField({
                     }}
                     className={`h-7 w-7 mx-auto rounded-lg text-[11px] font-medium transition-colors ${
                       selected
-                        ? 'bg-[#12165c] text-white font-bold'
+                        ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white font-bold'
                         : disabled
                           ? 'text-slate-300 cursor-not-allowed'
-                          : 'text-[#172033] hover:bg-[#12165c]/10'
+                          : 'text-[#172033] hover:bg-[#3730A3]/10'
                     }`}
                   >
                     {day}

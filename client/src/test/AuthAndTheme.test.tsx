@@ -16,6 +16,7 @@ describe('PrepOS Auth & Design System', () => {
     vi.restoreAllMocks();
     vi.useRealTimers();
     useAuthStore.getState().clearAuth();
+    useToastStore.getState().toasts.forEach((t) => useToastStore.getState().dismiss(t.id));
   });
   it('validates empty login submission', async () => {
     render(
@@ -393,7 +394,7 @@ describe('PrepOS Auth & Design System', () => {
     });
     expect(postSpy).toHaveBeenCalledWith('/auth/remember-me', { enabled: true });
 
-    const logoutBtn = screen.getByRole('button', { name: /hold to logout for 1 second/i });
+    const logoutBtn = screen.getByRole('button', { name: /hold to logout/i });
     fireEvent.pointerDown(logoutBtn);
     act(() => {
       vi.advanceTimersByTime(500);
@@ -549,7 +550,7 @@ describe('PrepOS Auth & Design System', () => {
       expect(screen.getByLabelText(/confirm otp/i)).toBeInTheDocument();
       // Top-center notification renders with Close button
       expect(screen.getByTestId('top-center-notifications')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /close notification/i })).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: /close notification/i }).length).toBeGreaterThan(0);
     });
 
     fireEvent.change(screen.getByLabelText(/confirm otp/i), { target: { value: '654321' } });

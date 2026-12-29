@@ -140,7 +140,7 @@ export function AvatarCropModal({ imageSrc, onCancel, onConfirm }: AvatarCropMod
           <Button
             type="button"
             size="sm"
-            className="!bg-[#12165c] !text-white"
+            className="!bg-[#3730A3] hover:!bg-[#312E81] active:!bg-[#1E1B4B] !text-white"
             onClick={applyCrop}
           >
             Apply Crop

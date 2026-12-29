@@ -233,7 +233,7 @@ export function ForgotPasswordPage() {
               />
               <Button
                 type="submit"
-                className="w-full !py-3 !bg-[#12165c] hover:!bg-[#1b217a] !text-white shadow-lg shadow-[#12165c]/25"
+                className="w-full !py-3 !bg-[#3730A3] hover:!bg-[#312E81] active:!bg-[#1E1B4B] !text-white shadow-lg shadow-[#3730A3]/25"
                 loading={loading}
               >
                 Send 6-Digit OTP
@@ -280,7 +280,7 @@ export function ForgotPasswordPage() {
                 className={`w-full !py-3 shadow-lg transition-colors ${
                   verifyStatus === 'verified'
                     ? '!bg-[#16A34A] !text-white shadow-[#16A34A]/25'
-                    : '!bg-[#12165c] hover:!bg-[#1b217a] !text-white shadow-[#12165c]/25'
+                    : '!bg-[#3730A3] hover:!bg-[#312E81] active:!bg-[#1E1B4B] !text-white shadow-[#3730A3]/25'
                 }`}
                 loading={loading}
               >
@@ -346,7 +346,7 @@ export function ForgotPasswordPage() {
               />
               <Button
                 type="submit"
-                className="w-full !py-3 !bg-[#12165c] hover:!bg-[#1b217a] !text-white shadow-lg shadow-[#12165c]/25"
+                className="w-full !py-3 !bg-[#3730A3] hover:!bg-[#312E81] active:!bg-[#1E1B4B] !text-white shadow-lg shadow-[#3730A3]/25"
                 loading={loading}
               >
                 Update Password

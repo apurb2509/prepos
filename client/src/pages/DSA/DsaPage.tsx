@@ -360,7 +360,7 @@ export function DsaPage() {
             onClick={() => switchTab(id)}
             className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors ${
               tab === id
-                ? 'bg-primary text-white shadow-sm'
+                ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white shadow-sm'
                 : 'bg-card border border-subtle text-muted hover:text-main'
             }`}
           >
@@ -490,8 +490,8 @@ export function DsaPage() {
                     onClick={() => void loadCourse(p.week_number, selectedDay)}
                     className={`px-3 py-2 rounded-xl text-left border transition-colors ${
                       active
-                        ? 'bg-primary text-white border-primary'
-                        : 'bg-card text-main border-subtle hover:border-primary/50'
+                        ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white border-[#3730A3]'
+                        : 'bg-card text-main border-subtle hover:border-[#3730A3]/60'
                     }`}
                   >
                     <p className="text-xs font-bold">
@@ -767,7 +767,7 @@ export function DsaPage() {
                                 to={`/dsa/solve/${q.id}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary text-white font-semibold hover:opacity-90"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white font-semibold transition-colors"
                               >
                                 <Terminal className="w-3 h-3" />
                                 Code
@@ -777,7 +777,7 @@ export function DsaPage() {
                                   href={q.external_url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/15 text-primary font-semibold hover:bg-primary/25 transition-colors"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white font-semibold transition-colors"
                                 >
                                   Open
                                   <ExternalLink className="w-3 h-3" />
@@ -946,7 +946,7 @@ function DailyQuestionCard({
                 to={`/dsa/solve/${item.question_id}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-white text-xs font-semibold shadow-sm hover:opacity-90"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white text-xs font-semibold shadow-sm transition-colors"
               >
                 <Terminal className="w-3.5 h-3.5" />
                 Code Offline

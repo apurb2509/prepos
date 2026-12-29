@@ -292,17 +292,15 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                     aria-expanded={isOpen}
                     aria-haspopup="menu"
                     onClick={() => toggleGroupMenu(group.key)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
-                      isOpen || activeRouteIdx >= 0
-                        ? 'bg-primary/15 text-primary'
-                        : 'text-muted hover:text-main hover:bg-app/70'
-                    }`}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${isOpen || activeRouteIdx >= 0
+                      ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white'
+                      : 'text-muted hover:text-main hover:bg-app/70'
+                      }`}
                   >
                     <span>{group.label}</span>
                     <ChevronDown
-                      className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                        isOpen ? 'rotate-180' : ''
-                      }`}
+                      className={`w-3.5 h-3.5 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''
+                        }`}
                     />
                   </button>
 
@@ -337,8 +335,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                               onFocus={() => setHoveredDropdownIdx(idx)}
                               onClick={() => setOpenMenu(null)}
                               className={({ isActive }) =>
-                                `relative z-10 h-10 flex items-center gap-2.5 px-3 rounded-xl text-sm font-medium transition-colors duration-150 ${
-                                  isActive || highlighted ? 'text-primary' : 'text-main/85 hover:text-primary'
+                                `relative z-10 h-10 flex items-center gap-2.5 px-3 rounded-xl text-sm font-medium transition-colors duration-150 ${isActive || highlighted ? 'text-primary' : 'text-main/85 hover:text-primary'
                                 }`
                               }
                             >
@@ -381,9 +378,8 @@ export function TopBar({ onMenuClick }: TopBarProps) {
             title={`Theme: ${isDark ? 'Dark' : 'Light'} (click to toggle)`}
             onClick={handleToggleTheme}
             data-testid="ball-bearing-theme-toggle"
-            className={`relative w-[62px] h-8 rounded-full p-1 border transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-primary/40 ${
-              isDark ? 'bg-[#0B1120] border-[#334155]' : 'bg-slate-200 border-slate-300'
-            }`}
+            className={`relative w-[62px] h-8 rounded-full p-1 border transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-primary/40 ${isDark ? 'bg-[#0B1120] border-[#334155]' : 'bg-slate-200 border-slate-300'
+              }`}
           >
             <span className="absolute inset-x-2 top-1/2 -translate-y-1/2 flex items-center justify-between pointer-events-none">
               <Sun className={`w-3.5 h-3.5 transition-opacity ${isDark ? 'text-amber-300/40' : 'text-amber-500'}`} />
@@ -397,11 +393,9 @@ export function TopBar({ onMenuClick }: TopBarProps) {
               <span
                 key={squashTick}
                 data-testid="ball-bearing-knob"
-                className={`w-6 h-6 rounded-full flex items-center justify-center shadow-md border ${
-                  squashTick > 0 ? 'animate-ball-squash' : ''
-                } ${
-                  isDark ? 'border-indigo-300/50 text-white' : 'border-white/90 text-[#12165c]'
-                }`}
+                className={`w-6 h-6 rounded-full flex items-center justify-center shadow-md border ${squashTick > 0 ? 'animate-ball-squash' : ''
+                  } ${isDark ? 'border-indigo-300/50 text-white' : 'border-white/90 text-[#12165c]'
+                  }`}
                 style={{
                   background: isDark
                     ? 'radial-gradient(circle at 32% 28%, #c7d2fe 0%, #6366f1 55%, #1e1b4b 100%)'
@@ -495,8 +489,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                           onFocus={() => setHoveredAccountIdx(idx)}
                           onClick={() => setOpenMenu(null)}
                           className={({ isActive }) =>
-                            `relative z-10 h-10 flex items-center gap-2.5 px-3 rounded-xl text-sm font-medium transition-colors ${
-                              isActive ? 'text-primary' : 'text-main/85 hover:text-primary'
+                            `relative z-10 h-10 flex items-center gap-2.5 px-3 rounded-xl text-sm font-medium transition-colors ${isActive ? 'text-primary' : 'text-main/85 hover:text-primary'
                             }`
                           }
                         >
@@ -531,7 +524,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                       onPointerUp={cancelLogoutHold}
                       onPointerLeave={cancelLogoutHold}
                       onPointerCancel={cancelLogoutHold}
-                      aria-label="Hold to logout for 1 second"
+                      aria-label="Hold to logout"
                       className="relative w-full h-10 overflow-hidden rounded-xl border border-error/30 bg-error/10 text-error text-xs font-semibold flex items-center justify-center gap-2 select-none transition-colors hover:bg-error/15"
                     >
                       <span
@@ -543,7 +536,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                       <span className="relative z-10">
                         {isHoldingLogout
                           ? `Keep holding... ${holdProgress}%`
-                          : 'Hold to Logout (1s)'}
+                          : 'Hold to Logout'}
                       </span>
                     </button>
                   </div>
