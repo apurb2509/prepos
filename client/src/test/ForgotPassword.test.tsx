@@ -13,7 +13,13 @@ describe('PrepOS Password Recovery (6-Box OTP & Telegram Animation)', () => {
   it('renders 5 rotating background images and transitions to 6 OTP boxes with Telegram verification animation', async () => {
     const postSpy = vi.spyOn(api, 'post').mockImplementation(async (url: string) => {
       if (url === '/auth/forgot-password') {
-        return { data: { success: true, data: { dev_otp_preview: '123456' }, message: 'Issued' } };
+        return {
+          data: {
+            success: true,
+            data: { masked_email: 'it*****45@gmail.com', dev_otp_preview: '123456' },
+            message: 'OTP sent to the registered email it*****45@gmail.com.',
+          },
+        };
       }
       if (url === '/auth/verify-otp') {
         return { data: { success: true, data: { recovery_token: 'tok-abc' }, message: 'Verified' } };
@@ -32,13 +38,16 @@ describe('PrepOS Password Recovery (6-Box OTP & Telegram Animation)', () => {
     expect(screen.getAllByTestId('login-bg-image')).toHaveLength(5);
 
     fireEvent.change(screen.getByLabelText(/email or username/i), {
-      target: { value: 'apurb@example.com' },
+      target: { value: 'apurb_dev' },
     });
     fireEvent.click(screen.getByRole('button', { name: /send 6-digit otp/i }));
 
     await waitFor(() => {
       expect(screen.getByTestId('otp-box-group')).toBeInTheDocument();
     });
+    expect(
+      screen.getByText(/otp sent to the registered email it\*\*\*\*\*45@gmail\.com/i)
+    ).toBeInTheDocument();
 
     for (let i = 0; i < 6; i++) {
       const box = screen.getByLabelText(`OTP digit ${i + 1}`);
@@ -52,7 +61,7 @@ describe('PrepOS Password Recovery (6-Box OTP & Telegram Animation)', () => {
     });
 
     expect(postSpy).toHaveBeenCalledWith('/auth/verify-otp', {
-      identifier: 'apurb@example.com',
+      identifier: 'apurb_dev',
       otp: '123456',
     });
 

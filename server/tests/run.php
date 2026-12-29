@@ -56,6 +56,10 @@ assertTrue($goodReg === [], 'Valid registration payload passes validation');
 $badLogin = AuthValidator::validateLogin(['identifier' => '', 'password' => '']);
 assertTrue(isset($badLogin['identifier'], $badLogin['password']), 'Login validator requires identifier and password');
 
+// 5. Email masking for OTP recovery
+assertTrue(Security::maskEmail('itsapurb45@gmail.com') === 'it*****45@gmail.com', 'Email masking preserves prefix/suffix and hides middle characters');
+assertTrue(Security::maskEmail('ab@gmail.com') === 'a***@gmail.com', 'Short local-part email masking works cleanly');
+
 echo "\nSummary: {$passed} passed, {$failed} failed.\n";
 exit($failed > 0 ? 1 : 0);
 

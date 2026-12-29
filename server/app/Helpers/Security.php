@@ -38,5 +38,25 @@ final class Security
         $cleaned = trim(strip_tags($input));
         return strlen($cleaned) > $maxLength ? substr($cleaned, 0, $maxLength) : $cleaned;
     }
+
+    public static function maskEmail(string $email): string
+    {
+        $parts = explode('@', trim($email), 2);
+        if (count($parts) !== 2) {
+            return '***';
+        }
+
+        [$local, $domain] = $parts;
+        $len = strlen($local);
+
+        if ($len <= 2) {
+            return substr($local, 0, 1) . '***@' . $domain;
+        }
+        if ($len <= 5) {
+            return substr($local, 0, 2) . '***' . substr($local, -1) . '@' . $domain;
+        }
+
+        return substr($local, 0, 2) . '*****' . substr($local, -2) . '@' . $domain;
+    }
 }
 

@@ -16,6 +16,7 @@ export function ForgotPasswordPage() {
 
   const [step, setStep] = useState<'request' | 'verify' | 'reset'>('request');
   const [identifier, setIdentifier] = useState('');
+  const [maskedEmail, setMaskedEmail] = useState('');
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
   const [verifyStatus, setVerifyStatus] = useState<VerifyStatus>('idle');
   const [otpError, setOtpError] = useState<string>('');
@@ -56,10 +57,16 @@ export function ForgotPasswordPage() {
       await ensureCsrfToken();
       const res = await api.post('/auth/forgot-password', { identifier: identifier.trim() });
       const preview = res.data?.data?.dev_otp_preview;
+      const masked = (res.data?.data?.masked_email as string | undefined) || '';
+      setMaskedEmail(masked);
       pushToast({
         variant: 'info',
         title: 'OTP Issued',
-        description: preview ? `Dev OTP Preview: ${preview}` : res.data?.message,
+        description: preview
+          ? `Sent to ${masked || identifier.trim()} (Dev OTP: ${preview})`
+          : masked
+            ? `OTP sent to the registered email ${masked}`
+            : res.data?.message,
       });
       setOtpDigits(['', '', '', '', '', '']);
       setVerifyStatus('idle');
@@ -265,7 +272,9 @@ export function ForgotPasswordPage() {
             {step === 'request'
               ? 'Verify a 6-digit OTP (5-minute expiry) to reset your password.'
               : step === 'verify'
-                ? `We issued a 6-digit verification code for ${identifier}.`
+                ? maskedEmail
+                  ? `OTP sent to the registered email ${maskedEmail}`
+                  : `If an account matches ${identifier}, an OTP was sent to its registered email.`
                 : 'Choose a strong password for your PrepOS account.'}
           </p>
         </div>

@@ -137,12 +137,18 @@ final class AuthService
             "Your PrepOS 6-digit password reset code is: {$otp}\n\nThis code expires in {$expiry} minutes."
         );
 
+        $maskedEmail = Security::maskEmail((string) $user['email']);
         $isDev = Config::get('app', 'env', 'development') === 'development';
+        $data = ['masked_email' => $maskedEmail];
+        if ($isDev) {
+            $data['dev_otp_preview'] = $otp;
+        }
+
         return [
             'ok' => true,
             'status' => 200,
-            'message' => 'If an account matches that email or username, a 6-digit recovery OTP has been issued.',
-            'data' => $isDev ? ['dev_otp_preview' => $otp] : null,
+            'message' => "OTP sent to the registered email {$maskedEmail}.",
+            'data' => $data,
         ];
     }
 
