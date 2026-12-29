@@ -9,7 +9,6 @@ import { Preloader } from './components/common/Preloader';
 import { ToastContainer } from './components/common/ToastContainer';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { LoginPage } from './pages/auth/LoginPage';
-import { RegisterPage } from './pages/auth/RegisterPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { DashboardPage } from './pages/Dashboard/DashboardPage';
 import { SettingsPage } from './pages/Settings/SettingsPage';
@@ -60,7 +59,7 @@ export function App() {
       <Preloader />
       <Routes>
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/register" element={<LoginPage initialMode="register" />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
         <Route element={<ProtectedRoute />}>

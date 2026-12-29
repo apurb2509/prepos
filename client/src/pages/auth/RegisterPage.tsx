@@ -2,32 +2,14 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { Eye, EyeOff, Terminal } from 'lucide-react';
 import { api, ensureCsrfToken } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 import { useToastStore } from '../../store/toastStore';
+import { registerSchema, type RegisterValues } from '../../utils/authSchemas';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { Input } from '../../components/common/Input';
-
-const registerSchema = z
-  .object({
-    full_name: z.string().min(2, 'Full name must be at least 2 characters'),
-    username: z
-      .string()
-      .regex(/^[a-zA-Z0-9_]{3,30}$/, 'Username must be 3-30 letters, numbers, or underscores'),
-    email: z.string().email('Enter a valid email address'),
-    phone: z.string().optional(),
-    password: z.string().min(8, 'Password must be at least 8 characters'),
-    confirm_password: z.string().min(1, 'Please confirm your password'),
-  })
-  .refine((v) => v.password === v.confirm_password, {
-    message: 'Passwords do not match',
-    path: ['confirm_password'],
-  });
-
-type RegisterValues = z.infer<typeof registerSchema>;
 
 export function RegisterPage() {
   const navigate = useNavigate();

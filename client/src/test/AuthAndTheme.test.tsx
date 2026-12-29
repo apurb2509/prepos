@@ -125,5 +125,26 @@ describe('PrepOS Auth & Design System', () => {
       vi.useRealTimers();
     }
   });
+
+  it('flips the card to Register and back when toggling Create your account / Sign in', () => {
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>
+    );
+
+    const card = screen.getByTestId('auth-flip-card');
+    expect(card).toHaveAttribute('data-auth-mode', 'login');
+
+    fireEvent.click(screen.getByRole('button', { name: /create your account/i }));
+    expect(card).toHaveAttribute('data-auth-mode', 'register');
+    expect(screen.getByRole('heading', { name: /create your prepos account/i })).toBeInTheDocument();
+
+    fireEvent.focus(screen.getByLabelText(/create password/i));
+    expect(screen.getByTestId('milo-mascot')).toHaveAttribute('data-milo-state', 'hiding_eyes');
+
+    fireEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
+    expect(card).toHaveAttribute('data-auth-mode', 'login');
+  });
 });
 
