@@ -330,6 +330,19 @@ export function TopBar({ onMenuClick }: TopBarProps) {
             className="hidden lg:flex items-center gap-1.5 pl-4 border-l border-subtle"
             aria-label="Primary navigation"
           >
+            <NavLink
+              to={HOME_NAV_ITEM.to}
+              className={({ isActive }) =>
+                `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-semibold transition-colors whitespace-nowrap ${
+                  isActive
+                    ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white shadow-sm'
+                    : 'text-muted hover:text-[#3730A3] dark:hover:text-white hover:bg-[#3730A3]/10 dark:hover:bg-white/10'
+                }`
+              }
+            >
+              <span>{HOME_NAV_ITEM.label}</span>
+            </NavLink>
+
             {NAVBAR_GROUPS.map((group) => {
               const isOpen = openMenu === group.key;
               const activeRouteIdx = group.items.findIndex((it) => location.pathname.startsWith(it.to));
@@ -337,23 +350,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
               const pillIdx = hoveredDropdownIdx !== null ? hoveredDropdownIdx : activeRouteIdx;
 
               return (
-                <div key={group.key} className="contents">
-                  {group.key === 'preparation' && (
-                    <NavLink
-                      to={HOME_NAV_ITEM.to}
-                      className={({ isActive }) =>
-                        `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-semibold transition-colors whitespace-nowrap ${
-                          isActive
-                            ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white shadow-sm'
-                            : 'text-muted hover:text-[#3730A3] dark:hover:text-white hover:bg-[#3730A3]/10 dark:hover:bg-white/10'
-                        }`
-                      }
-                    >
-                      <span>{HOME_NAV_ITEM.label}</span>
-                    </NavLink>
-                  )}
-
-                  <div className="relative">
+                <div key={group.key} className="relative">
                   <button
                     type="button"
                     aria-expanded={isOpen}
@@ -416,7 +413,6 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                       </div>
                     </div>
                   )}
-                  </div>
                 </div>
               );
             })}
