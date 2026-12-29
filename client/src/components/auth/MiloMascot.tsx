@@ -108,7 +108,7 @@ export function MiloMascot({ mood, lookProgress = 0 }: MiloMascotProps) {
           }
         }}
         title="Hover to rotate or drag Milo in 3D"
-        className={`relative w-44 h-56 sm:w-48 sm:h-60 flex items-center justify-center touch-none ${
+        className={`relative w-36 h-48 sm:w-40 sm:h-52 flex items-center justify-center touch-none ${
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
         style={{ perspective: '850px' }}
