@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-app: #F7F8FC;
+  --bg-sidebar: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --accent-primary: #4263EB;
+  --accent-secondary: #64748B;
+  --text-main: #172033;
+  --text-muted: #64748B;
+  --border-subtle: #E5E7EB;
+}
+
+html.dark {
+  --bg-app: #0B1120;
+  --bg-sidebar: #111827;
+  --bg-card: #151F30;
+  --accent-primary: #638BFF;
+  --accent-secondary: #8B9BB8;
+  --text-main: #F8FAFC;
+  --text-muted: #8B9BB8;
+  --border-subtle: rgba(139, 155, 184, 0.16);
+}
+
+body {
+  background-color: var(--bg-app);
+  color: var(--text-main);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* Smooth restrained transitions */
+* {
+  transition-property: background-color, border-color, color;
+  transition-duration: 140ms;
+  transition-timing-function: ease-out;
+}
+

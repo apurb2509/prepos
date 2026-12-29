@@ -1,0 +1,65 @@
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, expect, it } from 'vitest';
+import { LoginPage } from '../pages/auth/LoginPage';
+import { RegisterPage } from '../pages/auth/RegisterPage';
+import { useThemeStore } from '../store/themeStore';
+
+describe('PrepOS Auth & Design System', () => {
+  it('validates empty login submission', async () => {
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/email or username is required/i)).toBeInTheDocument();
+      expect(screen.getByText(/password is required/i)).toBeInTheDocument();
+    });
+  });
+
+  it('toggles password visibility on login page', () => {
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>
+    );
+
+    const passwordInput = screen.getByLabelText(/^password$/i) as HTMLInputElement;
+    expect(passwordInput.type).toBe('password');
+
+    fireEvent.click(screen.getByRole('button', { name: /show password/i }));
+    expect(passwordInput.type).toBe('text');
+  });
+
+  it('validates mismatched passwords on register page', async () => {
+    render(
+      <MemoryRouter>
+        <RegisterPage />
+      </MemoryRouter>
+    );
+
+    fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: 'Apurb Baba' } });
+    fireEvent.change(screen.getByLabelText(/^username$/i), { target: { value: 'apurb_dev' } });
+    fireEvent.change(screen.getByLabelText(/^email$/i), { target: { value: 'apurb@example.com' } });
+    fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'StrongPass123' } });
+    fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'Different123' } });
+    fireEvent.click(screen.getByRole('button', { name: /create account/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/passwords do not match/i)).toBeInTheDocument();
+    });
+  });
+
+  it('switches dark and light theme classes on documentElement', () => {
+    useThemeStore.getState().setTheme('light');
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+
+    useThemeStore.getState().setTheme('dark');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+  });
+});
+
