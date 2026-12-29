@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Bell, CheckCheck, ExternalLink } from 'lucide-react';
 import { api, ensureCsrfToken } from '../../services/api';
+import { useNotificationStore } from '../../store/notificationStore';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -19,7 +20,10 @@ interface NotificationItem {
 
 export function NotificationsPage() {
   const [items, setItems] = useState<NotificationItem[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const unreadCount = useNotificationStore((s) => s.unreadCount);
+  const setUnreadCount = useNotificationStore((s) => s.setUnreadCount);
+  const decrementUnread = useNotificationStore((s) => s.decrementUnread);
+  const clearUnread = useNotificationStore((s) => s.clearUnread);
   const [loading, setLoading] = useState(true);
   const [markingAll, setMarkingAll] = useState(false);
 
@@ -35,17 +39,19 @@ export function NotificationsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [setUnreadCount]);
 
   useEffect(() => {
     void loadNotifications();
   }, [loadNotifications]);
 
   const handleMarkRead = async (id: number) => {
+    const target = items.find((n) => n.id === id);
+    if (!target || target.is_read) return;
     await ensureCsrfToken();
     await api.patch(`/notifications/${id}/read`);
     setItems((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
-    setUnreadCount((c) => Math.max(0, c - 1));
+    decrementUnread();
   };
 
   const handleMarkAllRead = async () => {
@@ -54,7 +60,7 @@ export function NotificationsPage() {
       await ensureCsrfToken();
       await api.post('/notifications/read-all');
       setItems((prev) => prev.map((n) => ({ ...n, is_read: true })));
-      setUnreadCount(0);
+      clearUnread();
     } finally {
       setMarkingAll(false);
     }

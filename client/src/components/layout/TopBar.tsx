@@ -31,6 +31,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useThemeStore } from '../../store/themeStore';
 import { useOfflineStore } from '../../store/offlineStore';
 import { useCoinStore } from '../../store/coinStore';
+import { useNotificationStore } from '../../store/notificationStore';
 import { YearlyStreakModal } from '../common/StreakHeatmap';
 import { PosCoinIcon } from '../common/PosCoinIcon';
 import { NavbarIstClock } from '../common/NavbarIstClock';
@@ -111,14 +112,17 @@ export function TopBar({ onMenuClick }: TopBarProps) {
   const { isOnline, queue } = useOfflineStore();
   const coinBalance = useCoinStore((s) => s.balance);
   const fetchCoinBalance = useCoinStore((s) => s.fetchBalance);
+  const unreadNotifCount = useNotificationStore((s) => s.unreadCount);
+  const fetchUnreadNotifCount = useNotificationStore((s) => s.fetchUnreadCount);
   const location = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => {
     if (user) {
       void fetchCoinBalance();
+      void fetchUnreadNotifCount();
     }
-  }, [user, fetchCoinBalance]);
+  }, [user, fetchCoinBalance, fetchUnreadNotifCount]);
 
   const [openMenu, setOpenMenu] = useState<'core' | 'preparation' | 'productivity' | 'account' | null>(null);
   const [hoveredDropdownIdx, setHoveredDropdownIdx] = useState<number | null>(null);
@@ -721,6 +725,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                     {ACCOUNT_NAV_ITEMS.map((item, idx) => {
                       const Icon = item.icon;
                       const itemIdx = idx + 3;
+                      const showUnreadBadge = item.to === '/notifications' && unreadNotifCount > 0;
                       return (
                         <NavLink
                           key={item.to}
@@ -730,12 +735,26 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                           onFocus={() => setHoveredAccountIdx(itemIdx)}
                           onClick={() => setOpenMenu(null)}
                           className={({ isActive }) =>
-                            `relative z-10 h-10 flex items-center gap-2.5 px-3 rounded-xl text-sm font-medium transition-colors ${isActive ? 'text-primary' : 'text-main/85 hover:text-primary'
+                            `relative z-10 h-10 flex items-center justify-between gap-2 px-3 rounded-xl text-sm font-medium transition-colors ${isActive ? 'text-primary' : 'text-main/85 hover:text-primary'
                             }`
                           }
                         >
-                          <Icon className="w-4 h-4 shrink-0" />
-                          <span>{item.label}</span>
+                          <span className="flex items-center gap-2.5 min-w-0">
+                            <Icon className="w-4 h-4 shrink-0" />
+                            <span>{item.label}</span>
+                          </span>
+                          {showUnreadBadge && (
+                            <span
+                              data-testid="navbar-unread-notifs"
+                              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#3730A3]/12 dark:bg-[#818CF8]/20 text-[11px] font-bold text-[#3730A3] dark:text-[#C7D2FE] tabular-nums shrink-0"
+                            >
+                              <span
+                                data-testid="navbar-unread-notifs-dot"
+                                className="w-1.5 h-1.5 rounded-full bg-[#3730A3] dark:bg-[#818CF8]"
+                              />
+                              <span>{unreadNotifCount}</span>
+                            </span>
+                          )}
                         </NavLink>
                       );
                     })}

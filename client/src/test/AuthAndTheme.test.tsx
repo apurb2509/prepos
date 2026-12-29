@@ -12,12 +12,14 @@ import { api } from '../services/api';
 import { useAuthStore } from '../store/authStore';
 import { useThemeStore } from '../store/themeStore';
 import { useToastStore } from '../store/toastStore';
+import { useNotificationStore } from '../store/notificationStore';
 
 describe('PrepOS Auth & Design System', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.useRealTimers();
     useAuthStore.getState().clearAuth();
+    useNotificationStore.setState({ unreadCount: 0, loaded: false });
     useToastStore.getState().toasts.forEach((t) => useToastStore.getState().dismiss(t.id));
   });
   it('validates empty login submission', async () => {
@@ -432,6 +434,16 @@ describe('PrepOS Auth & Design System', () => {
     expect(menuItems[3]).toHaveTextContent(/settings/i);
     expect(screen.getByRole('menuitem', { name: /^settings$/i })).toHaveAttribute('href', '/settings');
     expect(screen.getByRole('menuitem', { name: /notifications/i })).toHaveAttribute('href', '/notifications');
+
+    act(() => {
+      useNotificationStore.setState({ unreadCount: 3 });
+    });
+    expect(screen.getByTestId('navbar-unread-notifs-dot')).toBeInTheDocument();
+    expect(screen.getByTestId('navbar-unread-notifs')).toHaveTextContent('3');
+    act(() => {
+      useNotificationStore.getState().clearUnread();
+    });
+    expect(screen.queryByTestId('navbar-unread-notifs')).not.toBeInTheDocument();
 
     // Open Streak Graph modal -> shows 12 months, locks scroll, outside click doesn't close, cross returns to open menu
     fireEvent.click(screen.getByRole('menuitem', { name: /streak graph/i }));
