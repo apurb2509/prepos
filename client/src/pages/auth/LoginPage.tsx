@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -6,6 +6,7 @@ import {
   BarChart3,
   BookOpen,
   Calendar,
+  Camera,
   ClipboardCheck,
   Code2,
   Eye,
@@ -21,11 +22,14 @@ import { api, ensureCsrfToken } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 import { useToastStore } from '../../store/toastStore';
 import {
+  COUNTRY_CODES,
+  SECURITY_QUESTIONS,
   loginSchema,
   registerSchema,
   type LoginValues,
   type RegisterValues,
 } from '../../utils/authSchemas';
+import { AvatarCropModal } from '../../components/auth/AvatarCropModal';
 import { MiloMascot, type MiloMood } from '../../components/auth/MiloMascot';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
@@ -38,6 +42,7 @@ const LANDING_IMAGES = [
   landingImage5,
 ];
 const IMAGE_ROTATION_MS = 3500;
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 
 const PREPOS_FEATURES = [
   {
@@ -88,6 +93,10 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
   const [typedLength, setTypedLength] = useState(0);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
 
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [rawAvatarSrc, setRawAvatarSrc] = useState<string | null>(null);
+  const [croppedAvatar, setCroppedAvatar] = useState<string | null>(null);
+
   useEffect(() => {
     setMode(initialMode);
   }, [initialMode]);
@@ -107,22 +116,32 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
   const registerForm = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
-      full_name: '',
+      first_name: '',
+      last_name: '',
       username: '',
       email: '',
+      country_code: '+91',
       phone: '',
+      gender: 'M',
+      security_question: SECURITY_QUESTIONS[0],
+      security_answer: '',
       password: '',
       confirm_password: '',
+      terms_accepted: false,
     },
   });
+
+  const selectedGender = registerForm.watch('gender');
 
   const identifierField = loginForm.register('identifier');
   const passwordField = loginForm.register('password');
 
-  const regFullName = registerForm.register('full_name');
+  const regFirstName = registerForm.register('first_name');
+  const regLastName = registerForm.register('last_name');
   const regUsername = registerForm.register('username');
   const regEmail = registerForm.register('email');
   const regPhone = registerForm.register('phone');
+  const regSecurityAnswer = registerForm.register('security_answer');
   const regPassword = registerForm.register('password');
   const regConfirm = registerForm.register('confirm_password');
 
@@ -139,6 +158,33 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
     setFocusedField('none');
     setTypedLength(0);
     setMode(nextMode);
+  };
+
+  const handleAvatarSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      pushToast({ variant: 'error', title: 'Invalid file', description: 'Please choose an image file.' });
+      return;
+    }
+    if (file.size > MAX_AVATAR_BYTES) {
+      pushToast({
+        variant: 'error',
+        title: 'Image too large',
+        description: 'Profile picture must be 5 MB or smaller.',
+      });
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setRawAvatarSrc(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const onLoginSubmit = async (values: LoginValues) => {
@@ -160,7 +206,13 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
   const onRegisterSubmit = async (values: RegisterValues) => {
     try {
       await ensureCsrfToken();
-      const res = await api.post('/auth/register', values);
+      const formattedPhone = values.phone ? `${values.country_code} ${values.phone.trim()}` : '';
+      const res = await api.post('/auth/register', {
+        ...values,
+        full_name: `${values.first_name.trim()} ${values.last_name.trim()}`,
+        phone: formattedPhone,
+        avatar_url: croppedAvatar,
+      });
       setSessionData(res.data?.data);
       pushToast({ variant: 'success', title: 'Account created', description: 'Welcome to PrepOS.' });
       navigate('/dashboard');
@@ -198,24 +250,28 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
         className="absolute inset-0 bg-gradient-to-b from-white/65 via-white/35 to-white/60"
       />
 
-      <div className="relative z-10 w-full max-w-[1400px] h-full mx-auto grid grid-cols-1 lg:grid-cols-[1fr_1px_1fr] items-center gap-6 lg:gap-8">
-        {/* LEFT HALF (50%): Milo + 3D Flippable Login/Register Card */}
+      <div className="relative z-10 w-full max-w-[1440px] h-full mx-auto grid grid-cols-1 lg:grid-cols-[1fr_1px_1fr] items-center gap-6 lg:gap-8">
+        {/* LEFT HALF (50%): Milo + 3D Flippable Card (Compact Login / Expanded Register) */}
         <section className="w-full h-full flex items-center justify-center overflow-hidden">
           <div className="w-full flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-1">
-            {/* Milo adjusts smoothly beside the card within the left 50% */}
+            {/* Milo adjusts cleanly beside compact Login or expanded Register box */}
             <div
-              className={`shrink-0 z-20 hidden sm:block transition-transform duration-500 ease-out ${
-                isRegister ? 'sm:-mr-3 sm:translate-y-2' : 'sm:-mr-2 sm:mt-8'
+              className={`shrink-0 z-20 hidden sm:block transition-all duration-500 ease-out ${
+                isRegister
+                  ? 'sm:-mr-4 sm:translate-y-2 sm:scale-[0.88]'
+                  : 'sm:-mr-2 sm:mt-8 scale-100'
               }`}
             >
               <MiloMascot mood={miloMood} lookProgress={Math.min(1, typedLength / 24)} />
             </div>
 
-            {/* 3D Flip Box Container constrained strictly inside the left half */}
+            {/* 3D Flip Container: small on Login, larger on Register, strictly inside left 50% */}
             <div
               data-testid="auth-flip-card"
               data-auth-mode={mode}
-              className="w-full max-w-[480px] space-y-2.5"
+              className={`w-full space-y-2.5 transition-[max-width] duration-500 ease-out ${
+                isRegister ? 'max-w-[535px]' : 'max-w-[385px]'
+              }`}
               style={{ perspective: '1400px' }}
             >
               <h1 className="text-center text-xl font-bold tracking-tight text-[#12165c]">
@@ -224,24 +280,26 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
 
               {/* Flippable 3D Surface */}
               <div
-                className="grid transition-transform duration-700"
+                className="relative grid transition-transform duration-700"
                 style={{
                   transformStyle: 'preserve-3d',
                   transform: isRegister ? 'rotateY(180deg)' : 'rotateY(0deg)',
                   transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
                 }}
               >
-                {/* FRONT FACE: Login Box */}
+                {/* FRONT FACE: Compact Login Box */}
                 <div
                   aria-hidden={isRegister}
-                  className={`[grid-area:1/1] rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.16)] px-8 py-9 min-h-[530px] flex flex-col justify-center ${
-                    isRegister ? 'pointer-events-none' : 'pointer-events-auto'
-                  }`}
+                  className={`${
+                    isRegister
+                      ? 'absolute inset-x-0 top-0 pointer-events-none'
+                      : '[grid-area:1/1] pointer-events-auto'
+                  } rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.16)] px-6 py-7 min-h-[385px] flex flex-col justify-center`}
                   style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}
                 >
                   <form
                     onSubmit={loginForm.handleSubmit(onLoginSubmit)}
-                    className="space-y-6 [&_label]:!text-[#1E293B] [&_label]:!font-semibold"
+                    className="space-y-5 [&_label]:!text-[#1E293B] [&_label]:!font-semibold"
                     noValidate
                   >
                     <Input
@@ -333,12 +391,14 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                   </form>
                 </div>
 
-                {/* BACK FACE: Register Box (generous width, height & breathing space inside left 50%) */}
+                {/* BACK FACE: Expanded Register Box (utilizes space cleanly) */}
                 <div
                   aria-hidden={!isRegister}
-                  className={`[grid-area:1/1] rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.16)] px-8 py-9 min-h-[530px] flex flex-col justify-center ${
-                    isRegister ? 'pointer-events-auto' : 'pointer-events-none'
-                  }`}
+                  className={`${
+                    isRegister
+                      ? '[grid-area:1/1] pointer-events-auto'
+                      : 'absolute inset-x-0 top-0 pointer-events-none'
+                  } rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.16)] px-5 py-4 flex flex-col justify-center`}
                   style={{
                     backfaceVisibility: 'hidden',
                     WebkitBackfaceVisibility: 'hidden',
@@ -347,149 +407,323 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                 >
                   <form
                     onSubmit={registerForm.handleSubmit(onRegisterSubmit)}
-                    className="space-y-5 [&_label]:!text-[#1E293B] [&_label]:!font-semibold"
+                    className="space-y-3 [&_label]:!text-[#1E293B] [&_label]:!font-semibold [&_label]:!text-[11px]"
                     noValidate
                   >
-                    <div className="grid grid-cols-2 gap-4">
-                      <Input
-                        id="reg-full-name"
-                        label="Full Name"
-                        placeholder="Apurb Baba"
-                        tabIndex={isRegister ? 0 : -1}
-                        className={`!py-3 !px-3.5 ${inputBaseClass}`}
-                        error={registerForm.formState.errors.full_name?.message}
-                        name={regFullName.name}
-                        ref={regFullName.ref}
-                        onFocus={() => setFocusedField('text')}
-                        onBlur={(e) => {
-                          regFullName.onBlur(e);
-                          setFocusedField((prev) => (prev === 'text' ? 'none' : prev));
-                        }}
-                        onChange={(e) => {
-                          regFullName.onChange(e);
-                          setTypedLength(e.target.value.length);
-                        }}
-                      />
-                      <Input
-                        id="reg-username"
-                        label="Username"
-                        placeholder="apurb_dev"
-                        tabIndex={isRegister ? 0 : -1}
-                        className={`!py-3 !px-3.5 ${inputBaseClass}`}
-                        error={registerForm.formState.errors.username?.message}
-                        name={regUsername.name}
-                        ref={regUsername.ref}
-                        onFocus={() => setFocusedField('text')}
-                        onBlur={(e) => {
-                          regUsername.onBlur(e);
-                          setFocusedField((prev) => (prev === 'text' ? 'none' : prev));
-                        }}
-                        onChange={(e) => {
-                          regUsername.onChange(e);
-                          setTypedLength(e.target.value.length);
-                        }}
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <Input
-                        id="reg-email"
-                        label="Email Address"
-                        type="email"
-                        placeholder="you@example.com"
-                        tabIndex={isRegister ? 0 : -1}
-                        className={`!py-3 !px-3.5 ${inputBaseClass}`}
-                        error={registerForm.formState.errors.email?.message}
-                        name={regEmail.name}
-                        ref={regEmail.ref}
-                        onFocus={() => setFocusedField('text')}
-                        onBlur={(e) => {
-                          regEmail.onBlur(e);
-                          setFocusedField((prev) => (prev === 'text' ? 'none' : prev));
-                        }}
-                        onChange={(e) => {
-                          regEmail.onChange(e);
-                          setTypedLength(e.target.value.length);
-                        }}
-                      />
-                      <Input
-                        id="reg-phone"
-                        label="Phone (Optional)"
-                        placeholder="+91 9876543210"
-                        tabIndex={isRegister ? 0 : -1}
-                        className={`!py-3 !px-3.5 ${inputBaseClass}`}
-                        error={registerForm.formState.errors.phone?.message}
-                        name={regPhone.name}
-                        ref={regPhone.ref}
-                        onFocus={() => setFocusedField('text')}
-                        onBlur={(e) => {
-                          regPhone.onBlur(e);
-                          setFocusedField((prev) => (prev === 'text' ? 'none' : prev));
-                        }}
-                        onChange={(e) => {
-                          regPhone.onChange(e);
-                          setTypedLength(e.target.value.length);
-                        }}
-                      />
-                    </div>
-
-                    <div
-                      className="grid grid-cols-2 gap-4"
-                      onFocus={() => setFocusedField('password')}
-                      onBlur={(e) => {
-                        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                          setFocusedField((prev) => (prev === 'password' ? 'none' : prev));
-                        }
-                      }}
-                    >
-                      <div className="relative">
-                        <Input
-                          id="reg-password"
-                          label="Create Password"
-                          type={showRegPassword ? 'text' : 'password'}
-                          placeholder="Min 8 chars"
-                          tabIndex={isRegister ? 0 : -1}
-                          className={`!py-3 !pl-3.5 !pr-9 ${inputBaseClass}`}
-                          error={registerForm.formState.errors.password?.message}
-                          name={regPassword.name}
-                          ref={regPassword.ref}
-                          onBlur={regPassword.onBlur}
-                          onChange={regPassword.onChange}
+                    {/* Top Row: Circular Profile Upload (Max 5MB + Circle Crop) & Gender Toggle */}
+                    <div className="flex items-center justify-between gap-3 pb-2 border-b border-white/60">
+                      <div className="flex items-center gap-2.5">
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="image/*"
+                          onChange={handleAvatarSelected}
+                          className="hidden"
+                          aria-label="Upload profile picture"
                         />
                         <button
                           type="button"
                           tabIndex={isRegister ? 0 : -1}
-                          onMouseDown={() => setFocusedField('password')}
-                          onClick={() => {
-                            setFocusedField('password');
-                            setShowRegPassword((prev) => !prev);
-                          }}
-                          className="absolute right-2.5 top-[33px] text-[#475569] hover:text-[#12165c] p-0.5"
-                          aria-label={showRegPassword ? 'Hide new password' : 'Show new password'}
+                          onClick={() => fileInputRef.current?.click()}
+                          aria-label="Choose profile photo"
+                          className="relative w-12 h-12 rounded-full bg-white/75 border-2 border-dashed border-[#12165c]/50 hover:border-[#12165c] flex items-center justify-center overflow-hidden shadow-sm shrink-0 group"
                         >
-                          {showRegPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          {croppedAvatar ? (
+                            <img
+                              src={croppedAvatar}
+                              alt="Selected avatar"
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <Camera className="w-5 h-5 text-[#12165c] group-hover:scale-110 transition-transform" />
+                          )}
                         </button>
+                        <div className="text-left">
+                          <p className="text-xs font-bold text-[#12165c] leading-tight">Profile Photo</p>
+                          <p className="text-[10px] text-[#475569]">Circle crop · Max 5 MB</p>
+                        </div>
                       </div>
 
-                      <Input
-                        id="reg-confirm-password"
-                        label="Confirm Password"
-                        type={showRegPassword ? 'text' : 'password'}
-                        placeholder="Repeat password"
-                        tabIndex={isRegister ? 0 : -1}
-                        className={`!py-3 !px-3.5 ${inputBaseClass}`}
-                        error={registerForm.formState.errors.confirm_password?.message}
-                        name={regConfirm.name}
-                        ref={regConfirm.ref}
-                        onBlur={regConfirm.onBlur}
-                        onChange={regConfirm.onChange}
-                      />
+                      <div className="space-y-1">
+                        <span className="block text-[11px] font-semibold text-[#1E293B]">Gender</span>
+                        <div
+                          role="radiogroup"
+                          aria-label="Gender"
+                          className="inline-flex rounded-xl bg-white/60 p-0.5 border border-white/80"
+                        >
+                          {(['M', 'F', 'Others'] as const).map((g) => (
+                            <button
+                              key={g}
+                              type="button"
+                              role="radio"
+                              aria-checked={selectedGender === g}
+                              tabIndex={isRegister ? 0 : -1}
+                              onClick={() => registerForm.setValue('gender', g)}
+                              className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition-colors ${
+                                selectedGender === g
+                                  ? 'bg-[#12165c] text-white shadow-sm'
+                                  : 'text-[#334155] hover:text-[#12165c]'
+                              }`}
+                            >
+                              {g}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* 2-Column Register Fields */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3.5 gap-y-2">
+                      {/* COLUMN 1: First name, Last name, Email, Phone (country dropdown), Create & Confirm Password */}
+                      <div className="space-y-2">
+                        <div className="grid grid-cols-2 gap-2">
+                          <Input
+                            id="reg-first-name"
+                            label="First Name"
+                            placeholder="Apurb"
+                            tabIndex={isRegister ? 0 : -1}
+                            className={`!py-1.5 !px-2.5 !text-xs ${inputBaseClass}`}
+                            error={registerForm.formState.errors.first_name?.message}
+                            name={regFirstName.name}
+                            ref={regFirstName.ref}
+                            onFocus={() => setFocusedField('text')}
+                            onBlur={(e) => {
+                              regFirstName.onBlur(e);
+                              setFocusedField((p) => (p === 'text' ? 'none' : p));
+                            }}
+                            onChange={(e) => {
+                              regFirstName.onChange(e);
+                              setTypedLength(e.target.value.length);
+                            }}
+                          />
+                          <Input
+                            id="reg-last-name"
+                            label="Last Name"
+                            placeholder="Baba"
+                            tabIndex={isRegister ? 0 : -1}
+                            className={`!py-1.5 !px-2.5 !text-xs ${inputBaseClass}`}
+                            error={registerForm.formState.errors.last_name?.message}
+                            name={regLastName.name}
+                            ref={regLastName.ref}
+                            onFocus={() => setFocusedField('text')}
+                            onBlur={(e) => {
+                              regLastName.onBlur(e);
+                              setFocusedField((p) => (p === 'text' ? 'none' : p));
+                            }}
+                            onChange={(e) => {
+                              regLastName.onChange(e);
+                              setTypedLength(e.target.value.length);
+                            }}
+                          />
+                        </div>
+
+                        <Input
+                          id="reg-email"
+                          label="Email Address"
+                          type="email"
+                          placeholder="you@example.com"
+                          tabIndex={isRegister ? 0 : -1}
+                          className={`!py-1.5 !px-2.5 !text-xs ${inputBaseClass}`}
+                          error={registerForm.formState.errors.email?.message}
+                          name={regEmail.name}
+                          ref={regEmail.ref}
+                          onFocus={() => setFocusedField('text')}
+                          onBlur={(e) => {
+                            regEmail.onBlur(e);
+                            setFocusedField((p) => (p === 'text' ? 'none' : p));
+                          }}
+                          onChange={(e) => {
+                            regEmail.onChange(e);
+                            setTypedLength(e.target.value.length);
+                          }}
+                        />
+
+                        <div className="space-y-1">
+                          <label htmlFor="reg-phone" className="block text-[11px] font-semibold text-[#1E293B]">
+                            Phone Number
+                          </label>
+                          <div className="flex gap-1.5">
+                            <select
+                              aria-label="Country extension"
+                              tabIndex={isRegister ? 0 : -1}
+                              className="w-[84px] px-1.5 py-1.5 text-xs rounded-xl bg-white/65 backdrop-blur-md text-[#0F172A] border border-white/85 focus:outline-none focus:border-[#12165c]"
+                              {...registerForm.register('country_code')}
+                            >
+                              {COUNTRY_CODES.map((c) => (
+                                <option key={c.code} value={c.code}>
+                                  {c.label}
+                                </option>
+                              ))}
+                            </select>
+                            <input
+                              id="reg-phone"
+                              placeholder="9876543210"
+                              tabIndex={isRegister ? 0 : -1}
+                              className={`flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-xl border focus:outline-none focus:ring-2 ${inputBaseClass}`}
+                              name={regPhone.name}
+                              ref={regPhone.ref}
+                              onFocus={() => setFocusedField('text')}
+                              onBlur={(e) => {
+                                regPhone.onBlur(e);
+                                setFocusedField((p) => (p === 'text' ? 'none' : p));
+                              }}
+                              onChange={(e) => {
+                                regPhone.onChange(e);
+                                setTypedLength(e.target.value.length);
+                              }}
+                            />
+                          </div>
+                          {registerForm.formState.errors.phone?.message && (
+                            <p className="text-xs text-[#DC2626]">{registerForm.formState.errors.phone.message}</p>
+                          )}
+                        </div>
+
+                        <div
+                          className="space-y-2"
+                          onFocus={() => setFocusedField('password')}
+                          onBlur={(e) => {
+                            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                              setFocusedField((p) => (p === 'password' ? 'none' : p));
+                            }
+                          }}
+                        >
+                          <div className="relative">
+                            <Input
+                              id="reg-password"
+                              label="Create Password"
+                              type={showRegPassword ? 'text' : 'password'}
+                              placeholder="Min 8 characters"
+                              tabIndex={isRegister ? 0 : -1}
+                              className={`!py-1.5 !pl-2.5 !pr-8 !text-xs ${inputBaseClass}`}
+                              error={registerForm.formState.errors.password?.message}
+                              name={regPassword.name}
+                              ref={regPassword.ref}
+                              onBlur={regPassword.onBlur}
+                              onChange={regPassword.onChange}
+                            />
+                            <button
+                              type="button"
+                              tabIndex={isRegister ? 0 : -1}
+                              onMouseDown={() => setFocusedField('password')}
+                              onClick={() => {
+                                setFocusedField('password');
+                                setShowRegPassword((p) => !p);
+                              }}
+                              className="absolute right-2 top-[24px] text-[#475569] hover:text-[#12165c] p-0.5"
+                              aria-label={showRegPassword ? 'Hide new password' : 'Show new password'}
+                            >
+                              {showRegPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                            </button>
+                          </div>
+
+                          <Input
+                            id="reg-confirm-password"
+                            label="Confirm Password"
+                            type={showRegPassword ? 'text' : 'password'}
+                            placeholder="Repeat password"
+                            tabIndex={isRegister ? 0 : -1}
+                            className={`!py-1.5 !px-2.5 !text-xs ${inputBaseClass}`}
+                            error={registerForm.formState.errors.confirm_password?.message}
+                            name={regConfirm.name}
+                            ref={regConfirm.ref}
+                            onBlur={regConfirm.onBlur}
+                            onChange={regConfirm.onChange}
+                          />
+                        </div>
+                      </div>
+
+                      {/* COLUMN 2: Username, Security Question (6 options), Security Answer (required), Terms & Conditions */}
+                      <div className="flex flex-col justify-between space-y-2">
+                        <div className="space-y-2">
+                          <Input
+                            id="reg-username"
+                            label="Username"
+                            placeholder="apurb_dev"
+                            tabIndex={isRegister ? 0 : -1}
+                            className={`!py-1.5 !px-2.5 !text-xs ${inputBaseClass}`}
+                            error={registerForm.formState.errors.username?.message}
+                            name={regUsername.name}
+                            ref={regUsername.ref}
+                            onFocus={() => setFocusedField('text')}
+                            onBlur={(e) => {
+                              regUsername.onBlur(e);
+                              setFocusedField((p) => (p === 'text' ? 'none' : p));
+                            }}
+                            onChange={(e) => {
+                              regUsername.onChange(e);
+                              setTypedLength(e.target.value.length);
+                            }}
+                          />
+
+                          <div className="space-y-1">
+                            <label htmlFor="reg-security-q" className="block text-[11px] font-semibold text-[#1E293B]">
+                              Security Question (Required)
+                            </label>
+                            <select
+                              id="reg-security-q"
+                              aria-label="Security Question"
+                              tabIndex={isRegister ? 0 : -1}
+                              className="w-full px-2.5 py-1.5 text-xs rounded-xl bg-white/65 backdrop-blur-md text-[#0F172A] border border-white/85 focus:outline-none focus:border-[#12165c]"
+                              {...registerForm.register('security_question')}
+                            >
+                              {SECURITY_QUESTIONS.map((q) => (
+                                <option key={q} value={q}>
+                                  {q}
+                                </option>
+                              ))}
+                            </select>
+                            {registerForm.formState.errors.security_question?.message && (
+                              <p className="text-xs text-[#DC2626]">
+                                {registerForm.formState.errors.security_question.message}
+                              </p>
+                            )}
+                          </div>
+
+                          <Input
+                            id="reg-security-answer"
+                            label="Security Answer (Required)"
+                            placeholder="Type your answer"
+                            tabIndex={isRegister ? 0 : -1}
+                            className={`!py-1.5 !px-2.5 !text-xs ${inputBaseClass}`}
+                            error={registerForm.formState.errors.security_answer?.message}
+                            name={regSecurityAnswer.name}
+                            ref={regSecurityAnswer.ref}
+                            onFocus={() => setFocusedField('text')}
+                            onBlur={(e) => {
+                              regSecurityAnswer.onBlur(e);
+                              setFocusedField((p) => (p === 'text' ? 'none' : p));
+                            }}
+                            onChange={(e) => {
+                              regSecurityAnswer.onChange(e);
+                              setTypedLength(e.target.value.length);
+                            }}
+                          />
+                        </div>
+
+                        <div className="rounded-2xl bg-white/50 border border-white/75 p-2.5 space-y-1">
+                          <label className="flex items-start gap-2 text-[11px] text-[#1E293B] font-medium cursor-pointer leading-snug">
+                            <input
+                              id="reg-terms"
+                              type="checkbox"
+                              tabIndex={isRegister ? 0 : -1}
+                              className="mt-0.5 rounded border-white/80 bg-white/75 accent-[#12165c] focus:ring-[#12165c]"
+                              {...registerForm.register('terms_accepted')}
+                            />
+                            <span>I align to the Terms & Conditions of PrepOS</span>
+                          </label>
+                          {registerForm.formState.errors.terms_accepted?.message && (
+                            <p className="text-[11px] text-[#DC2626]">
+                              {registerForm.formState.errors.terms_accepted.message}
+                            </p>
+                          )}
+                        </div>
+                      </div>
                     </div>
 
                     <Button
                       type="submit"
                       tabIndex={isRegister ? 0 : -1}
-                      className="w-full !py-3.5 !mt-2 !bg-[#12165c] hover:!bg-[#1b217a] !text-white shadow-lg shadow-[#12165c]/25"
+                      className="w-full !py-2.5 !bg-[#12165c] hover:!bg-[#1b217a] !text-white shadow-lg shadow-[#12165c]/25"
                       loading={registerForm.formState.isSubmitting}
                     >
                       Create Account
@@ -571,6 +805,18 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
           </div>
         </section>
       </div>
+
+      {/* Circular Avatar Crop Modal */}
+      {rawAvatarSrc && (
+        <AvatarCropModal
+          imageSrc={rawAvatarSrc}
+          onCancel={() => setRawAvatarSrc(null)}
+          onConfirm={(cropped) => {
+            setCroppedAvatar(cropped);
+            setRawAvatarSrc(null);
+          }}
+        />
+      )}
     </div>
   );
 }

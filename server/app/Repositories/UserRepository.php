@@ -65,21 +65,29 @@ final class UserRepository
         $this->db->beginTransaction();
         try {
             $stmt = $this->db->prepare(
-                'INSERT INTO users (full_name, username, email, phone, password_hash, status)
-                 VALUES (:full_name, :username, :email, :phone, :password_hash, :status)'
+                'INSERT INTO users (full_name, username, email, phone, gender, password_hash, security_question, security_answer_hash, terms_accepted_at, status)
+                 VALUES (:full_name, :username, :email, :phone, :gender, :password_hash, :security_question, :security_answer_hash, :terms_accepted_at, :status)'
             );
             $stmt->execute([
                 'full_name' => $data['full_name'],
                 'username' => $data['username'],
                 'email' => strtolower($data['email']),
                 'phone' => $data['phone'] !== '' ? $data['phone'] : null,
+                'gender' => $data['gender'] ?? null,
                 'password_hash' => $data['password_hash'],
+                'security_question' => $data['security_question'] ?? null,
+                'security_answer_hash' => $data['security_answer_hash'] ?? null,
+                'terms_accepted_at' => !empty($data['terms_accepted']) ? date('Y-m-d H:i:s') : null,
                 'status' => 'active',
             ]);
 
             $userId = (int) $this->db->lastInsertId();
 
-            $this->db->prepare('INSERT INTO user_profiles (user_id) VALUES (:uid)')->execute(['uid' => $userId]);
+            $this->db->prepare('INSERT INTO user_profiles (user_id, avatar_url) VALUES (:uid, :avatar)')
+                ->execute([
+                    'uid' => $userId,
+                    'avatar' => $data['avatar_url'] ?? null,
+                ]);
             $this->db->prepare(
                 'INSERT INTO user_settings (user_id, readiness_weights) VALUES (:uid, :weights)'
             )->execute([

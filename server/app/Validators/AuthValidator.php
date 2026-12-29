@@ -14,7 +14,10 @@ final class AuthValidator
     {
         $errors = [];
 
-        $fullName = trim((string) ($input['full_name'] ?? ''));
+        $firstName = trim((string) ($input['first_name'] ?? ''));
+        $lastName = trim((string) ($input['last_name'] ?? ''));
+        $fullName = trim((string) ($input['full_name'] ?? trim($firstName . ' ' . $lastName)));
+
         if (strlen($fullName) < 2 || strlen($fullName) > 120) {
             $errors['full_name'] = 'Full name must be between 2 and 120 characters.';
         }
@@ -30,8 +33,28 @@ final class AuthValidator
         }
 
         $phone = trim((string) ($input['phone'] ?? ''));
-        if ($phone !== '' && !preg_match('/^[+\d\s()-]{7,20}$/', $phone)) {
+        if ($phone !== '' && !preg_match('/^[+\d\s()-]{7,24}$/', $phone)) {
             $errors['phone'] = 'Please enter a valid phone number.';
+        }
+
+        $gender = $input['gender'] ?? null;
+        if ($gender !== null && !in_array($gender, ['M', 'F', 'Others'], true)) {
+            $errors['gender'] = 'Invalid gender selection.';
+        }
+
+        if (array_key_exists('security_question', $input)) {
+            $sq = trim((string) $input['security_question']);
+            $sa = trim((string) ($input['security_answer'] ?? ''));
+            if ($sq === '') {
+                $errors['security_question'] = 'Please select a security question.';
+            }
+            if (strlen($sa) < 2) {
+                $errors['security_answer'] = 'Security answer is required.';
+            }
+        }
+
+        if (array_key_exists('terms_accepted', $input) && empty($input['terms_accepted'])) {
+            $errors['terms_accepted'] = 'You must agree to the PrepOS Terms & Conditions.';
         }
 
         $password = (string) ($input['password'] ?? '');

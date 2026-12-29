@@ -6,7 +6,12 @@ import { Eye, EyeOff, Terminal } from 'lucide-react';
 import { api, ensureCsrfToken } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 import { useToastStore } from '../../store/toastStore';
-import { registerSchema, type RegisterValues } from '../../utils/authSchemas';
+import {
+  COUNTRY_CODES,
+  SECURITY_QUESTIONS,
+  registerSchema,
+  type RegisterValues,
+} from '../../utils/authSchemas';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { Input } from '../../components/common/Input';
@@ -23,12 +28,23 @@ export function RegisterPage() {
     formState: { errors, isSubmitting },
   } = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
+    defaultValues: {
+      country_code: '+91',
+      gender: 'M',
+      security_question: SECURITY_QUESTIONS[0],
+      terms_accepted: false,
+    },
   });
 
   const onSubmit = async (values: RegisterValues) => {
     try {
       await ensureCsrfToken();
-      const res = await api.post('/auth/register', values);
+      const phone = values.phone ? `${values.country_code} ${values.phone.trim()}` : '';
+      const res = await api.post('/auth/register', {
+        ...values,
+        full_name: `${values.first_name.trim()} ${values.last_name.trim()}`,
+        phone,
+      });
       setSessionData(res.data?.data);
       pushToast({ variant: 'success', title: 'Account created', description: 'Welcome to PrepOS.' });
       navigate('/dashboard');
@@ -53,12 +69,20 @@ export function RegisterPage() {
 
         <Card>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
-            <Input
-              label="Full Name"
-              placeholder="Apurb Baba"
-              error={errors.full_name?.message}
-              {...register('full_name')}
-            />
+            <div className="grid grid-cols-2 gap-3">
+              <Input
+                label="First Name"
+                placeholder="Apurb"
+                error={errors.first_name?.message}
+                {...register('first_name')}
+              />
+              <Input
+                label="Last Name"
+                placeholder="Baba"
+                error={errors.last_name?.message}
+                {...register('last_name')}
+              />
+            </div>
             <Input
               label="Username"
               placeholder="apurb_dev"
@@ -72,12 +96,27 @@ export function RegisterPage() {
               error={errors.email?.message}
               {...register('email')}
             />
-            <Input
-              label="Phone Number (Optional)"
-              placeholder="+91 9876543210"
-              error={errors.phone?.message}
-              {...register('phone')}
-            />
+            <div className="flex gap-2">
+              <select
+                aria-label="Country code"
+                className="px-2.5 py-2.5 text-xs rounded-xl bg-app border border-subtle text-main"
+                {...register('country_code')}
+              >
+                {COUNTRY_CODES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+              <div className="flex-1">
+                <Input
+                  label="Phone Number"
+                  placeholder="9876543210"
+                  error={errors.phone?.message}
+                  {...register('phone')}
+                />
+              </div>
+            </div>
 
             <div className="relative">
               <Input
@@ -105,6 +144,36 @@ export function RegisterPage() {
               {...register('confirm_password')}
             />
 
+            <div>
+              <label className="block text-xs font-medium text-muted mb-1">Security Question</label>
+              <select
+                aria-label="Security Question"
+                className="w-full px-3 py-2.5 text-sm rounded-xl bg-app border border-subtle text-main"
+                {...register('security_question')}
+              >
+                {SECURITY_QUESTIONS.map((q) => (
+                  <option key={q} value={q}>
+                    {q}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <Input
+              label="Security Answer"
+              placeholder="Your answer"
+              error={errors.security_answer?.message}
+              {...register('security_answer')}
+            />
+
+            <label className="flex items-center gap-2 text-xs text-muted cursor-pointer">
+              <input type="checkbox" {...register('terms_accepted')} />
+              <span>I align to the Terms & Conditions of PrepOS</span>
+            </label>
+            {errors.terms_accepted?.message && (
+              <p className="text-xs text-error">{errors.terms_accepted.message}</p>
+            )}
+
             <Button type="submit" className="w-full" loading={isSubmitting}>
               Create Account
             </Button>
@@ -121,4 +190,3 @@ export function RegisterPage() {
     </div>
   );
 }
-

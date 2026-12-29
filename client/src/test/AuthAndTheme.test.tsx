@@ -42,11 +42,14 @@ describe('PrepOS Auth & Design System', () => {
       </MemoryRouter>
     );
 
-    fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: 'Apurb Baba' } });
+    fireEvent.change(screen.getByLabelText(/first name/i), { target: { value: 'Apurb' } });
+    fireEvent.change(screen.getByLabelText(/last name/i), { target: { value: 'Baba' } });
     fireEvent.change(screen.getByLabelText(/^username$/i), { target: { value: 'apurb_dev' } });
     fireEvent.change(screen.getByLabelText(/^email$/i), { target: { value: 'apurb@example.com' } });
     fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'StrongPass123' } });
     fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'Different123' } });
+    fireEvent.change(screen.getByLabelText(/security answer/i), { target: { value: 'Oxford' } });
+    fireEvent.click(screen.getByLabelText(/i align to the terms/i));
     fireEvent.click(screen.getByRole('button', { name: /create account/i }));
 
     await waitFor(() => {
@@ -139,6 +142,11 @@ describe('PrepOS Auth & Design System', () => {
     fireEvent.click(screen.getByRole('button', { name: /create your account/i }));
     expect(card).toHaveAttribute('data-auth-mode', 'register');
     expect(screen.getByRole('heading', { name: /create your prepos account/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /choose profile photo/i })).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: /gender/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/country extension/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/security question/i).querySelectorAll('option')).toHaveLength(6);
+    expect(screen.getByLabelText(/i align to the terms/i)).toBeInTheDocument();
 
     fireEvent.focus(screen.getByLabelText(/create password/i));
     expect(screen.getByTestId('milo-mascot')).toHaveAttribute('data-milo-state', 'hiding_eyes');

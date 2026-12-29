@@ -33,12 +33,26 @@ final class AuthService
             ];
         }
 
+        $firstName = trim((string) ($input['first_name'] ?? ''));
+        $lastName = trim((string) ($input['last_name'] ?? ''));
+        $fullName = trim((string) ($input['full_name'] ?? trim($firstName . ' ' . $lastName)));
+
+        $securityAnswer = strtolower(trim((string) ($input['security_answer'] ?? '')));
+        $avatarUrl = is_string($input['avatar_url'] ?? null) && str_starts_with((string) $input['avatar_url'], 'data:image/')
+            ? (string) $input['avatar_url']
+            : null;
+
         $userId = $this->users->createWithDefaults([
-            'full_name' => Security::sanitizeText((string) $input['full_name'], 120),
+            'full_name' => Security::sanitizeText($fullName, 120),
             'username' => trim((string) $input['username']),
             'email' => trim((string) $input['email']),
             'phone' => trim((string) ($input['phone'] ?? '')),
+            'gender' => $input['gender'] ?? null,
             'password_hash' => Security::hashPassword((string) $input['password']),
+            'security_question' => Security::sanitizeText((string) ($input['security_question'] ?? ''), 255),
+            'security_answer_hash' => $securityAnswer !== '' ? Security::hashPassword($securityAnswer) : null,
+            'terms_accepted' => !empty($input['terms_accepted']),
+            'avatar_url' => $avatarUrl,
         ]);
 
         return $this->issueSessionForUser($userId, false, $ip, $userAgent, 'Account created successfully.');
