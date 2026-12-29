@@ -9,5 +9,8 @@ return [
     'username' => $_ENV['DB_USER'] ?? 'root',
     'password' => $_ENV['DB_PASS'] ?? '',
     'charset' => $_ENV['DB_CHARSET'] ?? 'utf8mb4',
+    'ssl' => filter_var($_ENV['DB_SSL'] ?? 'false', FILTER_VALIDATE_BOOLEAN),
+    'ssl_ca' => $_ENV['DB_SSL_CA'] ?? '',
+    'ssl_verify' => filter_var($_ENV['DB_SSL_VERIFY'] ?? 'true', FILTER_VALIDATE_BOOLEAN),
 ];
 
