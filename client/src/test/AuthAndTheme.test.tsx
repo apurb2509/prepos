@@ -372,6 +372,7 @@ describe('PrepOS Auth & Design System', () => {
     fireEvent.click(screen.getByRole('button', { name: /^core$/i }));
     expect(screen.getByTestId('nav-vertical-pill-core')).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: /dashboard/i })).toHaveAttribute('href', '/dashboard');
+    expect(screen.queryByRole('menuitem', { name: /cp contests/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /^preparation$/i }));
     expect(screen.getByRole('menuitem', { name: /calendar/i })).toHaveAttribute('href', '/calendar');
@@ -380,6 +381,8 @@ describe('PrepOS Auth & Design System', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^productivity$/i }));
     expect(screen.getByRole('menuitem', { name: /analytics/i })).toHaveAttribute('href', '/analytics');
+    const cpContestsLink = screen.getByRole('link', { name: /cp contests/i });
+    expect(cpContestsLink).toHaveAttribute('href', '/contests');
 
     // 3b. Expandable searchbar icon left of theme toggle: opens with pop, contracts on outside click
     const searchShell = screen.getByTestId('navbar-search-container');
@@ -406,6 +409,7 @@ describe('PrepOS Auth & Design System', () => {
     const accountMenu = screen.getByRole('menu', { name: /account menu/i });
     expect(accountMenu).toHaveAttribute('data-open', 'true');
     expect(accountMenu.style.transformOrigin).toBe('top right');
+    expect(accountMenu.style.transitionDuration).toBe('460ms');
     expect(screen.getByText('Riya Sharma')).toBeInTheDocument();
     expect(screen.getByText('@riya_dev')).toBeInTheDocument();
     const menuItems = screen.getAllByRole('menuitem');

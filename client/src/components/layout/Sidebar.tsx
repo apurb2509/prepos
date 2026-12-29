@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { X } from 'lucide-react';
-import { NAVBAR_GROUPS } from './TopBar';
+import { NAVBAR_GROUPS, STANDALONE_NAV_ITEMS } from './TopBar';
 
 interface SidebarProps {
   mobileOpen: boolean;
@@ -69,6 +69,32 @@ export function Sidebar({ mobileOpen, onClose }: SidebarProps) {
               </ul>
             </div>
           ))}
+
+          <div className="pt-2 border-t border-subtle">
+            <ul className="space-y-1">
+              {STANDALONE_NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <li key={item.to}>
+                    <NavLink
+                      to={item.to}
+                      onClick={onClose}
+                      className={({ isActive }) =>
+                        `flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium ${
+                          isActive
+                            ? 'bg-[#3730A3] text-white'
+                            : 'text-muted hover:text-main hover:bg-app/60'
+                        }`
+                      }
+                    >
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span>{item.label}</span>
+                    </NavLink>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </nav>
       </div>
     </div>

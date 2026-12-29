@@ -53,7 +53,6 @@ export const NAVBAR_GROUPS: NavGroupDef[] = [
       { to: '/dsa', label: 'DSA Library', icon: Code2 },
       { to: '/planner', label: 'Question Planner', icon: ListTodo },
       { to: '/exams', label: '3-Day Exams', icon: ClipboardCheck },
-      { to: '/contests', label: 'CP Contests', icon: Trophy },
     ],
   },
   {
@@ -75,6 +74,10 @@ export const NAVBAR_GROUPS: NavGroupDef[] = [
       { to: '/analytics', label: 'Analytics', icon: BarChart3 },
     ],
   },
+];
+
+export const STANDALONE_NAV_ITEMS: NavItemDef[] = [
+  { to: '/contests', label: 'CP Contests', icon: Trophy },
 ];
 
 const ACCOUNT_NAV_ITEMS: NavItemDef[] = [
@@ -393,6 +396,26 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                 </div>
               );
             })}
+
+            {STANDALONE_NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={({ isActive }) =>
+                    `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-semibold transition-colors whitespace-nowrap ${
+                      isActive
+                        ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white shadow-sm'
+                        : 'text-muted hover:text-[#3730A3] dark:hover:text-white hover:bg-[#3730A3]/10 dark:hover:bg-white/10'
+                    }`
+                  }
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{item.label}</span>
+                </NavLink>
+              );
+            })}
           </nav>
 
           {/* Offline / Sync Status Indicator */}
@@ -536,10 +559,10 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                     style={{
                       transformOrigin: 'top right',
                       opacity: isAccountOpen ? 1 : 0,
-                      transform: isAccountOpen ? 'scale(1) translateY(0px)' : 'scale(0.75) translateY(-8px)',
+                      transform: isAccountOpen ? 'scale(1) translateY(0px)' : 'scale(0.72) translateY(-10px)',
                       visibility: isAccountOpen ? 'visible' : 'hidden',
                       transitionProperty: 'opacity, transform, visibility',
-                      transitionDuration: '280ms',
+                      transitionDuration: '460ms',
                       transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
                     }}
                     className={`absolute right-0 top-full mt-2 w-72 rounded-2xl bg-card border border-subtle shadow-2xl p-3 z-50 space-y-2.5 ${

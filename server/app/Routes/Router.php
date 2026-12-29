@@ -6,9 +6,11 @@ namespace PrepOS\Routes;
 
 use PrepOS\Controllers\AuthController;
 use PrepOS\Controllers\CompilerController;
+use PrepOS\Controllers\ContestController;
 use PrepOS\Controllers\DashboardController;
 use PrepOS\Controllers\DsaController;
 use PrepOS\Controllers\HealthController;
+use PrepOS\Controllers\NotificationController;
 use PrepOS\Controllers\SettingsController;
 use PrepOS\Helpers\Logger;
 use PrepOS\Helpers\Request;
@@ -247,6 +249,31 @@ final class Router
 
             if ($method === 'POST' && $path === '/api/compiler/evaluate') {
                 (new CompilerController())->evaluate($request);
+                return;
+            }
+
+            if ($method === 'GET' && $path === '/api/contests') {
+                (new ContestController())->index($request);
+                return;
+            }
+
+            if ($method === 'POST' && $path === '/api/contests/sync') {
+                (new ContestController())->sync($request);
+                return;
+            }
+
+            if ($method === 'GET' && $path === '/api/notifications') {
+                (new NotificationController())->index($request);
+                return;
+            }
+
+            if ($method === 'PATCH' && preg_match('#^/api/notifications/(\d+)/read$#', $path, $matches)) {
+                (new NotificationController())->markRead($request, (int) $matches[1]);
+                return;
+            }
+
+            if ($method === 'POST' && $path === '/api/notifications/read-all') {
+                (new NotificationController())->markAllRead($request);
                 return;
             }
 

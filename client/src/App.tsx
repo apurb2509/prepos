@@ -16,6 +16,8 @@ import { DsaPage } from './pages/DSA/DsaPage';
 import { QuestionPlannerPage } from './pages/DSA/QuestionPlannerPage';
 import { SolveQuestionPage } from './pages/DSA/SolveQuestionPage';
 import { SettingsPage } from './pages/Settings/SettingsPage';
+import { ContestsPage } from './pages/Contests/ContestsPage';
+import { NotificationsPage } from './pages/Notifications/NotificationsPage';
 import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
@@ -114,16 +116,7 @@ export function App() {
                 />
               }
             />
-            <Route
-              path="/contests"
-              element={
-                <ModulePlaceholderPage
-                  title="Competitive Programming Contests"
-                  phase="Phase 3 — Exams & CP"
-                  description="Sandboxed code execution, custom contests, scoreboards, and privacy-aware opt-in integrity signals."
-                />
-              }
-            />
+            <Route path="/contests" element={<ContestsPage />} />
             <Route
               path="/calendar"
               element={
@@ -194,16 +187,7 @@ export function App() {
                 />
               }
             />
-            <Route
-              path="/notifications"
-              element={
-                <ModulePlaceholderPage
-                  title="Notification Center"
-                  phase="Phase 6 — Automation"
-                  description="In-app alerts, email digests, and browser push preferences."
-                />
-              }
-            />
+            <Route path="/notifications" element={<NotificationsPage />} />
           </Route>
         </Route>
 
