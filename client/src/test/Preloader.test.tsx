@@ -30,7 +30,7 @@ describe('PrepOS Scramble-Decode Preloader', () => {
     usePreloaderStore.setState({ phase: 'done' });
   });
 
-  it('vanishes cleanly when the user is already logged in', () => {
+  it('holds centered PrepOS then exits right and vanishes when logged in', () => {
     useAuthStore.setState({
       initialized: true,
       user: {
@@ -53,14 +53,20 @@ describe('PrepOS Scramble-Decode Preloader', () => {
     expect(screen.getByText('OS')).toBeInTheDocument();
 
     act(() => {
-      vi.advanceTimersByTime(1300);
+      vi.advanceTimersByTime(1150);
+    });
+
+    expect(usePreloaderStore.getState().phase).toBe('fading');
+
+    act(() => {
+      vi.advanceTimersByTime(800);
     });
 
     expect(screen.queryByTestId('prepos-preloader')).not.toBeInTheDocument();
     expect(usePreloaderStore.getState().phase).toBe('done');
   });
 
-  it('docks PrepOS above LoginPage and removes gradient when logged out', () => {
+  it('exits right to reveal the white-theme LoginPage with PrepOS above the form', () => {
     useAuthStore.setState({ initialized: true, user: null });
 
     render(
@@ -73,13 +79,7 @@ describe('PrepOS Scramble-Decode Preloader', () => {
     expect(screen.getByTestId('prepos-preloader')).toBeInTheDocument();
 
     act(() => {
-      vi.advanceTimersByTime(480);
-    });
-
-    expect(usePreloaderStore.getState().phase).toBe('docking');
-
-    act(() => {
-      vi.advanceTimersByTime(750);
+      vi.advanceTimersByTime(2000);
     });
 
     expect(screen.queryByTestId('prepos-preloader')).not.toBeInTheDocument();
@@ -89,4 +89,3 @@ describe('PrepOS Scramble-Decode Preloader', () => {
     expect(bgImg?.getAttribute('src')).toContain('landing_page');
   });
 });
-
