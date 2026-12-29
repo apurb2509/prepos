@@ -188,6 +188,15 @@ final class DsaService
         return $result;
     }
 
+    public function getQuestionDetail(int $userId, int $questionId): array
+    {
+        $detail = $this->repo->getQuestionDetailWithCases($userId, $questionId);
+        if ($detail === null) {
+            throw new \RuntimeException('Question not found.', 404);
+        }
+        return $detail;
+    }
+
     public function updateQuestionStatus(int $userId, int $questionId, string $status, ?string $notes = null): array
     {
         $updated = $this->repo->updateQuestionStatus($userId, $questionId, $status, $notes, true);

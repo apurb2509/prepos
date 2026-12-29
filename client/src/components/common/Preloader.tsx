@@ -63,8 +63,9 @@ export function Preloader() {
   useEffect(() => {
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      ((typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) ||
+        window.location.pathname.startsWith('/dsa/solve'));
 
     if (prefersReducedMotion) {
       setChars(TARGET_TEXT.split(''));

@@ -202,6 +202,26 @@ final class DsaRepository
         return $days;
     }
 
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    public static function loadQuestionSpecsCatalog(): array
+    {
+        static $cache = null;
+        if ($cache !== null) {
+            return $cache;
+        }
+        $path = dirname(__DIR__, 2) . '/database/data/course_test_cases.json';
+        if (!is_file($path)) {
+            $cache = [];
+            return $cache;
+        }
+        $raw = file_get_contents($path);
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
+        $cache = is_array($decoded) ? $decoded : [];
+        return $cache;
+    }
+
     public function hasTrackQuestionsForUser(int $userId, int $trackId): bool
     {
         $stmt = $this->db->prepare(
@@ -241,6 +261,7 @@ final class DsaRepository
         $existingStmt->execute(['uid' => $userId]);
         $existingCodes = array_flip($existingStmt->fetchAll(PDO::FETCH_COLUMN));
 
+        $catalog = self::loadQuestionSpecsCatalog();
         $startDt = $startedDate !== null ? new \DateTimeImmutable($startedDate) : null;
         $toInsert = [];
         $toUpdate = [];
@@ -252,6 +273,25 @@ final class DsaRepository
             $topicName = (string) $ci['topic_name'];
             $topicSlug = $this->slugify($topicName);
             $topicId = $topicMap[$topicSlug] ?? null;
+            $spec = $catalog[$code] ?? null;
+
+            $statement = is_array($spec) && !empty($spec['summary'])
+                ? (string) $spec['summary']
+                : sprintf(
+                    "Phase-%d · Day %d (%s)\nPlatform: %s (%s)\nNotes: %s",
+                    (int) $ci['week_number'],
+                    $dayNum,
+                    $topicName,
+                    (string) $ci['source_platform'],
+                    (string) $ci['original_difficulty'],
+                    (string) ($ci['mentor_notes'] ?? 'Follow standard optimal time & space complexity.')
+                );
+            $inputFmt = is_array($spec) ? (string) ($spec['input_format'] ?? '') : '';
+            $outputFmt = is_array($spec) ? (string) ($spec['output_format'] ?? '') : '';
+            $constraints = is_array($spec) ? (string) ($spec['constraints'] ?? '') : '';
+            $sampleCasesJson = is_array($spec) && !empty($spec['cases'])
+                ? json_encode($spec['cases'], JSON_UNESCAPED_UNICODE)
+                : null;
 
             if (isset($existingCodes[$code])) {
                 $toUpdate[] = [
@@ -269,15 +309,11 @@ final class DsaRepository
                 'user_id' => $userId,
                 'question_code' => $code,
                 'title' => (string) $ci['title'],
-                'problem_statement' => sprintf(
-                    "Phase-%d · Day %d (%s)\nPlatform: %s (%s)\nNotes: %s",
-                    (int) $ci['week_number'],
-                    $dayNum,
-                    $topicName,
-                    (string) $ci['source_platform'],
-                    (string) $ci['original_difficulty'],
-                    (string) ($ci['mentor_notes'] ?? 'Follow standard optimal time & space complexity.')
-                ),
+                'problem_statement' => $statement,
+                'input_format' => $inputFmt !== '' ? $inputFmt : null,
+                'output_format' => $outputFmt !== '' ? $outputFmt : null,
+                'constraints_text' => $constraints !== '' ? $constraints : null,
+                'sample_cases' => $sampleCasesJson,
                 'difficulty' => (string) $ci['normalized_difficulty'],
                 'topic_id' => $topicId,
                 'course_item_id' => (int) $ci['id'],
@@ -296,11 +332,15 @@ final class DsaRepository
                 $placeholders = [];
                 $params = [];
                 foreach ($chunk as $idx => $row) {
-                    $placeholders[] = "(:u{$idx}, :c{$idx}, :t{$idx}, :p{$idx}, :d{$idx}, :tp{$idx}, :ci{$idx}, :st{$idx}, :im{$idx}, :sp{$idx}, :eu{$idx}, :sd{$idx}, :cd{$idx}, :cw{$idx}, 'not_started', 1)";
+                    $placeholders[] = "(:u{$idx}, :c{$idx}, :t{$idx}, :p{$idx}, :if{$idx}, :of{$idx}, :ct{$idx}, :sc{$idx}, :d{$idx}, :tp{$idx}, :ci{$idx}, :st{$idx}, :im{$idx}, :sp{$idx}, :eu{$idx}, :sd{$idx}, :cd{$idx}, :cw{$idx}, 'not_started', 1)";
                     $params["u{$idx}"] = $row['user_id'];
                     $params["c{$idx}"] = $row['question_code'];
                     $params["t{$idx}"] = $row['title'];
                     $params["p{$idx}"] = $row['problem_statement'];
+                    $params["if{$idx}"] = $row['input_format'];
+                    $params["of{$idx}"] = $row['output_format'];
+                    $params["ct{$idx}"] = $row['constraints_text'];
+                    $params["sc{$idx}"] = $row['sample_cases'];
                     $params["d{$idx}"] = $row['difficulty'];
                     $params["tp{$idx}"] = $row['topic_id'];
                     $params["ci{$idx}"] = $row['course_item_id'];
@@ -314,7 +354,7 @@ final class DsaRepository
                 }
 
                 $sql = 'INSERT IGNORE INTO questions
-                        (user_id, question_code, title, problem_statement, difficulty, topic_id, course_item_id, subtopic, importance, source_platform, external_url, scheduled_date, course_day_number, course_week_number, status, exam_eligible)
+                        (user_id, question_code, title, problem_statement, input_format, output_format, constraints_text, sample_cases, difficulty, topic_id, course_item_id, subtopic, importance, source_platform, external_url, scheduled_date, course_day_number, course_week_number, status, exam_eligible)
                         VALUES ' . implode(', ', $placeholders);
                 $stmt = $this->db->prepare($sql);
                 $stmt->execute($params);
@@ -599,6 +639,75 @@ final class DsaRepository
         $stmt->execute(['id' => $questionId, 'uid' => $userId]);
         $row = $stmt->fetch();
         return is_array($row) ? $row : null;
+    }
+
+    public function getQuestionDetailWithCases(int $userId, int $questionId): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT q.*, ci.mentor_notes, ci.original_difficulty, ci.slot_order, cw.title AS phase_title
+             FROM questions q
+             LEFT JOIN course_day_items ci ON ci.id = q.course_item_id
+             LEFT JOIN course_weeks cw ON cw.track_id = ci.track_id AND cw.week_number = ci.week_number
+             WHERE q.id = :id AND q.user_id = :uid
+             LIMIT 1'
+        );
+        $stmt->execute(['id' => $questionId, 'uid' => $userId]);
+        $row = $stmt->fetch();
+        if (!is_array($row)) {
+            return null;
+        }
+
+        // Hydrate sample cases & problem specs from catalog if empty on older materialized rows
+        $cases = json_decode((string) ($row['sample_cases'] ?? ''), true);
+        if (!is_array($cases) || $cases === []) {
+            $catalog = self::loadQuestionSpecsCatalog();
+            $code = (string) ($row['question_code'] ?? '');
+            if (isset($catalog[$code])) {
+                $spec = $catalog[$code];
+                $row['problem_statement'] = (string) ($spec['summary'] ?? $row['problem_statement']);
+                $row['input_format'] = (string) ($spec['input_format'] ?? $row['input_format']);
+                $row['output_format'] = (string) ($spec['output_format'] ?? $row['output_format']);
+                $row['constraints_text'] = (string) ($spec['constraints'] ?? $row['constraints_text']);
+                $cases = $spec['cases'] ?? [];
+
+                $upd = $this->db->prepare(
+                    'UPDATE questions
+                     SET problem_statement = :ps, input_format = :ifmt, output_format = :ofmt,
+                         constraints_text = :ct, sample_cases = :sc
+                     WHERE id = :id AND user_id = :uid'
+                );
+                $upd->execute([
+                    'ps' => $row['problem_statement'],
+                    'ifmt' => $row['input_format'],
+                    'ofmt' => $row['output_format'],
+                    'ct' => $row['constraints_text'],
+                    'sc' => json_encode($cases, JSON_UNESCAPED_UNICODE),
+                    'id' => $questionId,
+                    'uid' => $userId,
+                ]);
+            } else {
+                $cases = [[
+                    'label' => 'Case 1',
+                    'input' => 'sample input',
+                    'expected_output' => 'sample output',
+                    'explanation' => 'Custom question: edit input and expected output as needed.',
+                ]];
+            }
+        }
+
+        $row['sample_cases'] = $cases;
+
+        $attStmt = $this->db->prepare(
+            'SELECT id, language, verdict, passed_cases, total_cases, runtime_ms, attempted_at
+             FROM question_attempts
+             WHERE user_id = :uid AND question_id = :qid
+             ORDER BY attempted_at DESC, id DESC
+             LIMIT 10'
+        );
+        $attStmt->execute(['uid' => $userId, 'qid' => $questionId]);
+        $row['recent_attempts'] = $attStmt->fetchAll();
+
+        return $row;
     }
 
     public function updateQuestionStatus(int $userId, int $questionId, string $status, ?string $notes = null, bool $logAttempt = true): ?array

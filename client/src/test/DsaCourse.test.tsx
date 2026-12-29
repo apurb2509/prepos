@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DsaPage } from '../pages/DSA/DsaPage';
 import { QuestionPlannerPage } from '../pages/DSA/QuestionPlannerPage';
+import { SolveQuestionPage } from '../pages/DSA/SolveQuestionPage';
 import { CodeWorkbench } from '../components/dsa/CodeWorkbench';
 import { api } from '../services/api';
 
@@ -241,6 +242,10 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
           params: expect.objectContaining({ topic: 'Math', sort: 'name_asc' }),
         })
       );
+      expect(screen.getByRole('link', { name: /^code$/i })).toHaveAttribute(
+        'target',
+        '_blank'
+      );
     });
   });
 
@@ -335,6 +340,127 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
         expect.objectContaining({ language: 'java', question_id: 100 })
       );
       expect(screen.getByText(/hello from java! input: 42/i)).toBeInTheDocument();
+    });
+  });
+
+  it('loads full-page SolveQuestionPage with original test cases and runs batch evaluation', async () => {
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+      if (url === '/auth/csrf') return { data: { data: { csrf_token: 'csrf-1' } } };
+      if (url === '/compiler/status') {
+        return {
+          data: {
+            data: {
+              worker_online: true,
+              execution_mode: 'embedded-sandbox',
+              setup_hint: null,
+              runtimes: {
+                python: { available: true, version: 'Python 3.12.6' },
+                java: { available: true, version: 'javac 22.0.2' },
+                cpp: { available: false, version: null },
+              },
+            },
+          },
+        };
+      }
+      if (url === '/dsa/questions/100') {
+        return {
+          data: {
+            data: {
+              question: {
+                id: 100,
+                question_code: 'W01-Q01',
+                title: 'Addition Of Two Numbers',
+                problem_statement: 'Given two integers A and B, compute and print their sum A + B.',
+                input_format: 'Two space-separated integers A and B.',
+                output_format: 'Single integer equal to A + B.',
+                constraints_text: '-10^9 <= A, B <= 10^9',
+                sample_cases: [
+                  { label: 'Case 1', input: '1 2', expected_output: '3', explanation: '1 + 2 = 3' },
+                  { label: 'Case 2', input: '10 20', expected_output: '30', explanation: '10 + 20 = 30' },
+                ],
+                difficulty: 'easy',
+                subtopic: 'Math',
+                importance: 2,
+                source_platform: 'GeeksforGeeks',
+                external_url: 'https://practice.geeksforgeeks.org/problems/addition-of-two-numbers0812/1',
+                status: 'not_started',
+                personal_notes: null,
+                course_day_number: 1,
+                course_week_number: 1,
+                recent_attempts: [],
+              },
+            },
+          },
+        };
+      }
+      return { data: { data: {} } };
+    });
+
+    const postSpy = vi.spyOn(api, 'post').mockResolvedValue({
+      data: {
+        data: {
+          verdict: 'accepted',
+          compile_output: '',
+          passed_count: 2,
+          total_count: 2,
+          all_passed: true,
+          total_runtime_ms: 48,
+          results: [
+            {
+              index: 0,
+              label: 'Case 1',
+              input: '1 2',
+              expected_output: '3',
+              actual_output: '3',
+              stderr: '',
+              passed: true,
+              verdict: 'passed',
+              runtime_ms: 24,
+            },
+            {
+              index: 1,
+              label: 'Case 2',
+              input: '10 20',
+              expected_output: '30',
+              actual_output: '30',
+              stderr: '',
+              passed: true,
+              verdict: 'passed',
+              runtime_ms: 24,
+            },
+          ],
+        },
+      },
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/dsa/solve/100']}>
+        <Routes>
+          <Route path="/dsa/solve/:questionId" element={<SolveQuestionPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /addition of two numbers/i, level: 1 })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /solve on geeksforgeeks/i })).toHaveAttribute(
+        'href',
+        'https://practice.geeksforgeeks.org/problems/addition-of-two-numbers0812/1'
+      );
+      expect(screen.getByText(/test cases \(2\)/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /run test cases/i }));
+
+    await waitFor(() => {
+      expect(postSpy).toHaveBeenCalledWith(
+        '/compiler/evaluate',
+        expect.objectContaining({
+          language: 'python',
+          question_id: 100,
+        })
+      );
+      expect(screen.getByText(/2\/2 passed \(accepted\)/i)).toBeInTheDocument();
     });
   });
 });

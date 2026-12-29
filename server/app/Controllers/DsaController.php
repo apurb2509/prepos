@@ -92,6 +92,18 @@ final class DsaController
         Response::json(true, $data, 'Questions fetched.');
     }
 
+    public function showQuestion(Request $request, int $questionId): void
+    {
+        $userId = (int) $request->authUser['id'];
+        try {
+            $detail = $this->service->getQuestionDetail($userId, $questionId);
+            Response::json(true, ['question' => $detail], 'Question loaded.');
+        } catch (\RuntimeException $e) {
+            $code = $e->getCode() === 404 ? 404 : 400;
+            Response::json(false, null, $e->getMessage(), $code);
+        }
+    }
+
     public function addQuestions(Request $request): void
     {
         $userId = (int) $request->authUser['id'];

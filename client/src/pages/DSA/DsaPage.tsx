@@ -34,7 +34,6 @@ import { EmptyState } from '../../components/common/EmptyState';
 import { Skeleton } from '../../components/common/Skeleton';
 import {
   CodeWorkbench,
-  type WorkbenchQuestion,
 } from '../../components/dsa/CodeWorkbench';
 
 type DsaTab = 'today' | 'roadmap' | 'library' | 'compiler' | 'resources';
@@ -76,7 +75,6 @@ export function DsaPage() {
   const [editingNoteId, setEditingNoteId] = useState<number | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
   const [updatingQuestionId, setUpdatingQuestionId] = useState<number | null>(null);
-  const [workbenchQuestion, setWorkbenchQuestion] = useState<WorkbenchQuestion | null>(null);
 
   // Question Library state (always populated, filters: name, topic, difficulty, phase, status, sort)
   const [libItems, setLibItems] = useState<LibraryQuestion[]>([]);
@@ -437,19 +435,6 @@ export function DsaPage() {
                   )
                 }
                 onStatusChange={(nextStatus) => void handleStatusChange(item.question_id, nextStatus)}
-                onOpenCompiler={() =>
-                  setWorkbenchQuestion({
-                    id: item.question_id,
-                    question_code: item.question_code,
-                    title: item.title,
-                    difficulty: item.normalized_difficulty,
-                    topic_name: item.topic_name,
-                    source_platform: item.source_platform,
-                    external_url: item.external_url,
-                    status: item.status,
-                    mentor_notes: item.mentor_notes,
-                  })
-                }
               />
             ))}
           </div>
@@ -779,25 +764,15 @@ export function DsaPage() {
                           </td>
                           <td className="py-2.5 px-2 text-right whitespace-nowrap">
                             <div className="inline-flex items-center justify-end gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setWorkbenchQuestion({
-                                    id: q.id,
-                                    question_code: q.question_code,
-                                    title: q.title,
-                                    difficulty: q.difficulty,
-                                    topic_name: q.topic_name || 'DSA',
-                                    source_platform: q.source_platform || 'Practice',
-                                    external_url: q.external_url,
-                                    status: q.status,
-                                  })
-                                }
+                              <Link
+                                to={`/dsa/solve/${q.id}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary text-white font-semibold hover:opacity-90"
                               >
                                 <Terminal className="w-3 h-3" />
                                 Code
-                              </button>
+                              </Link>
                               {q.external_url && (
                                 <a
                                   href={q.external_url}
@@ -904,17 +879,6 @@ export function DsaPage() {
           </Card>
         </div>
       )}
-
-      {workbenchQuestion && (
-        <CodeWorkbench
-          question={workbenchQuestion}
-          onClose={() => setWorkbenchQuestion(null)}
-          onStatusUpdated={(qId, nextStatus) => {
-            setWorkbenchQuestion((prev) => (prev ? { ...prev, status: nextStatus } : null));
-            void handleStatusChange(qId, nextStatus);
-          }}
-        />
-      )}
     </div>
   );
 }
@@ -929,7 +893,6 @@ interface DailyQuestionCardProps {
   onChangeNoteDraft: (value: string) => void;
   onSaveNotes: () => void;
   onStatusChange: (status: QuestionStatus) => void;
-  onOpenCompiler: () => void;
 }
 
 function DailyQuestionCard({
@@ -942,7 +905,6 @@ function DailyQuestionCard({
   onChangeNoteDraft,
   onSaveNotes,
   onStatusChange,
-  onOpenCompiler,
 }: DailyQuestionCardProps) {
   const diffMeta = DIFF_META[item.normalized_difficulty] ?? DIFF_META.moderate;
   const isSolved = item.status === 'solved';
@@ -980,10 +942,17 @@ function DailyQuestionCard({
       <div className="space-y-3 pt-2 border-t border-subtle">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Button size="sm" onClick={onOpenCompiler}>
-              <Terminal className="w-3.5 h-3.5 mr-1.5" />
-              Code Offline
-            </Button>
+            {item.question_id ? (
+              <Link
+                to={`/dsa/solve/${item.question_id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-white text-xs font-semibold shadow-sm hover:opacity-90"
+              >
+                <Terminal className="w-3.5 h-3.5" />
+                Code Offline
+              </Link>
+            ) : null}
             <a
               href={item.external_url}
               target="_blank"

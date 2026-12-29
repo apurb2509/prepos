@@ -1,0 +1,4485 @@
+{
+  "W01-Q01": {
+    "summary": "Given two integers A and B, compute and print their sum A + B.",
+    "input_format": "One line containing two space-separated integers A and B.",
+    "output_format": "Single integer equal to A + B.",
+    "constraints": "-10^9 <= A, B <= 10^9",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2",
+        "expected_output": "3",
+        "explanation": "1 + 2 = 3"
+      },
+      {
+        "label": "Case 2",
+        "input": "10 20",
+        "expected_output": "30",
+        "explanation": "10 + 20 = 30"
+      }
+    ]
+  },
+  "W01-Q02": {
+    "summary": "Given a positive integer N, determine whether N is a prime number (print 1 if prime, else 0).",
+    "input_format": "Single integer N.",
+    "output_format": "Print 1 if N is prime, otherwise print 0.",
+    "constraints": "1 <= N <= 10^9",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "5",
+        "expected_output": "1",
+        "explanation": "5 has only divisors 1 and 5"
+      },
+      {
+        "label": "Case 2",
+        "input": "25",
+        "expected_output": "0",
+        "explanation": "25 is divisible by 5"
+      },
+      {
+        "label": "Case 3",
+        "input": "1",
+        "expected_output": "0",
+        "explanation": "1 is not prime"
+      }
+    ]
+  },
+  "W01-Q03": {
+    "summary": "Given two positive integers A and B, compute their LCM and GCD.",
+    "input_format": "Two space-separated integers A and B.",
+    "output_format": "Two space-separated integers: LCM GCD.",
+    "constraints": "1 <= A, B <= 10^9",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "5 10",
+        "expected_output": "10 5",
+        "explanation": "LCM(5,10)=10, GCD(5,10)=5"
+      },
+      {
+        "label": "Case 2",
+        "input": "14 8",
+        "expected_output": "56 2",
+        "explanation": "LCM(14,8)=56, GCD(14,8)=2"
+      }
+    ]
+  },
+  "W01-Q04": {
+    "summary": "Consider a sample space S of all perfect squares starting from 1, 4, 9, 16, ... Given N, count perfect squares strictly less than N.",
+    "input_format": "Single integer N.",
+    "output_format": "Count of positive perfect squares strictly less than N.",
+    "constraints": "1 <= N <= 10^8",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "9",
+        "expected_output": "2",
+        "explanation": "Perfect squares < 9 are 1 and 4"
+      },
+      {
+        "label": "Case 2",
+        "input": "3",
+        "expected_output": "1",
+        "explanation": "Only 1 is < 3"
+      }
+    ]
+  },
+  "W01-Q05": {
+    "summary": "Given a positive integer N, count how many digits in N evenly divide N (ignoring 0 digits).",
+    "input_format": "Single positive integer N.",
+    "output_format": "Number of digits in N that divide N evenly.",
+    "constraints": "1 <= N <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "12",
+        "expected_output": "2",
+        "explanation": "Both 1 and 2 divide 12"
+      },
+      {
+        "label": "Case 2",
+        "input": "2446",
+        "expected_output": "1",
+        "explanation": "Only 2 divides 2446"
+      }
+    ]
+  },
+  "W01-Q06": {
+    "summary": "Given a 3-digit integer N, determine whether it is an Armstrong number (sum of cubes of its digits equals N). Print Yes or No.",
+    "input_format": "Single 3-digit integer N.",
+    "output_format": "Print Yes if Armstrong number, else No.",
+    "constraints": "100 <= N <= 999",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "153",
+        "expected_output": "Yes",
+        "explanation": "1^3 + 5^3 + 3^3 = 153"
+      },
+      {
+        "label": "Case 2",
+        "input": "372",
+        "expected_output": "No",
+        "explanation": "3^3 + 7^3 + 2^3 = 378 != 372"
+      }
+    ]
+  },
+  "W01-Q07": {
+    "summary": "Print the multiplication table of integer N from N*1 to N*10 as space-separated integers.",
+    "input_format": "Single integer N.",
+    "output_format": "10 space-separated integers: N*1 N*2 ... N*10.",
+    "constraints": "1 <= N <= 10^6",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "9",
+        "expected_output": "9 18 27 36 45 54 63 72 81 90"
+      },
+      {
+        "label": "Case 2",
+        "input": "2",
+        "expected_output": "2 4 6 8 10 12 14 16 18 20"
+      }
+    ]
+  },
+  "W01-Q08": {
+    "summary": "Given a mathematical equation string with digits and operators (+, -, *, /), reverse the equation while keeping multi-digit numbers intact.",
+    "input_format": "Single line containing the equation string S.",
+    "output_format": "Equation with token order reversed.",
+    "constraints": "3 <= |S| <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "20-3+5*2",
+        "expected_output": "2*5+3-20"
+      },
+      {
+        "label": "Case 2",
+        "input": "5+2*56-2/4",
+        "expected_output": "4/2-56*2+5"
+      }
+    ]
+  },
+  "W01-Q09": {
+    "summary": "Given an integer N, print all its positive divisors in ascending order.",
+    "input_format": "Single integer N.",
+    "output_format": "Space-separated divisors in sorted order.",
+    "constraints": "1 <= N <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "20",
+        "expected_output": "1 2 4 5 10 20"
+      },
+      {
+        "label": "Case 2",
+        "input": "12",
+        "expected_output": "1 2 3 4 6 12"
+      }
+    ]
+  },
+  "W01-Q10": {
+    "summary": "Given N, check whether the sum of digits of N is a palindrome number (print 1 if true, else 0).",
+    "input_format": "Single integer N.",
+    "output_format": "Print 1 if digit sum is palindrome, else 0.",
+    "constraints": "1 <= N <= 10^9",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "56",
+        "expected_output": "1",
+        "explanation": "5+6=11 which is a palindrome"
+      },
+      {
+        "label": "Case 2",
+        "input": "98",
+        "expected_output": "0",
+        "explanation": "9+8=17 is not a palindrome"
+      }
+    ]
+  },
+  "W01-Q11": {
+    "summary": "Repeatedly add all digits of a non-negative integer num until the result has only one digit (Digital Root).",
+    "input_format": "Single integer num.",
+    "output_format": "Single-digit final sum.",
+    "constraints": "0 <= num <= 2^31 - 1",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "38",
+        "expected_output": "2",
+        "explanation": "3+8=11 -> 1+1=2"
+      },
+      {
+        "label": "Case 2",
+        "input": "0",
+        "expected_output": "0"
+      }
+    ]
+  },
+  "W01-Q12": {
+    "summary": "Given N, return the sum of all prime numbers between 1 and N inclusive.",
+    "input_format": "Single integer N.",
+    "output_format": "Sum of all primes <= N.",
+    "constraints": "1 <= N <= 10^6",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "5",
+        "expected_output": "10",
+        "explanation": "2 + 3 + 5 = 10"
+      },
+      {
+        "label": "Case 2",
+        "input": "10",
+        "expected_output": "17",
+        "explanation": "2 + 3 + 5 + 7 = 17"
+      }
+    ]
+  },
+  "W01-Q13": {
+    "summary": "Given positive integer n, return the smallest positive integer that is a multiple of both 2 and n.",
+    "input_format": "Single integer n.",
+    "output_format": "Smallest even multiple of n.",
+    "constraints": "1 <= n <= 150",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "5",
+        "expected_output": "10"
+      },
+      {
+        "label": "Case 2",
+        "input": "6",
+        "expected_output": "6"
+      }
+    ]
+  },
+  "W01-Q14": {
+    "summary": "Given two positive integers a and b, return the number of common factors of a and b.",
+    "input_format": "Two space-separated integers a and b.",
+    "output_format": "Count of positive integers dividing both a and b.",
+    "constraints": "1 <= a, b <= 1000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "12 6",
+        "expected_output": "4",
+        "explanation": "Common factors: 1, 2, 3, 6"
+      },
+      {
+        "label": "Case 2",
+        "input": "25 30",
+        "expected_output": "2",
+        "explanation": "Common factors: 1, 5"
+      }
+    ]
+  },
+  "W01-Q15": {
+    "summary": "Given two numbers as strings s1 and s2 (possibly negative and arbitrarily large), print their product as a string without using built-in big-int libraries.",
+    "input_format": "Two strings s1 and s2 separated by newline or space.",
+    "output_format": "Product string (no leading zeros except single '0').",
+    "constraints": "1 <= |s1|, |s2| <= 10^3",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "0033 2",
+        "expected_output": "66"
+      },
+      {
+        "label": "Case 2",
+        "input": "-11 23",
+        "expected_output": "-253"
+      }
+    ]
+  },
+  "W01-Q16": {
+    "summary": "Given N, find its largest prime factor.",
+    "input_format": "Single integer N.",
+    "output_format": "Largest prime factor of N.",
+    "constraints": "2 <= N <= 10^9",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "5",
+        "expected_output": "5"
+      },
+      {
+        "label": "Case 2",
+        "input": "24",
+        "expected_output": "3",
+        "explanation": "24 = 2^3 * 3"
+      }
+    ]
+  },
+  "W01-Q17": {
+    "summary": "Given integer n, return the number of prime numbers that are strictly less than n.",
+    "input_format": "Single non-negative integer n.",
+    "output_format": "Count of primes strictly less than n.",
+    "constraints": "0 <= n <= 5 * 10^6",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "10",
+        "expected_output": "4",
+        "explanation": "Primes < 10: 2, 3, 5, 7"
+      },
+      {
+        "label": "Case 2",
+        "input": "0",
+        "expected_output": "0"
+      },
+      {
+        "label": "Case 3",
+        "input": "1",
+        "expected_output": "0"
+      }
+    ]
+  },
+  "W01-Q18": {
+    "summary": "Time Complexity practice check: given N and operation mode ('log' for binary split, 'n2' for nested loops), practice analyzing step counts.",
+    "input_format": "Integer N (power of 2) to count log2(N) halving steps.",
+    "output_format": "Integer count of binary halving steps floor(log2(N)).",
+    "constraints": "1 <= N <= 10^9 (Refer to InterviewBit link for full 15 MCQs)",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "16",
+        "expected_output": "4",
+        "explanation": "16 -> 8 -> 4 -> 2 -> 1 (4 steps)"
+      },
+      {
+        "label": "Case 2",
+        "input": "1",
+        "expected_output": "0"
+      }
+    ]
+  },
+  "W02-Q01": {
+    "summary": "Given sorted array nums and target, find the starting and ending 0-based index of target. Return -1 -1 if not found.",
+    "input_format": "Line 1: space-separated sorted integers.\nLine 2: target integer.",
+    "output_format": "Two integers: firstIndex lastIndex.",
+    "constraints": "0 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "5 7 7 8 8 10\n8",
+        "expected_output": "3 4"
+      },
+      {
+        "label": "Case 2",
+        "input": "5 7 7 8 8 10\n6",
+        "expected_output": "-1 -1"
+      }
+    ]
+  },
+  "W02-Q02": {
+    "summary": "Given a sorted array of distinct integers and target, return the index if target is found, else the index where it would be inserted in order.",
+    "input_format": "Line 1: sorted distinct integers.\nLine 2: target.",
+    "output_format": "0-based insertion/target index.",
+    "constraints": "1 <= n <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 3 5 6\n5",
+        "expected_output": "2"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 3 5 6\n2",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 3",
+        "input": "1 3 5 6\n7",
+        "expected_output": "4"
+      }
+    ]
+  },
+  "W02-Q03": {
+    "summary": "Given a rotated sorted array (which may contain duplicates) and target, print true if target is in nums, else false.",
+    "input_format": "Line 1: space-separated integers.\nLine 2: target.",
+    "output_format": "true or false",
+    "constraints": "1 <= n <= 5000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2 5 6 0 0 1 2\n0",
+        "expected_output": "true"
+      },
+      {
+        "label": "Case 2",
+        "input": "2 5 6 0 0 1 2\n3",
+        "expected_output": "false"
+      }
+    ]
+  },
+  "W02-Q04": {
+    "summary": "Given a rotated sorted array (possibly with duplicates), return the minimum element.",
+    "input_format": "One line of space-separated integers.",
+    "output_format": "Minimum integer.",
+    "constraints": "1 <= n <= 5000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 3 5",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 2",
+        "input": "2 2 2 0 1",
+        "expected_output": "0"
+      }
+    ]
+  },
+  "W02-Q05": {
+    "summary": "Given a rotated sorted array of unique elements, find and print the minimum element in O(log n) time.",
+    "input_format": "One line of unique space-separated integers.",
+    "output_format": "Minimum element.",
+    "constraints": "1 <= n <= 5000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 4 5 1 2",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 2",
+        "input": "4 5 6 7 0 1 2",
+        "expected_output": "0"
+      }
+    ]
+  },
+  "W02-Q06": {
+    "summary": "Find a peak element (strictly greater than its neighbors) in an array and print its 0-based index (or the maximum peak index).",
+    "input_format": "One line of space-separated integers.",
+    "output_format": "0-based index of a peak element.",
+    "constraints": "1 <= n <= 1000, nums[i] != nums[i+1]",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3 1",
+        "expected_output": "2"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 2 1 3 5 6 4",
+        "expected_output": "5",
+        "explanation": "Index 1 or 5 are peaks; binary search finds index 5"
+      }
+    ]
+  },
+  "W02-Q07": {
+    "summary": "Given an array of size n where elements are in range 0..n-1, find all elements appearing more than once in ascending order (print -1 if none).",
+    "input_format": "One line of space-separated integers.",
+    "output_format": "Sorted duplicate integers or -1.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2 3 1 2 3",
+        "expected_output": "2 3"
+      },
+      {
+        "label": "Case 2",
+        "input": "0 3 1 2",
+        "expected_output": "-1"
+      }
+    ]
+  },
+  "W02-Q08": {
+    "summary": "Every element in a sorted array appears twice except one element appearing once. Find that single element in O(log n) time.",
+    "input_format": "One line of sorted space-separated integers.",
+    "output_format": "The element that appears once.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 1 2 3 3 4 4 8 8",
+        "expected_output": "2"
+      },
+      {
+        "label": "Case 2",
+        "input": "3 3 7 7 10 11 11",
+        "expected_output": "10"
+      }
+    ]
+  },
+  "W02-Q09": {
+    "summary": "Given an array and 1-based k, find the kth smallest element without modifying the array using O(1) extra space (Binary Search on Answer).",
+    "input_format": "Line 1: space-separated integers.\nLine 2: integer k.",
+    "output_format": "kth smallest integer.",
+    "constraints": "1 <= k <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "7 10 4 3 20 15\n3",
+        "expected_output": "7"
+      },
+      {
+        "label": "Case 2",
+        "input": "7 10 4 3 20 15\n4",
+        "expected_output": "10"
+      }
+    ]
+  },
+  "W02-Q10": {
+    "summary": "Given an n x n matrix where each row and column is sorted in ascending order, find the kth smallest element.",
+    "input_format": "Line 1: n and k.\nNext n lines: n space-separated integers per row.",
+    "output_format": "kth smallest integer.",
+    "constraints": "1 <= n <= 300, 1 <= k <= n^2",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 8\n1 5 9\n10 11 13\n12 13 15",
+        "expected_output": "13"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 1\n-5",
+        "expected_output": "-5"
+      }
+    ]
+  },
+  "W02-Q11": {
+    "summary": "Given an array of positive integers and k, find the maximum subarray size such that all subarrays of that size have sum <= k (or -1 if impossible).",
+    "input_format": "Line 1: space-separated positive integers.\nLine 2: integer k.",
+    "output_format": "Maximum valid subarray length or -1.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3 4\n8",
+        "expected_output": "2",
+        "explanation": "Subarrays of size 2 have max sum 3+4=7<=8; size 3 has 2+3+4=9>8"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 2 10 4\n8",
+        "expected_output": "-1"
+      }
+    ]
+  },
+  "W02-Q12": {
+    "summary": "Given N stall positions and K aggressive cows, assign cows to stalls to maximize the minimum distance between any two cows.",
+    "input_format": "Line 1: stall positions.\nLine 2: integer K (cows).",
+    "output_format": "Largest minimum distance.",
+    "constraints": "2 <= K <= N <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 4 8 9\n3",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "10 1 2 7 5\n3",
+        "expected_output": "4"
+      }
+    ]
+  },
+  "W02-Q13": {
+    "summary": "Search for target in an m x n matrix where rows and columns are sorted left-to-right and top-to-bottom. Print true or false.",
+    "input_format": "Line 1: m n target.\nNext m lines: n integers.",
+    "output_format": "true or false",
+    "constraints": "1 <= m, n <= 300",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 3 5\n1 4 7\n2 5 8\n3 6 9",
+        "expected_output": "true"
+      },
+      {
+        "label": "Case 2",
+        "input": "3 3 20\n1 4 7\n2 5 8\n3 6 9",
+        "expected_output": "false"
+      }
+    ]
+  },
+  "W02-Q14": {
+    "summary": "Find the nth positive integer divisible by a, b, or c.",
+    "input_format": "Four space-separated integers: n a b c.",
+    "output_format": "The nth ugly number divisible by a, b, or c.",
+    "constraints": "1 <= n, a, b, c <= 10^9",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 2 3 5",
+        "expected_output": "4",
+        "explanation": "Sequence: 2, 3, 4, 5... 3rd is 4"
+      },
+      {
+        "label": "Case 2",
+        "input": "4 2 3 4",
+        "expected_output": "6"
+      }
+    ]
+  },
+  "W02-Q15": {
+    "summary": "Given integer array nums and integer k, return the kth smallest distance among all pairs nums[i], nums[j] (i < j).",
+    "input_format": "Line 1: space-separated integers.\nLine 2: integer k.",
+    "output_format": "kth smallest pair distance.",
+    "constraints": "2 <= n <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 3 1\n1",
+        "expected_output": "0"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 6 1\n3",
+        "expected_output": "5"
+      }
+    ]
+  },
+  "W02-Q16": {
+    "summary": "Given n 2D points (x, y), compute the sum of Manhattan distances |x_i - x_j| + |y_i - y_j| over all pairs (i < j).",
+    "input_format": "Line 1: n.\nNext n lines: x y.",
+    "output_format": "Total Manhattan distance sum.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4\n-1 5\n1 6\n3 5\n2 3",
+        "expected_output": "22"
+      },
+      {
+        "label": "Case 2",
+        "input": "2\n0 0\n3 4",
+        "expected_output": "7"
+      }
+    ]
+  },
+  "W02-Q17": {
+    "summary": "Count the number of inversions in the array (pairs (i, j) with i < j and arr[i] > arr[j]).",
+    "input_format": "One line of space-separated integers.",
+    "output_format": "Total inversion count.",
+    "constraints": "1 <= n <= 5*10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2 4 1 3 5",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "2 3 4 5 6",
+        "expected_output": "0"
+      }
+    ]
+  },
+  "W02-Q18": {
+    "summary": "Segregate even and odd numbers such that all even numbers appear sorted first, followed by all odd numbers sorted.",
+    "input_format": "One line of space-separated integers.",
+    "output_format": "Space-separated rearranged array.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "12 34 45 9 8 90 3",
+        "expected_output": "8 12 34 90 3 9 45"
+      },
+      {
+        "label": "Case 2",
+        "input": "0 1 2 3 4",
+        "expected_output": "0 2 4 1 3"
+      }
+    ]
+  },
+  "W02-Q19": {
+    "summary": "Rearrange numbers into the lexicographically next greater permutation (or lowest sorted order if none).",
+    "input_format": "One line of space-separated integers.",
+    "output_format": "Space-separated next permutation.",
+    "constraints": "1 <= n <= 100",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3",
+        "expected_output": "1 3 2"
+      },
+      {
+        "label": "Case 2",
+        "input": "3 2 1",
+        "expected_output": "1 2 3"
+      }
+    ]
+  },
+  "W02-Q20": {
+    "summary": "Sort array elements by descending frequency; break ties by smaller value first.",
+    "input_format": "One line of space-separated integers.",
+    "output_format": "Frequency-sorted array.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "5 5 4 6 4",
+        "expected_output": "4 4 5 5 6"
+      },
+      {
+        "label": "Case 2",
+        "input": "9 9 9 2 5",
+        "expected_output": "9 9 9 2 5"
+      }
+    ]
+  },
+  "W02-Q21": {
+    "summary": "Given m, n, and k, return the kth smallest number in the m x n multiplication table.",
+    "input_format": "Three space-separated integers: m n k.",
+    "output_format": "kth smallest product.",
+    "constraints": "1 <= m, n <= 3*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 3 5",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "2 3 6",
+        "expected_output": "6"
+      }
+    ]
+  },
+  "W02-Q22": {
+    "summary": "Allocate N books (with given pages) to M students contiguously so the maximum pages assigned to any student is minimized (or -1 if N < M).",
+    "input_format": "Line 1: book pages.\nLine 2: integer M students.",
+    "output_format": "Minimum possible maximum pages or -1.",
+    "constraints": "1 <= N <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "12 34 67 90\n2",
+        "expected_output": "113"
+      },
+      {
+        "label": "Case 2",
+        "input": "15 17 20\n2",
+        "expected_output": "32"
+      }
+    ]
+  },
+  "W02-Q23": {
+    "summary": "Find the nth positive integer divisible by either a or b, modulo 10^9 + 7.",
+    "input_format": "Three space-separated integers: n a b.",
+    "output_format": "nth magical number mod 1000000007.",
+    "constraints": "1 <= n <= 10^9, 2 <= a, b <= 4*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3",
+        "expected_output": "2"
+      },
+      {
+        "label": "Case 2",
+        "input": "4 2 3",
+        "expected_output": "6"
+      }
+    ]
+  },
+  "W02-Q24": {
+    "summary": "For each element nums[i], print the count of smaller elements to its right (j > i and nums[j] < nums[i]).",
+    "input_format": "One line of space-separated integers.",
+    "output_format": "Space-separated counts.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "5 2 6 1",
+        "expected_output": "2 1 1 0"
+      },
+      {
+        "label": "Case 2",
+        "input": "-1 -1",
+        "expected_output": "0 0"
+      }
+    ]
+  },
+  "W03-Q01": {
+    "summary": "Given a sorted array, rearrange it into wave-like form: arr[0] >= arr[1] <= arr[2] >= arr[3] ...",
+    "input_format": "One line of sorted space-separated integers.",
+    "output_format": "Wave-arranged array.",
+    "constraints": "1 <= n <= 10^6",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3 4 5",
+        "expected_output": "2 1 4 3 5"
+      },
+      {
+        "label": "Case 2",
+        "input": "2 4 7 8 9 10",
+        "expected_output": "4 2 8 7 10 9"
+      }
+    ]
+  },
+  "W03-Q02": {
+    "summary": "Find the 1-based index of the first equilibrium point where sum of elements strictly before equals sum strictly after (or -1 if none).",
+    "input_format": "One line of space-separated integers.",
+    "output_format": "1-based index or -1.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 3 5 2 2",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "1",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 3",
+        "input": "1 2 3",
+        "expected_output": "-1"
+      }
+    ]
+  },
+  "W03-Q03": {
+    "summary": "Given N-1 distinct integers in range 1..N, find the single missing integer.",
+    "input_format": "Line 1: N\nLine 2: N-1 space-separated integers.",
+    "output_format": "Missing integer.",
+    "constraints": "1 <= N <= 10^6",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "5\n1 2 3 5",
+        "expected_output": "4"
+      },
+      {
+        "label": "Case 2",
+        "input": "10\n6 1 2 8 3 4 7 10 5",
+        "expected_output": "9"
+      }
+    ]
+  },
+  "W03-Q04": {
+    "summary": "Given a valid parentheses string s, return its maximum nesting depth.",
+    "input_format": "Single string s.",
+    "output_format": "Maximum nesting depth.",
+    "constraints": "1 <= |s| <= 100",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "(1+(2*3)+((8)/4))+1",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "(1)+((2))+(((3)))",
+        "expected_output": "3"
+      }
+    ]
+  },
+  "W03-Q05": {
+    "summary": "Convert a Roman numeral string into an integer.",
+    "input_format": "Single Roman numeral string.",
+    "output_format": "Integer value.",
+    "constraints": "1 <= s value <= 3999",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "III",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "LVIII",
+        "expected_output": "58"
+      },
+      {
+        "label": "Case 3",
+        "input": "MCMXCIV",
+        "expected_output": "1994"
+      }
+    ]
+  },
+  "W03-Q06": {
+    "summary": "Given two strings s and t, determine if they are isomorphic (characters in s can map bijectively to characters in t).",
+    "input_format": "Line 1: s\nLine 2: t",
+    "output_format": "true or false",
+    "constraints": "1 <= |s| = |t| <= 5*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "egg\nadd",
+        "expected_output": "true"
+      },
+      {
+        "label": "Case 2",
+        "input": "foo\nbar",
+        "expected_output": "false"
+      },
+      {
+        "label": "Case 3",
+        "input": "paper\ntitle",
+        "expected_output": "true"
+      }
+    ]
+  },
+  "W03-Q07": {
+    "summary": "Given strings s and t, return true if t is an anagram of s, and false otherwise.",
+    "input_format": "Line 1: s\nLine 2: t",
+    "output_format": "true or false",
+    "constraints": "1 <= |s|, |t| <= 5*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "anagram\nnagaram",
+        "expected_output": "true"
+      },
+      {
+        "label": "Case 2",
+        "input": "rat\ncar",
+        "expected_output": "false"
+      }
+    ]
+  },
+  "W03-Q08": {
+    "summary": "Split permutation arr (of 0..n-1) into the maximum number of chunks such that sorting each chunk and concatenating gives the sorted array.",
+    "input_format": "Space-separated permutation of 0..n-1.",
+    "output_format": "Maximum number of chunks.",
+    "constraints": "1 <= n <= 10",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4 3 2 1 0",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 0 2 3 4",
+        "expected_output": "4"
+      }
+    ]
+  },
+  "W03-Q09": {
+    "summary": "Find the minimum number of swaps required to group all elements <= k together in a contiguous subarray.",
+    "input_format": "Line 1: space-separated integers.\nLine 2: integer k.",
+    "output_format": "Minimum swaps required.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2 1 5 6 3\n3",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 2",
+        "input": "2 7 9 5 8 7 4\n6",
+        "expected_output": "2"
+      }
+    ]
+  },
+  "W03-Q10": {
+    "summary": "Rotate array nums to the right by k steps.",
+    "input_format": "Line 1: space-separated integers.\nLine 2: integer k.",
+    "output_format": "Rotated array.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3 4 5 6 7\n3",
+        "expected_output": "5 6 7 1 2 3 4"
+      },
+      {
+        "label": "Case 2",
+        "input": "-1 -100 3 99\n2",
+        "expected_output": "3 99 -1 -100"
+      }
+    ]
+  },
+  "W03-Q11": {
+    "summary": "Find the sum of all possible subarrays of the given array modulo 10^9 + 7.",
+    "input_format": "Space-separated integers.",
+    "output_format": "Total subarray sum mod 1000000007.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3",
+        "expected_output": "20"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 3",
+        "expected_output": "8"
+      }
+    ]
+  },
+  "W03-Q12": {
+    "summary": "Given an n x n matrix, find the sum of all submatrices.",
+    "input_format": "Line 1: n.\nNext n lines: n integers per row.",
+    "output_format": "Sum of all submatrices.",
+    "constraints": "1 <= n <= 100",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2\n1 1\n1 1",
+        "expected_output": "16"
+      },
+      {
+        "label": "Case 2",
+        "input": "3\n1 2 3\n4 5 6\n7 8 9",
+        "expected_output": "500"
+      }
+    ]
+  },
+  "W03-Q13": {
+    "summary": "Search target in a row- and column-sorted m x n matrix.",
+    "input_format": "Line 1: m n target.\nNext m lines: n integers.",
+    "output_format": "true or false",
+    "constraints": "1 <= m, n <= 300",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2 2 3\n1 4\n2 5",
+        "expected_output": "false"
+      },
+      {
+        "label": "Case 2",
+        "input": "2 3 6\n1 3 5\n2 6 8",
+        "expected_output": "true"
+      }
+    ]
+  },
+  "W03-Q14": {
+    "summary": "Given permutation arr of 0..n-1, rearrange in-place so if arr[i] == j then new arr[j] = i.",
+    "input_format": "Space-separated permutation of 0..n-1.",
+    "output_format": "Transformed array.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 3 0 2",
+        "expected_output": "2 0 3 1"
+      },
+      {
+        "label": "Case 2",
+        "input": "2 0 1 4 5 3",
+        "expected_output": "1 2 0 5 3 4"
+      }
+    ]
+  },
+  "W03-Q15": {
+    "summary": "Return true if s2 contains any permutation of s1 as a substring.",
+    "input_format": "Line 1: s1\nLine 2: s2",
+    "output_format": "true or false",
+    "constraints": "1 <= |s1|, |s2| <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "ab\neidbaooo",
+        "expected_output": "true"
+      },
+      {
+        "label": "Case 2",
+        "input": "ab\neidboaoo",
+        "expected_output": "false"
+      }
+    ]
+  },
+  "W03-Q16": {
+    "summary": "Find all elements appearing more than floor(n / 3) times, printed in ascending order (print NONE if none).",
+    "input_format": "Space-separated integers.",
+    "output_format": "Sorted majority elements or NONE.",
+    "constraints": "1 <= n <= 5*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 2 3",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 2",
+        "expected_output": "1 2"
+      }
+    ]
+  },
+  "W03-Q17": {
+    "summary": "Given n+1 integers where each integer is in [1, n], find the repeated duplicate number using O(1) extra space.",
+    "input_format": "Space-separated integers.",
+    "output_format": "The duplicate integer.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 3 4 2 2",
+        "expected_output": "2"
+      },
+      {
+        "label": "Case 2",
+        "input": "3 1 3 4 2",
+        "expected_output": "3"
+      }
+    ]
+  },
+  "W03-Q18": {
+    "summary": "Find all integers in [1, n] that appear twice in the array, sorted ascending (or NONE if none).",
+    "input_format": "Space-separated integers.",
+    "output_format": "Sorted duplicate integers.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4 3 2 7 8 2 3 1",
+        "expected_output": "2 3"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 1 2",
+        "expected_output": "1"
+      }
+    ]
+  },
+  "W03-Q19": {
+    "summary": "Find the contiguous subarray with the largest product and return that product.",
+    "input_format": "Space-separated integers.",
+    "output_format": "Maximum subarray product.",
+    "constraints": "1 <= n <= 2*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2 3 -2 4",
+        "expected_output": "6"
+      },
+      {
+        "label": "Case 2",
+        "input": "-2 0 -1",
+        "expected_output": "0"
+      }
+    ]
+  },
+  "W03-Q20": {
+    "summary": "Find the maximum possible sum of a non-empty circular subarray.",
+    "input_format": "Space-separated integers.",
+    "output_format": "Maximum circular subarray sum.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "8 -8 9 -9 10 -11 12",
+        "expected_output": "22"
+      },
+      {
+        "label": "Case 2",
+        "input": "10 -3 -4 7 6 5 -4 -1",
+        "expected_output": "23"
+      }
+    ]
+  },
+  "W03-Q21": {
+    "summary": "Given two arrays A and B, print 1 if there exists a pair (a in A, b in B) whose swap makes sum(A) == sum(B), else -1.",
+    "input_format": "Line 1: array A\nLine 2: array B",
+    "output_format": "1 if swappable pair exists, else -1.",
+    "constraints": "1 <= n, m <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4 1 2 1 1 2\n3 6 3 3",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 2",
+        "input": "5 7 4 6\n1 2 3 8",
+        "expected_output": "1"
+      }
+    ]
+  },
+  "W03-Q22": {
+    "summary": "Rearrange sorted array alternately: max, min, 2nd max, 2nd min, ...",
+    "input_format": "Sorted space-separated integers.",
+    "output_format": "Alternately rearranged array.",
+    "constraints": "1 <= n <= 10^6",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3 4 5 6",
+        "expected_output": "6 1 5 2 4 3"
+      },
+      {
+        "label": "Case 2",
+        "input": "10 20 30 40 50 60 70 80 90 100 110",
+        "expected_output": "110 10 100 20 90 30 80 40 70 50 60"
+      }
+    ]
+  },
+  "W03-Q23": {
+    "summary": "Given even length N, find the number of valid parentheses expressions of length N (Catalan number C_{N/2}).",
+    "input_format": "Even integer N.",
+    "output_format": "Count of valid expressions.",
+    "constraints": "2 <= N <= 30",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4",
+        "expected_output": "2"
+      },
+      {
+        "label": "Case 2",
+        "input": "6",
+        "expected_output": "5"
+      }
+    ]
+  },
+  "W03-Q24": {
+    "summary": "Sort string s in decreasing order based on character frequency (tie-break lexicographically ascending).",
+    "input_format": "Single string s.",
+    "output_format": "Sorted string.",
+    "constraints": "1 <= |s| <= 5*10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "tree",
+        "expected_output": "eert"
+      },
+      {
+        "label": "Case 2",
+        "input": "cccaaa",
+        "expected_output": "aaaccc"
+      }
+    ]
+  },
+  "W03-Q25": {
+    "summary": "Count the number of substrings in string s that contain exactly k distinct characters.",
+    "input_format": "Line 1: string s\nLine 2: integer k",
+    "output_format": "Count of substrings with k distinct characters.",
+    "constraints": "1 <= |s| <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "aba\n2",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "abaaca\n1",
+        "expected_output": "7"
+      }
+    ]
+  },
+  "W03-Q26": {
+    "summary": "Reverse the order of words in string s, removing extra leading/trailing/multiple spaces.",
+    "input_format": "Single line string s.",
+    "output_format": "Reversed words joined by single space.",
+    "constraints": "1 <= |s| <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "the sky is blue",
+        "expected_output": "blue is sky the"
+      },
+      {
+        "label": "Case 2",
+        "input": "  hello world  ",
+        "expected_output": "world hello"
+      }
+    ]
+  },
+  "W03-Q27": {
+    "summary": "Implement myAtoi(s) converting a string to a 32-bit signed integer clamped to [-2^31, 2^31 - 1].",
+    "input_format": "Single line string s.",
+    "output_format": "Parsed clamped 32-bit integer.",
+    "constraints": "0 <= |s| <= 200",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "42",
+        "expected_output": "42"
+      },
+      {
+        "label": "Case 2",
+        "input": "   -042",
+        "expected_output": "-42"
+      },
+      {
+        "label": "Case 3",
+        "input": "1337c0d3",
+        "expected_output": "1337"
+      }
+    ]
+  },
+  "W03-Q28": {
+    "summary": "Given n and k, return the kth lexicographical permutation of numbers 1..n.",
+    "input_format": "Two integers: n k.",
+    "output_format": "kth permutation string.",
+    "constraints": "1 <= n <= 9",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 3",
+        "expected_output": "213"
+      },
+      {
+        "label": "Case 2",
+        "input": "4 9",
+        "expected_output": "2314"
+      }
+    ]
+  },
+  "W03-Q29": {
+    "summary": "Find the maximum difference between successive elements in the sorted form of nums (0 if fewer than 2 elements).",
+    "input_format": "Space-separated integers.",
+    "output_format": "Maximum gap.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 6 9 1",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "10",
+        "expected_output": "0"
+      }
+    ]
+  },
+  "W03-Q30": {
+    "summary": "Find the longest palindromic substring in string s (if tie, return the first occurring one).",
+    "input_format": "Single string s.",
+    "output_format": "Longest palindromic substring.",
+    "constraints": "1 <= |s| <= 1000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "babad",
+        "expected_output": "bab"
+      },
+      {
+        "label": "Case 2",
+        "input": "cbbd",
+        "expected_output": "bb"
+      }
+    ]
+  },
+  "W04-Q01": {
+    "summary": "Reverse the given string recursively or in-place.",
+    "input_format": "Single string s.",
+    "output_format": "Reversed string.",
+    "constraints": "1 <= |s| <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "hello",
+        "expected_output": "olleh"
+      },
+      {
+        "label": "Case 2",
+        "input": "Hannah",
+        "expected_output": "hannaH"
+      }
+    ]
+  },
+  "W04-Q02": {
+    "summary": "Compute the nth Fibonacci number F(n) where F(0)=0, F(1)=1.",
+    "input_format": "Integer n.",
+    "output_format": "F(n)",
+    "constraints": "0 <= n <= 30",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 2",
+        "input": "4",
+        "expected_output": "3"
+      }
+    ]
+  },
+  "W04-Q03": {
+    "summary": "Given turnedOn LEDs count, print all possible valid times H:MM on a binary watch in sorted lexicographical order (or NONE).",
+    "input_format": "Integer turnedOn (0..10).",
+    "output_format": "Space-separated valid times.",
+    "constraints": "0 <= turnedOn <= 10",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1",
+        "expected_output": "0:01 0:02 0:04 0:08 0:16 0:32 1:00 2:00 4:00 8:00"
+      },
+      {
+        "label": "Case 2",
+        "input": "9",
+        "expected_output": "NONE"
+      }
+    ]
+  },
+  "W04-Q04": {
+    "summary": "Determine if integer n is a power of two.",
+    "input_format": "Integer n.",
+    "output_format": "true or false",
+    "constraints": "-2^31 <= n <= 2^31 - 1",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1",
+        "expected_output": "true"
+      },
+      {
+        "label": "Case 2",
+        "input": "16",
+        "expected_output": "true"
+      },
+      {
+        "label": "Case 3",
+        "input": "3",
+        "expected_output": "false"
+      }
+    ]
+  },
+  "W04-Q05": {
+    "summary": "Print numbers from N down to 1 without using loops (use recursion).",
+    "input_format": "Positive integer N.",
+    "output_format": "Space-separated N N-1 ... 1.",
+    "constraints": "1 <= N <= 1000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "5",
+        "expected_output": "5 4 3 2 1"
+      },
+      {
+        "label": "Case 2",
+        "input": "10",
+        "expected_output": "10 9 8 7 6 5 4 3 2 1"
+      }
+    ]
+  },
+  "W04-Q06": {
+    "summary": "Compute x raised to the power n (x^n) formatted to 5 decimal places using binary exponentiation.",
+    "input_format": "Two values: float x and integer n.",
+    "output_format": "Result formatted to 5 decimal places.",
+    "constraints": "-100 < x < 100, -2^31 <= n <= 2^31 - 1",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2.0 10",
+        "expected_output": "1024.00000"
+      },
+      {
+        "label": "Case 2",
+        "input": "2.1 3",
+        "expected_output": "9.26100"
+      },
+      {
+        "label": "Case 3",
+        "input": "2.0 -2",
+        "expected_output": "0.25000"
+      }
+    ]
+  },
+  "W04-Q07": {
+    "summary": "Generate all combinations of n pairs of well-formed parentheses in lexicographical order.",
+    "input_format": "Integer n.",
+    "output_format": "Space-separated valid parentheses strings.",
+    "constraints": "1 <= n <= 8",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1",
+        "expected_output": "()"
+      },
+      {
+        "label": "Case 2",
+        "input": "3",
+        "expected_output": "((())) (()()) (())() ()(()) ()()()"
+      }
+    ]
+  },
+  "W04-Q08": {
+    "summary": "Return all possible combinations of k numbers chosen from 1..n, each sorted on its own line in lexicographical order.",
+    "input_format": "Two integers: n k.",
+    "output_format": "One combination per line (space-separated).",
+    "constraints": "1 <= k <= n <= 20",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4 2",
+        "expected_output": "1 2\n1 3\n1 4\n2 3\n2 4\n3 4"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 1",
+        "expected_output": "1"
+      }
+    ]
+  },
+  "W04-Q09": {
+    "summary": "Find all valid combinations of k unique numbers from 1..9 that sum to n (one sorted combination per line, sorted lexicographically, or NONE).",
+    "input_format": "Two integers: k n.",
+    "output_format": "Combinations one per line, or NONE.",
+    "constraints": "2 <= k <= 9",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 7",
+        "expected_output": "1 2 4"
+      },
+      {
+        "label": "Case 2",
+        "input": "3 9",
+        "expected_output": "1 2 6\n1 3 5\n2 3 4"
+      },
+      {
+        "label": "Case 3",
+        "input": "4 1",
+        "expected_output": "NONE"
+      }
+    ]
+  },
+  "W04-Q10": {
+    "summary": "Generate all non-empty subsequences (power set) of string s in lexicographical order.",
+    "input_format": "String s of distinct sorted characters.",
+    "output_format": "Space-separated subsequences in lexicographical order.",
+    "constraints": "1 <= |s| <= 10",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "abc",
+        "expected_output": "a ab abc ac b bc c"
+      },
+      {
+        "label": "Case 2",
+        "input": "ab",
+        "expected_output": "a ab b"
+      }
+    ]
+  },
+  "W04-Q11": {
+    "summary": "Find all unique combinations in sorted candidates where numbers sum to target (each candidate reusable unlimited times). Print one sorted combination per line, or NONE.",
+    "input_format": "Line 1: space-separated distinct positive integers.\nLine 2: target.",
+    "output_format": "Combinations one per line or NONE.",
+    "constraints": "1 <= candidates.length <= 30",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2 3 6 7\n7",
+        "expected_output": "2 2 3\n7"
+      },
+      {
+        "label": "Case 2",
+        "input": "2\n1",
+        "expected_output": "NONE"
+      }
+    ]
+  },
+  "W04-Q12": {
+    "summary": "Given a collection of numbers that might contain duplicates, print all unique permutations in lexicographical order, one per line.",
+    "input_format": "Space-separated integers.",
+    "output_format": "Unique permutations one per line.",
+    "constraints": "1 <= n <= 8",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 1 2",
+        "expected_output": "1 1 2\n1 2 1\n2 1 1"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 2",
+        "expected_output": "1 2\n2 1"
+      }
+    ]
+  },
+  "W04-Q13": {
+    "summary": "Two players optimally pick ends of nums array. Return true if Player 1 can guarantee a win or tie.",
+    "input_format": "Space-separated non-negative integers.",
+    "output_format": "true or false",
+    "constraints": "1 <= n <= 20",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 5 2",
+        "expected_output": "false"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 5 233 7",
+        "expected_output": "true"
+      }
+    ]
+  },
+  "W04-Q14": {
+    "summary": "Count total good digit strings of length n (even 0-indexed positions even digit, odd positions prime digit 2/3/5/7) modulo 10^9 + 7.",
+    "input_format": "Integer n.",
+    "output_format": "Count modulo 1000000007.",
+    "constraints": "1 <= n <= 10^15",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1",
+        "expected_output": "5"
+      },
+      {
+        "label": "Case 2",
+        "input": "4",
+        "expected_output": "400"
+      }
+    ]
+  },
+  "W04-Q15": {
+    "summary": "Determine if string s can be segmented into a space-separated sequence of one or more dictionary words.",
+    "input_format": "Line 1: string s\nLine 2: space-separated dictionary words",
+    "output_format": "true or false",
+    "constraints": "1 <= |s| <= 300",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "leetcode\nleet code",
+        "expected_output": "true"
+      },
+      {
+        "label": "Case 2",
+        "input": "catsandog\ncats dog sand and cat",
+        "expected_output": "false"
+      }
+    ]
+  },
+  "W04-Q16": {
+    "summary": "Given integer array possibly with duplicates, print all unique subsets (including EMPTY for empty set), one sorted subset per line.",
+    "input_format": "Space-separated integers.",
+    "output_format": "Subsets one per line (EMPTY for empty subset).",
+    "constraints": "1 <= n <= 10",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 2",
+        "expected_output": "EMPTY\n1\n1 2\n1 2 2\n2\n2 2"
+      },
+      {
+        "label": "Case 2",
+        "input": "0",
+        "expected_output": "EMPTY\n0"
+      }
+    ]
+  },
+  "W04-Q17": {
+    "summary": "Bracket Challenge: given n '(' pairs and m '{' pairs (nested/balanced properly), print total valid bracket sequences or combinations count.",
+    "input_format": "Two integers: n (total pairs) m (round pairs).",
+    "output_format": "Count of valid bracket sequences.",
+    "constraints": "1 <= n <= 6",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 1",
+        "expected_output": "2",
+        "explanation": "() and {} or single pair variants: check link for exact contest prompt"
+      },
+      {
+        "label": "Case 2",
+        "input": "2 1",
+        "expected_output": "12"
+      }
+    ]
+  },
+  "W04-Q18": {
+    "summary": "We have N persons sitting around a circular table (N is even). Count ways they can shake hands in pairs without any two handshakes crossing.",
+    "input_format": "Even integer N.",
+    "output_format": "Number of non-crossing pairings.",
+    "constraints": "2 <= N <= 30",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 2",
+        "input": "4",
+        "expected_output": "2"
+      },
+      {
+        "label": "Case 3",
+        "input": "6",
+        "expected_output": "5"
+      }
+    ]
+  },
+  "W04-Q19": {
+    "summary": "Rat in a Maze with multiple jumps: cell (i,j) specifies max jump forward (right) or downward. Print shortest-jump path matrix (1 on path, 0 else) or -1.",
+    "input_format": "Line 1: n.\nNext n lines: n integers.",
+    "output_format": "n lines of 0/1 matrix, or -1.",
+    "constraints": "1 <= n <= 50",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4\n2 1 0 0\n3 0 0 1\n0 1 0 1\n0 0 0 1",
+        "expected_output": "1 0 0 0\n1 0 0 1\n0 0 0 1\n0 0 0 1"
+      },
+      {
+        "label": "Case 2",
+        "input": "2\n1 0\n0 1",
+        "expected_output": "-1"
+      }
+    ]
+  },
+  "W04-Q20": {
+    "summary": "Given a string of digits, print all valid IPv4 addresses formed by inserting three dots, sorted lexicographically (or NONE).",
+    "input_format": "Digit string s.",
+    "output_format": "Space-separated valid IPs or NONE.",
+    "constraints": "1 <= |s| <= 20",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "25525511135",
+        "expected_output": "255.255.11.135 255.255.111.35"
+      },
+      {
+        "label": "Case 2",
+        "input": "0000",
+        "expected_output": "0.0.0.0"
+      }
+    ]
+  },
+  "W04-Q21": {
+    "summary": "Given integer n, count all distinct solutions to the n-queens puzzle.",
+    "input_format": "Integer n.",
+    "output_format": "Number of distinct valid board configurations.",
+    "constraints": "1 <= n <= 9",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4",
+        "expected_output": "2"
+      },
+      {
+        "label": "Case 2",
+        "input": "1",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 3",
+        "input": "8",
+        "expected_output": "92"
+      }
+    ]
+  },
+  "W05-Q01": {
+    "summary": "Determine whether there exist two elements in the array whose sum equals target X. Print Yes or No.",
+    "input_format": "Line 1: space-separated integers.\nLine 2: target X.",
+    "output_format": "Yes or No",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 4 45 6 10 8\n16",
+        "expected_output": "Yes"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 2 4 3 6\n10",
+        "expected_output": "Yes"
+      },
+      {
+        "label": "Case 3",
+        "input": "1 2 3\n10",
+        "expected_output": "No"
+      }
+    ]
+  },
+  "W05-Q02": {
+    "summary": "Count pairs (i < j) in the array whose sum equals K.",
+    "input_format": "Line 1: space-separated integers.\nLine 2: integer K.",
+    "output_format": "Count of pairs summing to K.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 5 7 -1 5\n6",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 1 1 1\n2",
+        "expected_output": "6"
+      }
+    ]
+  },
+  "W05-Q03": {
+    "summary": "Count all distinct pairs with absolute difference equal to k.",
+    "input_format": "Line 1: space-separated integers.\nLine 2: k.",
+    "output_format": "Number of distinct pairs with |a - b| = k.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 5 4 1 2\n0",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 5 3 4 2\n2",
+        "expected_output": "3"
+      }
+    ]
+  },
+  "W05-Q04": {
+    "summary": "Find the length of the longest substring without repeating characters.",
+    "input_format": "Single string s.",
+    "output_format": "Maximum length.",
+    "constraints": "0 <= |s| <= 5*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "abcabcbb",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "bbbbb",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 3",
+        "input": "pwwkew",
+        "expected_output": "3"
+      }
+    ]
+  },
+  "W05-Q05": {
+    "summary": "Pick exactly k cards from either the beginning or end of cardPoints to maximize the total score.",
+    "input_format": "Line 1: space-separated card points.\nLine 2: k.",
+    "output_format": "Maximum achievable score.",
+    "constraints": "1 <= k <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3 4 5 6 1\n3",
+        "expected_output": "12"
+      },
+      {
+        "label": "Case 2",
+        "input": "2 2 2\n2",
+        "expected_output": "4"
+      }
+    ]
+  },
+  "W05-Q06": {
+    "summary": "Find all 0-based start indices of p's anagrams in s (print NONE if none).",
+    "input_format": "Line 1: string s\nLine 2: string p",
+    "output_format": "Space-separated start indices or NONE.",
+    "constraints": "1 <= |s|, |p| <= 3*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "cbaebabacd\nabc",
+        "expected_output": "0 6"
+      },
+      {
+        "label": "Case 2",
+        "input": "abab\nab",
+        "expected_output": "0 1 2"
+      }
+    ]
+  },
+  "W05-Q07": {
+    "summary": "Count contiguous subarrays containing exactly k odd numbers.",
+    "input_format": "Line 1: space-separated integers.\nLine 2: k.",
+    "output_format": "Number of nice subarrays.",
+    "constraints": "1 <= n <= 5*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 1 2 1 1\n3",
+        "expected_output": "2"
+      },
+      {
+        "label": "Case 2",
+        "input": "2 4 6\n1",
+        "expected_output": "0"
+      }
+    ]
+  },
+  "W05-Q08": {
+    "summary": "Count non-empty subarrays of a binary array with sum equal to goal.",
+    "input_format": "Line 1: space-separated 0s and 1s.\nLine 2: goal.",
+    "output_format": "Subarray count.",
+    "constraints": "1 <= n <= 3*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 0 1 0 1\n2",
+        "expected_output": "4"
+      },
+      {
+        "label": "Case 2",
+        "input": "0 0 0 0 0\n0",
+        "expected_output": "15"
+      }
+    ]
+  },
+  "W05-Q09": {
+    "summary": "Find the length of the longest substring containing the same letter after replacing at most k characters.",
+    "input_format": "Line 1: uppercase string s.\nLine 2: k.",
+    "output_format": "Maximum length.",
+    "constraints": "1 <= |s| <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "ABAB\n2",
+        "expected_output": "4"
+      },
+      {
+        "label": "Case 2",
+        "input": "AABABBA\n1",
+        "expected_output": "4"
+      }
+    ]
+  },
+  "W05-Q10": {
+    "summary": "Find the maximum number of consecutive 1s in a binary array if you can flip at most k 0s.",
+    "input_format": "Line 1: space-separated 0s and 1s.\nLine 2: k.",
+    "output_format": "Maximum consecutive 1s.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 1 1 0 0 0 1 1 1 1 0\n2",
+        "expected_output": "6"
+      },
+      {
+        "label": "Case 2",
+        "input": "0 0 1 1 0 0 1 1 1 0 1 1 0 0 0 1 1 1 1\n3",
+        "expected_output": "10"
+      }
+    ]
+  },
+  "W05-Q11": {
+    "summary": "Find two vertical lines that together with the x-axis form a container holding the most water.",
+    "input_format": "Space-separated non-negative heights.",
+    "output_format": "Maximum water area.",
+    "constraints": "2 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 8 6 2 5 4 8 3 7",
+        "expected_output": "49"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 1",
+        "expected_output": "1"
+      }
+    ]
+  },
+  "W05-Q12": {
+    "summary": "Find the duplicate number in nums (length n+1, values 1..n) without modifying nums and using O(1) extra space.",
+    "input_format": "Space-separated integers.",
+    "output_format": "Duplicate integer.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 3 4 2 2",
+        "expected_output": "2"
+      },
+      {
+        "label": "Case 2",
+        "input": "3 1 3 4 2",
+        "expected_output": "3"
+      }
+    ]
+  },
+  "W05-Q13": {
+    "summary": "Return the number of good subarrays that contain exactly k distinct integers.",
+    "input_format": "Line 1: space-separated integers.\nLine 2: k.",
+    "output_format": "Count of subarrays with k distinct integers.",
+    "constraints": "1 <= k <= n <= 2*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 1 2 3\n2",
+        "expected_output": "7"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 2 1 3 4\n3",
+        "expected_output": "3"
+      }
+    ]
+  },
+  "W05-Q14": {
+    "summary": "Find the minimum window substring in s that contains every character in t (or EMPTY if impossible).",
+    "input_format": "Line 1: s\nLine 2: t",
+    "output_format": "Minimum window substring or EMPTY.",
+    "constraints": "1 <= |s|, |t| <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "ADOBECODEBANC\nABC",
+        "expected_output": "BANC"
+      },
+      {
+        "label": "Case 2",
+        "input": "a\na",
+        "expected_output": "a"
+      },
+      {
+        "label": "Case 3",
+        "input": "a\naa",
+        "expected_output": "EMPTY"
+      }
+    ]
+  },
+  "W05-Q15": {
+    "summary": "Find the length of the longest substring of s that contains at most k distinct characters.",
+    "input_format": "Line 1: string s\nLine 2: k",
+    "output_format": "Maximum length.",
+    "constraints": "1 <= |s| <= 5*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "eceba\n2",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "aa\n1",
+        "expected_output": "2"
+      }
+    ]
+  },
+  "W05-Q16": {
+    "summary": "Find the nth Ugly Number whose only prime factors are 2, 3, and 5 (with 1 as the 1st ugly number).",
+    "input_format": "Integer n.",
+    "output_format": "nth ugly number.",
+    "constraints": "1 <= n <= 1690",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "10",
+        "expected_output": "12"
+      },
+      {
+        "label": "Case 2",
+        "input": "1",
+        "expected_output": "1"
+      }
+    ]
+  },
+  "W06-Q01": {
+    "summary": "Smash the two heaviest stones repeatedly (if x != y, keep y - x). Return the weight of the last remaining stone (or 0).",
+    "input_format": "Space-separated positive stone weights.",
+    "output_format": "Remaining stone weight or 0.",
+    "constraints": "1 <= stones.length <= 30",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2 7 4 1 8 1",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 2",
+        "input": "1",
+        "expected_output": "1"
+      }
+    ]
+  },
+  "W06-Q02": {
+    "summary": "Simulate Queue operations using two stacks: operations push X, pop, peek, empty.",
+    "input_format": "Line 1: Q operations.\nNext Q lines: push X | pop | peek | empty.",
+    "output_format": "Space-separated return values for pop/peek/empty.",
+    "constraints": "1 <= Q <= 100",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "5\npush 1\npush 2\npeek\npop\nempty",
+        "expected_output": "1 1 false"
+      }
+    ]
+  },
+  "W06-Q03": {
+    "summary": "Return the total time (seconds) for person at 0-based index k to finish buying all tickets[k] tickets (1 ticket/sec, re-queue if more left).",
+    "input_format": "Line 1: space-separated tickets.\nLine 2: index k.",
+    "output_format": "Total time in seconds.",
+    "constraints": "1 <= k < n <= 100",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2 3 2\n2",
+        "expected_output": "6"
+      },
+      {
+        "label": "Case 2",
+        "input": "5 1 1 1\n0",
+        "expected_output": "8"
+      }
+    ]
+  },
+  "W06-Q04": {
+    "summary": "For each element, find the Next Greater Element to its right (or -1 if none).",
+    "input_format": "Space-separated integers.",
+    "output_format": "Space-separated next greater elements.",
+    "constraints": "1 <= n <= 10^6",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 3 2 4",
+        "expected_output": "3 4 4 -1"
+      },
+      {
+        "label": "Case 2",
+        "input": "6 8 0 1 3",
+        "expected_output": "8 -1 1 3 -1"
+      }
+    ]
+  },
+  "W06-Q05": {
+    "summary": "Find the area of the largest rectangle in a histogram of bar heights (each bar width 1).",
+    "input_format": "Space-separated non-negative bar heights.",
+    "output_format": "Maximum rectangle area.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2 1 5 6 2 3",
+        "expected_output": "10"
+      },
+      {
+        "label": "Case 2",
+        "input": "2 4",
+        "expected_output": "4"
+      }
+    ]
+  },
+  "W06-Q06": {
+    "summary": "Process N stack queries: 1 x (push x), 2 (pop top), 3 (print current max on stack).",
+    "input_format": "Line 1: N.\nNext N lines: query (1 x, 2, or 3).",
+    "output_format": "One line per type-3 query.",
+    "constraints": "1 <= N <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "10\n1 97\n2\n1 20\n2\n1 26\n1 20\n2\n3\n1 91\n3",
+        "expected_output": "26\n91"
+      }
+    ]
+  },
+  "W06-Q07": {
+    "summary": "Find the sum of min(b) over every contiguous subarray b of arr modulo 10^9 + 7.",
+    "input_format": "Space-separated integers.",
+    "output_format": "Sum mod 1000000007.",
+    "constraints": "1 <= n <= 3*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 1 2 4",
+        "expected_output": "17"
+      },
+      {
+        "label": "Case 2",
+        "input": "11 81 94 43 3",
+        "expected_output": "444"
+      }
+    ]
+  },
+  "W06-Q08": {
+    "summary": "Remove duplicate letters so every letter appears once and the result is the smallest in lexicographical order.",
+    "input_format": "Lowercase string s.",
+    "output_format": "Lexicographically smallest unique-character subsequence.",
+    "constraints": "1 <= |s| <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "bcabc",
+        "expected_output": "abc"
+      },
+      {
+        "label": "Case 2",
+        "input": "cbacdcbc",
+        "expected_output": "acdb"
+      }
+    ]
+  },
+  "W06-Q09": {
+    "summary": "Need All Ones: find largest rectangular submatrix of all 1s in an R x C binary matrix.",
+    "input_format": "Line 1: R C.\nNext R lines: C binary integers (0 or 1).",
+    "output_format": "Maximum rectangle area of 1s.",
+    "constraints": "1 <= R, C <= 500",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4 4\n0 1 1 0\n1 1 1 1\n1 1 1 1\n1 1 0 0",
+        "expected_output": "8"
+      },
+      {
+        "label": "Case 2",
+        "input": "2 2\n1 1\n0 1",
+        "expected_output": "2"
+      }
+    ]
+  },
+  "W06-Q10": {
+    "summary": "Find the celebrity index (known by everyone else, knows no one) in an n x n matrix M (M[i][j]=1 means i knows j), or -1.",
+    "input_format": "Line 1: n.\nNext n lines: n integers (0 or 1).",
+    "output_format": "0-based celebrity index or -1.",
+    "constraints": "1 <= n <= 3000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3\n0 1 0\n0 0 0\n0 1 0",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 2",
+        "input": "2\n0 1\n1 0",
+        "expected_output": "-1"
+      }
+    ]
+  },
+  "W06-Q11": {
+    "summary": "Implement MinStack supporting push X, pop, top, getMin in O(1) time.",
+    "input_format": "Line 1: Q operations.\nNext Q lines: push X | pop | top | getMin.",
+    "output_format": "Space-separated results of top and getMin.",
+    "constraints": "1 <= Q <= 3*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "7\npush -2\npush 0\npush -3\ngetMin\npop\ntop\ngetMin",
+        "expected_output": "-3 0 -2"
+      }
+    ]
+  },
+  "W06-Q12": {
+    "summary": "Simulate Stack operations using queues: push X, pop, top, empty.",
+    "input_format": "Line 1: Q.\nNext Q lines: push X | pop | top | empty.",
+    "output_format": "Space-separated results of pop/top/empty.",
+    "constraints": "1 <= Q <= 100",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "5\npush 1\npush 2\ntop\npop\nempty",
+        "expected_output": "2 2 false"
+      }
+    ]
+  },
+  "W06-Q13": {
+    "summary": "Return the maximum element in each sliding window of size k from left to right.",
+    "input_format": "Line 1: space-separated integers.\nLine 2: k.",
+    "output_format": "Space-separated window maximums.",
+    "constraints": "1 <= k <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 3 -1 -3 5 3 6 7\n3",
+        "expected_output": "3 3 5 5 6 7"
+      },
+      {
+        "label": "Case 2",
+        "input": "1\n1",
+        "expected_output": "1"
+      }
+    ]
+  },
+  "W06-Q14": {
+    "summary": "Find the sum of minimum and maximum elements of all subarrays of size k.",
+    "input_format": "Line 1: space-separated integers.\nLine 2: k.",
+    "output_format": "Total sum of (min + max) across all windows of size k.",
+    "constraints": "1 <= k <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2 5 -1 7 -3 -1 -2\n4",
+        "expected_output": "18"
+      }
+    ]
+  },
+  "W06-Q15": {
+    "summary": "Find the length of the shortest non-empty contiguous subarray with sum at least k (or -1 if none).",
+    "input_format": "Line 1: space-separated integers.\nLine 2: integer k.",
+    "output_format": "Minimum subarray length or -1.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2 -1 2\n3",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 2\n4",
+        "expected_output": "-1"
+      }
+    ]
+  },
+  "W06-Q16": {
+    "summary": "Assign tasks to workers (each worker takes 1 task if strength >= task, up to `pills` workers may add `strength` once). Print maximum completable tasks.",
+    "input_format": "Line 1: tasks.\nLine 2: workers.\nLine 3: pills strength.",
+    "output_format": "Maximum completed tasks.",
+    "constraints": "1 <= n, m <= 5*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 2 1\n0 3 3\n1 1",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "5 4\n0 0 0\n1 5",
+        "expected_output": "1"
+      }
+    ]
+  },
+  "W06-Q17": {
+    "summary": "Given a rows x cols binary matrix of '0' and '1', find the largest rectangle containing only '1's.",
+    "input_format": "Line 1: rows cols.\nNext rows lines: space-separated 0/1.",
+    "output_format": "Largest rectangle area.",
+    "constraints": "1 <= rows, cols <= 200",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4 5\n1 0 1 0 0\n1 0 1 1 1\n1 1 1 1 1\n1 0 0 1 0",
+        "expected_output": "6"
+      }
+    ]
+  },
+  "W07-Q01": {
+    "summary": "Given a binary tree in level-order (null for missing nodes), return its maximum depth.",
+    "input_format": "Level-order values (use null for empty children).",
+    "output_format": "Maximum depth.",
+    "constraints": "0 <= nodes <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 9 20 null null 15 7",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 null 2",
+        "expected_output": "2"
+      }
+    ]
+  },
+  "W07-Q02": {
+    "summary": "Invert a binary tree and print its level-order traversal.",
+    "input_format": "Level-order values (null for empty).",
+    "output_format": "Level-order values of inverted tree.",
+    "constraints": "0 <= nodes <= 100",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4 2 7 1 3 6 9",
+        "expected_output": "4 7 2 9 6 3 1"
+      },
+      {
+        "label": "Case 2",
+        "input": "2 1 3",
+        "expected_output": "2 3 1"
+      }
+    ]
+  },
+  "W07-Q03": {
+    "summary": "Print all root-to-leaf paths in a binary tree using '->' (left-to-right DFS order).",
+    "input_format": "Level-order binary tree.",
+    "output_format": "One path per line.",
+    "constraints": "1 <= nodes <= 100",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3 null 5",
+        "expected_output": "1->2->5\n1->3"
+      },
+      {
+        "label": "Case 2",
+        "input": "1",
+        "expected_output": "1"
+      }
+    ]
+  },
+  "W07-Q04": {
+    "summary": "Convert a sorted array into a height-balanced BST (pick middle index = (l+r)//2 or right-mid) and check preorder/height balance.",
+    "input_format": "Sorted space-separated integers.",
+    "output_format": "Preorder traversal (choosing mid=(l+r+1)//2) or height of balanced BST.",
+    "constraints": "1 <= n <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "-10 -3 0 5 9",
+        "expected_output": "0 -3 -10 9 5"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 3",
+        "expected_output": "3 1"
+      }
+    ]
+  },
+  "W07-Q05": {
+    "summary": "Determine if binary tree subRoot is an exact subtree inside binary tree root.",
+    "input_format": "Line 1: root level-order.\nLine 2: subRoot level-order.",
+    "output_format": "true or false",
+    "constraints": "1 <= nodes <= 2000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 4 5 1 2\n4 1 2",
+        "expected_output": "true"
+      },
+      {
+        "label": "Case 2",
+        "input": "3 4 5 1 2 null null null null 0\n4 1 2",
+        "expected_output": "false"
+      }
+    ]
+  },
+  "W07-Q06": {
+    "summary": "Count 'good' nodes in binary tree (no node along path from root to X has value > X).",
+    "input_format": "Level-order binary tree.",
+    "output_format": "Count of good nodes.",
+    "constraints": "1 <= nodes <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 1 4 3 null 1 5",
+        "expected_output": "4"
+      },
+      {
+        "label": "Case 2",
+        "input": "3 3 null 4 2",
+        "expected_output": "3"
+      }
+    ]
+  },
+  "W07-Q07": {
+    "summary": "Find the minimum absolute difference between values of any two different nodes in a BST.",
+    "input_format": "Level-order BST.",
+    "output_format": "Minimum absolute difference.",
+    "constraints": "2 <= nodes <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4 2 6 1 3",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 0 48 null null 12 49",
+        "expected_output": "1"
+      }
+    ]
+  },
+  "W07-Q08": {
+    "summary": "Find the Lowest Common Ancestor (LCA) of nodes p and q in a Binary Search Tree.",
+    "input_format": "Line 1: BST level-order.\nLine 2: p q.",
+    "output_format": "Value of LCA node.",
+    "constraints": "2 <= nodes <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "6 2 8 0 4 7 9 null null 3 5\n2 8",
+        "expected_output": "6"
+      },
+      {
+        "label": "Case 2",
+        "input": "6 2 8 0 4 7 9 null null 3 5\n2 4",
+        "expected_output": "2"
+      }
+    ]
+  },
+  "W07-Q09": {
+    "summary": "Count pairs of different leaf nodes in a binary tree whose shortest path length is <= distance.",
+    "input_format": "Line 1: level-order tree.\nLine 2: distance.",
+    "output_format": "Number of good leaf pairs.",
+    "constraints": "1 <= nodes <= 1024",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3 null 4\n3",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 2 3 4 5 6 7\n3",
+        "expected_output": "2"
+      }
+    ]
+  },
+  "W07-Q10": {
+    "summary": "Convert a Binary Tree into an in-place Doubly Linked List following Inorder traversal.",
+    "input_format": "Level-order binary tree.",
+    "output_format": "Space-separated DLL node values (inorder).",
+    "constraints": "1 <= nodes <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 3 2",
+        "expected_output": "3 1 2"
+      },
+      {
+        "label": "Case 2",
+        "input": "10 20 30 40 60",
+        "expected_output": "40 20 60 10 30"
+      }
+    ]
+  },
+  "W07-Q11": {
+    "summary": "Print the anticlockwise Boundary Traversal of a binary tree (root, left boundary, leaves left-to-right, reverse right boundary).",
+    "input_format": "Level-order binary tree.",
+    "output_format": "Space-separated boundary nodes.",
+    "constraints": "1 <= nodes <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3 4 5 6 7 null null 8 9",
+        "expected_output": "1 2 4 8 9 6 7 3"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 null 2 null 3 null 4",
+        "expected_output": "1 4 3 2"
+      }
+    ]
+  },
+  "W07-Q12": {
+    "summary": "Count total nodes in a complete binary tree in less than O(n) time.",
+    "input_format": "Level-order complete binary tree.",
+    "output_format": "Node count.",
+    "constraints": "0 <= nodes <= 5*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3 4 5 6",
+        "expected_output": "6"
+      },
+      {
+        "label": "Case 2",
+        "input": "1",
+        "expected_output": "1"
+      }
+    ]
+  },
+  "W07-Q13": {
+    "summary": "Print the Bottom View of a binary tree from leftmost horizontal distance to rightmost.",
+    "input_format": "Level-order binary tree.",
+    "output_format": "Space-separated bottom view nodes.",
+    "constraints": "1 <= nodes <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 3 2",
+        "expected_output": "3 1 2"
+      },
+      {
+        "label": "Case 2",
+        "input": "10 20 30 40 60",
+        "expected_output": "40 20 60 30"
+      }
+    ]
+  },
+  "W07-Q14": {
+    "summary": "Find all duplicate subtrees in a binary tree (print root values of unique duplicate subtrees sorted, or NONE).",
+    "input_format": "Level-order binary tree.",
+    "output_format": "Duplicate subtree root values or NONE.",
+    "constraints": "1 <= nodes <= 5000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3 4 null 2 4 null null 4",
+        "expected_output": "2 4"
+      },
+      {
+        "label": "Case 2",
+        "input": "2 1 1",
+        "expected_output": "1"
+      }
+    ]
+  },
+  "W07-Q15": {
+    "summary": "Find the minimum edge distance between two given nodes a and b in a binary tree.",
+    "input_format": "Line 1: level-order tree.\nLine 2: a b.",
+    "output_format": "Number of edges between a and b.",
+    "constraints": "1 <= nodes <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3\n2 3",
+        "expected_output": "2"
+      },
+      {
+        "label": "Case 2",
+        "input": "11 22 33 44 55 66 77\n77 22",
+        "expected_output": "3"
+      }
+    ]
+  },
+  "W07-Q16": {
+    "summary": "Print the level-order traversal of an N-ary tree (children groups separated by null in input).",
+    "input_format": "LeetCode N-ary serialization (groups separated by null).",
+    "output_format": "One level per line (space-separated).",
+    "constraints": "0 <= nodes <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 null 3 2 4 null 5 6",
+        "expected_output": "1\n3 2 4\n5 6"
+      }
+    ]
+  },
+  "W07-Q17": {
+    "summary": "Determine if a binary tree is a Sum Tree (every non-leaf node value equals sum of left + right subtree values). Print 1 or 0.",
+    "input_format": "Level-order binary tree.",
+    "output_format": "1 if Sum Tree, else 0.",
+    "constraints": "1 <= nodes <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 1 2",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 2",
+        "input": "10 20 30 10 10",
+        "expected_output": "0"
+      }
+    ]
+  },
+  "W07-Q18": {
+    "summary": "Two nodes of a BST were swapped by mistake. Recover the BST and print its corrected level-order (or inorder) traversal.",
+    "input_format": "Level-order BST.",
+    "output_format": "Corrected inorder traversal.",
+    "constraints": "2 <= nodes <= 1000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 3 null null 2",
+        "expected_output": "1 2 3"
+      },
+      {
+        "label": "Case 2",
+        "input": "3 1 4 null null 2",
+        "expected_output": "1 2 3 4"
+      }
+    ]
+  },
+  "W07-Q19": {
+    "summary": "Serialize a binary tree to a string and deserialize it back cleanly (verify round-trip preorder/level-order).",
+    "input_format": "Level-order binary tree.",
+    "output_format": "Exact reconstructed level-order (trimmed trailing nulls).",
+    "constraints": "0 <= nodes <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3 null null 4 5",
+        "expected_output": "1 2 3 null null 4 5"
+      }
+    ]
+  },
+  "W07-Q20": {
+    "summary": "Vertical order traversal of binary tree (columns left-to-right, rows top-to-bottom, ties sorted ascending).",
+    "input_format": "Level-order binary tree.",
+    "output_format": "One vertical column per line (space-separated).",
+    "constraints": "1 <= nodes <= 1000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 9 20 null null 15 7",
+        "expected_output": "9\n3 15\n20\n7"
+      }
+    ]
+  },
+  "W07-Q21": {
+    "summary": "Return the maximum sum of all keys of any subtree which is also a Binary Search Tree.",
+    "input_format": "Level-order binary tree.",
+    "output_format": "Maximum BST subtree sum (at least 0).",
+    "constraints": "1 <= nodes <= 4*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 4 3 2 4 2 5 null null null null null null 4 6",
+        "expected_output": "20"
+      },
+      {
+        "label": "Case 2",
+        "input": "-4 -2 -5",
+        "expected_output": "0"
+      }
+    ]
+  },
+  "W07-Q22": {
+    "summary": "Given permutation nums inserting left-to-right into a BST, count other reorderings giving the identical BST modulo 10^9 + 7.",
+    "input_format": "Space-separated distinct integers.",
+    "output_format": "Number of equivalent reorderings mod 1000000007.",
+    "constraints": "1 <= n <= 1000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2 1 3",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 2",
+        "input": "3 4 5 1 2",
+        "expected_output": "5"
+      }
+    ]
+  },
+  "W07-Q23": {
+    "summary": "Flatten a binary tree into a right-skewed linked list following preorder traversal.",
+    "input_format": "Level-order binary tree.",
+    "output_format": "Preorder space-separated values.",
+    "constraints": "0 <= nodes <= 2000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 5 3 4 null 6",
+        "expected_output": "1 2 3 4 5 6"
+      }
+    ]
+  },
+  "W07-Q24": {
+    "summary": "Given a binary tree and target node value, find minimum time (seconds) to burn the entire tree starting from target.",
+    "input_format": "Line 1: level-order tree.\nLine 2: target value.",
+    "output_format": "Minimum burn time.",
+    "constraints": "1 <= nodes <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3 4 5 null 6 null null 7 8 null 9 null null null null null 10\n8",
+        "expected_output": "7"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 2 3 4 5 null 7 8 null 10\n10",
+        "expected_output": "5"
+      }
+    ]
+  },
+  "W07-Q25": {
+    "summary": "Tree of Space (N-ary Locking/Unlocking): process lock/unlock/upgrade queries on m-ary tree nodes.",
+    "input_format": "Check GFG article for Tree of Space protocol (n nodes, m branching, Q ops).",
+    "output_format": "true/false per operation.",
+    "constraints": "1 <= N <= 5*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "7 2 3\nWorld Asia Africa China India SouthAfrica Egypt\n1 China 9\n1 India 9\n3 Asia 9",
+        "expected_output": "true\ntrue\ntrue"
+      }
+    ]
+  },
+  "W08-Q01": {
+    "summary": "Smash two heaviest stones repeatedly; print final stone weight or 0.",
+    "input_format": "Space-separated integers.",
+    "output_format": "Final stone weight.",
+    "constraints": "1 <= n <= 30",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2 7 4 1 8 1",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 2",
+        "input": "3 3",
+        "expected_output": "0"
+      }
+    ]
+  },
+  "W08-Q02": {
+    "summary": "Return the indices of the k weakest rows in a binary matrix ordered from weakest to strongest.",
+    "input_format": "Line 1: m n k.\nNext m lines: n 0/1 values.",
+    "output_format": "k space-separated 0-based row indices.",
+    "constraints": "2 <= m, n <= 100",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "5 5 3\n1 1 0 0 0\n1 1 1 1 0\n1 0 0 0 0\n1 1 0 0 0\n1 1 1 1 1",
+        "expected_output": "2 0 3"
+      }
+    ]
+  },
+  "W08-Q03": {
+    "summary": "Choose two different indices i and j and return the maximum value of (nums[i]-1)*(nums[j]-1).",
+    "input_format": "Space-separated integers.",
+    "output_format": "Maximum product.",
+    "constraints": "2 <= n <= 500",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 4 5 2",
+        "expected_output": "12"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 5 4 5",
+        "expected_output": "16"
+      }
+    ]
+  },
+  "W08-Q04": {
+    "summary": "Return the minimum number of intervals to remove to make the rest non-overlapping.",
+    "input_format": "Line 1: n.\nNext n lines: start end.",
+    "output_format": "Minimum intervals to remove.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4\n1 2\n2 3\n3 4\n1 3",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 2",
+        "input": "3\n1 2\n1 2\n1 2",
+        "expected_output": "2"
+      }
+    ]
+  },
+  "W08-Q05": {
+    "summary": "Find the maximum number of non-overlapping meetings that can be held in one meeting room.",
+    "input_format": "Line 1: start times.\nLine 2: end times.",
+    "output_format": "Maximum meetings count.",
+    "constraints": "1 <= N <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 3 0 5 8 5\n2 4 6 7 9 9",
+        "expected_output": "4"
+      },
+      {
+        "label": "Case 2",
+        "input": "10 12 20\n20 25 30",
+        "expected_output": "1"
+      }
+    ]
+  },
+  "W08-Q06": {
+    "summary": "Schedule N unit-duration jobs (deadline, profit) to maximize total profit.",
+    "input_format": "Line 1: N.\nNext N lines: id deadline profit.",
+    "output_format": "Two integers: jobsDone maxProfit.",
+    "constraints": "1 <= N <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4\n1 4 20\n2 1 10\n3 1 40\n4 1 30",
+        "expected_output": "2 60"
+      },
+      {
+        "label": "Case 2",
+        "input": "5\n1 2 100\n2 1 19\n3 2 27\n4 1 25\n5 1 15",
+        "expected_output": "2 127"
+      }
+    ]
+  },
+  "W08-Q07": {
+    "summary": "Rearrange barcodes so no two adjacent barcodes are equal (print valid arrangement or test adjacent uniqueness).",
+    "input_format": "Space-separated barcodes.",
+    "output_format": "Rearranged space-separated barcodes (most frequent first).",
+    "constraints": "1 <= n <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 1 1 2 2 2",
+        "expected_output": "1 2 1 2 1 2"
+      }
+    ]
+  },
+  "W08-Q08": {
+    "summary": "Return the minimum number of jumps to reach the last index nums[n-1] starting from index 0.",
+    "input_format": "Space-separated non-negative jump lengths.",
+    "output_format": "Minimum jumps.",
+    "constraints": "1 <= n <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2 3 1 1 4",
+        "expected_output": "2"
+      },
+      {
+        "label": "Case 2",
+        "input": "2 3 0 1 4",
+        "expected_output": "2"
+      }
+    ]
+  },
+  "W08-Q09": {
+    "summary": "Split bags at most maxOperations times to minimize the maximum number of balls in any bag.",
+    "input_format": "Line 1: bag sizes.\nLine 2: maxOperations.",
+    "output_format": "Minimum possible penalty (max bag size).",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "9\n2",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "2 4 8 2\n4",
+        "expected_output": "2"
+      }
+    ]
+  },
+  "W08-Q10": {
+    "summary": "Find the k closest points to the origin (0,0) in ascending distance order.",
+    "input_format": "Line 1: n k.\nNext n lines: x y.",
+    "output_format": "k lines: x y.",
+    "constraints": "1 <= k <= n <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2 1\n1 3\n-2 2",
+        "expected_output": "-2 2"
+      },
+      {
+        "label": "Case 2",
+        "input": "3 2\n3 3\n5 -1\n-2 4",
+        "expected_output": "3 3\n-2 4"
+      }
+    ]
+  },
+  "W08-Q11": {
+    "summary": "Return the k most frequent words sorted by highest frequency then lexicographical order.",
+    "input_format": "Line 1: space-separated words.\nLine 2: k.",
+    "output_format": "k space-separated words.",
+    "constraints": "1 <= k <= distinct words <= 500",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "i love leetcode i love coding\n2",
+        "expected_output": "i love"
+      },
+      {
+        "label": "Case 2",
+        "input": "the day is sunny the the the sunny is is\n4",
+        "expected_output": "the is sunny day"
+      }
+    ]
+  },
+  "W08-Q12": {
+    "summary": "Sort an array where every element is at most K positions away from its target sorted position.",
+    "input_format": "Line 1: space-separated integers.\nLine 2: K.",
+    "output_format": "Sorted array.",
+    "constraints": "1 <= n <= 10^6",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "6 5 3 2 8 10 9\n3",
+        "expected_output": "2 3 5 6 8 9 10"
+      }
+    ]
+  },
+  "W08-Q13": {
+    "summary": "Check if a string can be rearranged so no two identical characters are adjacent (print 1 if possible, else 0).",
+    "input_format": "Lowercase string s.",
+    "output_format": "1 if possible, else 0.",
+    "constraints": "1 <= |s| <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "geeksforgeeks",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 2",
+        "input": "bbbbb",
+        "expected_output": "0"
+      }
+    ]
+  },
+  "W08-Q14": {
+    "summary": "Hire exactly k workers minimizing total cost such that every worker gets at least minimum wage and paid proportionally to quality.",
+    "input_format": "Line 1: quality.\nLine 2: wage.\nLine 3: k.",
+    "output_format": "Minimum cost rounded to 5 decimals.",
+    "constraints": "1 <= k <= n <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "10 20 5\n70 50 30\n2",
+        "expected_output": "105.00000"
+      },
+      {
+        "label": "Case 2",
+        "input": "3 1 10 10 1\n4 8 2 2 7\n3",
+        "expected_output": "30.66667"
+      }
+    ]
+  },
+  "W08-Q15": {
+    "summary": "Distribute minimum total candies to children so each gets >= 1 and higher-rated neighbors get strictly more.",
+    "input_format": "Space-separated ratings.",
+    "output_format": "Minimum total candies.",
+    "constraints": "1 <= n <= 2*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 0 2",
+        "expected_output": "5"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 2 2",
+        "expected_output": "4"
+      }
+    ]
+  },
+  "W08-Q16": {
+    "summary": "Design MedianFinder supporting addNum X and findMedian operations.",
+    "input_format": "Line 1: Q.\nNext Q lines: add X | median.",
+    "output_format": "Space-separated medians (format integer or .5 decimal).",
+    "constraints": "1 <= Q <= 5*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "5\nadd 1\nadd 2\nmedian\nadd 3\nmedian",
+        "expected_output": "1.5 2"
+      }
+    ]
+  },
+  "W08-Q17": {
+    "summary": "Compute the Skyline key points (x, y) formed by buildings [left, right, height].",
+    "input_format": "Line 1: n.\nNext n lines: left right height.",
+    "output_format": "Key points one per line: x y.",
+    "constraints": "1 <= n <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "5\n2 9 10\n3 7 15\n5 12 12\n15 20 10\n19 24 8",
+        "expected_output": "2 10\n3 15\n7 12\n12 0\n15 10\n20 8\n24 0"
+      }
+    ]
+  },
+  "W08-Q18": {
+    "summary": "Merge k sorted lists into one sorted list.",
+    "input_format": "Line 1: k.\nNext k lines: space-separated sorted integers (or EMPTY).",
+    "output_format": "Merged sorted integers.",
+    "constraints": "0 <= k <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3\n1 4 5\n1 3 4\n2 6",
+        "expected_output": "1 1 2 3 4 4 5 6"
+      }
+    ]
+  },
+  "W08-Q19": {
+    "summary": "Minimum number of refueling stops to reach `target` miles with `startFuel` and stations [pos, fuel] (or -1).",
+    "input_format": "Line 1: target startFuel n.\nNext n lines: pos fuel.",
+    "output_format": "Minimum stops or -1.",
+    "constraints": "0 <= n <= 500",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "100 10 4\n10 60\n20 30\n30 30\n60 40",
+        "expected_output": "2"
+      },
+      {
+        "label": "Case 2",
+        "input": "100 1 1\n10 100",
+        "expected_output": "-1"
+      }
+    ]
+  },
+  "W09-Q01": {
+    "summary": "Check whether a singly linked list is a palindrome.",
+    "input_format": "Space-separated node values from head to tail.",
+    "output_format": "true or false",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 2 1",
+        "expected_output": "true"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 2",
+        "expected_output": "false"
+      }
+    ]
+  },
+  "W09-Q02": {
+    "summary": "Return the linked list starting from the middle node (if two middles, the second middle node).",
+    "input_format": "Space-separated node values.",
+    "output_format": "Node values from middle to tail.",
+    "constraints": "1 <= n <= 100",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3 4 5",
+        "expected_output": "3 4 5"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 2 3 4 5 6",
+        "expected_output": "4 5 6"
+      }
+    ]
+  },
+  "W09-Q03": {
+    "summary": "Reverse a singly linked list and print the reversed sequence.",
+    "input_format": "Space-separated node values.",
+    "output_format": "Reversed node values.",
+    "constraints": "0 <= n <= 5000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3 4 5",
+        "expected_output": "5 4 3 2 1"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 2",
+        "expected_output": "2 1"
+      }
+    ]
+  },
+  "W09-Q04": {
+    "summary": "Detect if a linked list has a cycle given 0-based tail connection index `pos` (-1 if acyclic).",
+    "input_format": "Line 1: space-separated node values.\nLine 2: integer pos (-1 for no cycle).",
+    "output_format": "true or false",
+    "constraints": "0 <= n <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 2 0 -4\n1",
+        "expected_output": "true"
+      },
+      {
+        "label": "Case 2",
+        "input": "1\n-1",
+        "expected_output": "false"
+      }
+    ]
+  },
+  "W09-Q05": {
+    "summary": "Remove the nth node from the end of the linked list and print the remaining list.",
+    "input_format": "Line 1: node values.\nLine 2: n.",
+    "output_format": "Space-separated values (or EMPTY if none).",
+    "constraints": "1 <= n <= length <= 30",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3 4 5\n2",
+        "expected_output": "1 2 3 5"
+      },
+      {
+        "label": "Case 2",
+        "input": "1\n1",
+        "expected_output": "EMPTY"
+      }
+    ]
+  },
+  "W09-Q06": {
+    "summary": "Reverse nodes of linked list k at a time; leave trailing fewer-than-k nodes as-is.",
+    "input_format": "Line 1: node values.\nLine 2: k.",
+    "output_format": "Modified list.",
+    "constraints": "1 <= k <= n <= 5000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3 4 5\n2",
+        "expected_output": "2 1 4 3 5"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 2 3 4 5\n3",
+        "expected_output": "3 2 1 4 5"
+      }
+    ]
+  },
+  "W09-Q07": {
+    "summary": "Find the length of the loop in a linked list where tail connects to 1-based position `c` (0 if no loop).",
+    "input_format": "Line 1: node values.\nLine 2: 1-based loop start c (0 for no loop).",
+    "output_format": "Length of cycle (0 if none).",
+    "constraints": "1 <= n <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "25 14 19 33 10 21 39 90 58 45\n4",
+        "expected_output": "7"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 0\n0",
+        "expected_output": "0"
+      }
+    ]
+  },
+  "W09-Q08": {
+    "summary": "Merge k sorted linked lists into one sorted list.",
+    "input_format": "Line 1: k.\nNext k lines: space-separated sorted values.",
+    "output_format": "Merged sorted values.",
+    "constraints": "0 <= k <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3\n1 4 5\n1 3 4\n2 6",
+        "expected_output": "1 1 2 3 4 4 5 6"
+      }
+    ]
+  },
+  "W09-Q09": {
+    "summary": "Flatten a multilevel doubly linked list (values with brackets/child pointers flattened depth-first).",
+    "input_format": "LeetCode level serialization using null for child offsets.",
+    "output_format": "Flattened space-separated values.",
+    "constraints": "0 <= nodes <= 1000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3 4 5 6 null null null 7 8 9 10 null null 11 12",
+        "expected_output": "1 2 3 7 8 11 12 9 10 4 5 6"
+      }
+    ]
+  },
+  "W09-Q10": {
+    "summary": "Find the maximum pair sum (a[i] + a[n-1-i]) in an even-length linked list.",
+    "input_format": "Space-separated integers (even length).",
+    "output_format": "Maximum twin sum.",
+    "constraints": "2 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "5 4 2 1",
+        "expected_output": "6"
+      },
+      {
+        "label": "Case 2",
+        "input": "4 2 2 3",
+        "expected_output": "7"
+      }
+    ]
+  },
+  "W09-Q11": {
+    "summary": "Deep-copy a linked list where each node has [val, random_index (-1 if null)]. Verify identical clone.",
+    "input_format": "Line 1: n.\nNext n lines: val random_idx.",
+    "output_format": "Same n lines for deep copy verification.",
+    "constraints": "0 <= n <= 1000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3\n3 -1\n3 0\n3 -1",
+        "expected_output": "3 -1\n3 0\n3 -1"
+      }
+    ]
+  },
+  "W09-Q12": {
+    "summary": "Swap the Kth node from the beginning and the Kth node from the end (1-based) in a singly linked list.",
+    "input_format": "Line 1: node values.\nLine 2: K.",
+    "output_format": "Modified list.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3 4\n1",
+        "expected_output": "4 2 3 1"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 2 3 4 5\n2",
+        "expected_output": "1 4 3 2 5"
+      }
+    ]
+  },
+  "W09-Q13": {
+    "summary": "Add two non-negative integers represented by two linked lists (most significant digit first).",
+    "input_format": "Line 1: list 1 digits.\nLine 2: list 2 digits.",
+    "output_format": "Sum digits space-separated.",
+    "constraints": "1 <= len <= 100",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "7 2 4 3\n5 6 4",
+        "expected_output": "7 8 0 7"
+      },
+      {
+        "label": "Case 2",
+        "input": "2 4 3\n5 6 4",
+        "expected_output": "8 0 7"
+      }
+    ]
+  },
+  "W09-Q14": {
+    "summary": "Convert a sorted linked list into a height-balanced BST (print preorder traversal using mid=(l+r+1)//2).",
+    "input_format": "Sorted space-separated integers.",
+    "output_format": "Preorder traversal.",
+    "constraints": "0 <= n <= 2*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "-10 -3 0 5 9",
+        "expected_output": "0 -3 -10 9 5"
+      }
+    ]
+  },
+  "W09-Q15": {
+    "summary": "Given two linked lists representing big positive numbers, subtract the smaller number from the larger number.",
+    "input_format": "Line 1: number 1 string/digits.\nLine 2: number 2 string/digits.",
+    "output_format": "Absolute difference |num1 - num2| without leading zeros.",
+    "constraints": "1 <= digits <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "100\n12",
+        "expected_output": "88"
+      },
+      {
+        "label": "Case 2",
+        "input": "0063\n710",
+        "expected_output": "647"
+      }
+    ]
+  },
+  "W10-Q01": {
+    "summary": "Determine if any two elements in the array sum to X using hashing.",
+    "input_format": "Line 1: integers.\nLine 2: X.",
+    "output_format": "Yes or No",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 4 45 6 10 8\n16",
+        "expected_output": "Yes"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 2 4\n10",
+        "expected_output": "No"
+      }
+    ]
+  },
+  "W10-Q02": {
+    "summary": "Check whether there exists a non-empty subarray with sum equal to 0.",
+    "input_format": "Space-separated integers.",
+    "output_format": "Yes or No",
+    "constraints": "1 <= n <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4 2 -3 1 6",
+        "expected_output": "Yes"
+      },
+      {
+        "label": "Case 2",
+        "input": "4 2 0 1 6",
+        "expected_output": "Yes"
+      },
+      {
+        "label": "Case 3",
+        "input": "1 2 3",
+        "expected_output": "No"
+      }
+    ]
+  },
+  "W10-Q03": {
+    "summary": "Determine if there exist two non-overlapping pairs (a,b) and (c,d) with four distinct indices such that a+b == c+d.",
+    "input_format": "Space-separated integers.",
+    "output_format": "1 if found, else 0.",
+    "constraints": "4 <= n <= 1000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 4 7 1 2 9 8",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 2 4 8",
+        "expected_output": "0"
+      }
+    ]
+  },
+  "W10-Q04": {
+    "summary": "Find all 10-letter-long DNA substrings occurring more than once, sorted lexicographically (or NONE).",
+    "input_format": "DNA string s.",
+    "output_format": "Space-separated repeated 10-mers or NONE.",
+    "constraints": "1 <= |s| <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "AAAAACCCCCAAAAACCCCCCAAAAAGGGTTT",
+        "expected_output": "AAAAACCCCC CCCCCAAAAA"
+      },
+      {
+        "label": "Case 2",
+        "input": "AAAAAAAAAAAAA",
+        "expected_output": "AAAAAAAAAA"
+      }
+    ]
+  },
+  "W10-Q05": {
+    "summary": "Find the 0-based index of the first non-repeating character in s (or -1 if none).",
+    "input_format": "Lowercase string s.",
+    "output_format": "0-based index or -1.",
+    "constraints": "1 <= |s| <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "leetcode",
+        "expected_output": "0"
+      },
+      {
+        "label": "Case 2",
+        "input": "loveleetcode",
+        "expected_output": "2"
+      },
+      {
+        "label": "Case 3",
+        "input": "aabb",
+        "expected_output": "-1"
+      }
+    ]
+  },
+  "W10-Q06": {
+    "summary": "Given pairs (a,b), print all symmetric pairs where (b,a) also exists (print the first-seen pair a b, one per line, or NONE).",
+    "input_format": "Line 1: n.\nNext n lines: a b.",
+    "output_format": "Symmetric pairs one per line or NONE.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "5\n11 20\n30 40\n5 10\n40 30\n10 5",
+        "expected_output": "30 40\n5 10"
+      }
+    ]
+  },
+  "W10-Q07": {
+    "summary": "Print the count of distinct elements in every window of size K.",
+    "input_format": "Line 1: integers.\nLine 2: K.",
+    "output_format": "Space-separated distinct counts.",
+    "constraints": "1 <= K <= N <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 1 3 4 2 3\n4",
+        "expected_output": "3 4 4 3"
+      }
+    ]
+  },
+  "W10-Q08": {
+    "summary": "Find the length of the longest subarray with sum equal to 0.",
+    "input_format": "Space-separated integers.",
+    "output_format": "Maximum subarray length with sum 0.",
+    "constraints": "1 <= N <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "15 -2 2 -8 1 7 10 23",
+        "expected_output": "5"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 2 3",
+        "expected_output": "0"
+      }
+    ]
+  },
+  "W10-Q09": {
+    "summary": "Find the length of the longest substring without repeating characters.",
+    "input_format": "String s.",
+    "output_format": "Maximum length.",
+    "constraints": "0 <= |s| <= 5*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "abcabcbb",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "pwwkew",
+        "expected_output": "3"
+      }
+    ]
+  },
+  "W10-Q10": {
+    "summary": "Find the length of the longest subarray with sum equal to K.",
+    "input_format": "Line 1: integers.\nLine 2: K.",
+    "output_format": "Maximum length (0 if none).",
+    "constraints": "1 <= N <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "10 5 2 7 1 9\n15",
+        "expected_output": "4"
+      },
+      {
+        "label": "Case 2",
+        "input": "-1 2 3\n6",
+        "expected_output": "0"
+      }
+    ]
+  },
+  "W10-Q11": {
+    "summary": "Find the maximum length of a contiguous subarray with equal number of 0s and 1s.",
+    "input_format": "Space-separated 0s and 1s.",
+    "output_format": "Maximum balanced subarray length.",
+    "constraints": "1 <= N <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "0 1 0 1",
+        "expected_output": "4"
+      },
+      {
+        "label": "Case 2",
+        "input": "0 0 1 0 0",
+        "expected_output": "2"
+      }
+    ]
+  },
+  "W10-Q12": {
+    "summary": "Find the length of the longest consecutive elements sequence in O(n) time.",
+    "input_format": "Space-separated integers.",
+    "output_format": "Longest consecutive sequence length.",
+    "constraints": "0 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "100 4 200 1 3 2",
+        "expected_output": "4"
+      },
+      {
+        "label": "Case 2",
+        "input": "0 3 7 2 5 8 4 6 0 1",
+        "expected_output": "9"
+      }
+    ]
+  },
+  "W10-Q13": {
+    "summary": "Count triplets (i, j, k) with 0 <= i < j <= k < n such that XOR(i..j-1) == XOR(j..k).",
+    "input_format": "Space-separated integers.",
+    "output_format": "Triplet count.",
+    "constraints": "1 <= n <= 300",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2 3 1 6 7",
+        "expected_output": "4"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 1 1 1 1",
+        "expected_output": "10"
+      }
+    ]
+  },
+  "W10-Q14": {
+    "summary": "Compute the sum of bitwise OR over all contiguous subarrays of array A modulo 10^9 + 7.",
+    "input_format": "Space-separated non-negative integers.",
+    "output_format": "Sum of subarray ORs mod 1000000007.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3",
+        "expected_output": "15",
+        "explanation": "1 + 2 + 3 + (1|2=3) + (2|3=3) + (1|2|3=3) = 15"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 4 6",
+        "expected_output": "29"
+      }
+    ]
+  },
+  "W10-Q15": {
+    "summary": "Print all subsets (power set) of distinct integer array using bitmasking (EMPTY for empty subset), sorted lexicographically.",
+    "input_format": "Sorted distinct integers.",
+    "output_format": "One subset per line.",
+    "constraints": "1 <= n <= 10",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3",
+        "expected_output": "EMPTY\n1\n1 2\n1 2 3\n1 3\n2\n2 3\n3"
+      }
+    ]
+  },
+  "W10-Q16": {
+    "summary": "Generate n-bit Gray Code sequence starting with 0 where successive values differ by 1 bit.",
+    "input_format": "Integer n.",
+    "output_format": "Space-separated integers.",
+    "constraints": "1 <= n <= 16",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2",
+        "expected_output": "0 1 3 2"
+      },
+      {
+        "label": "Case 2",
+        "input": "1",
+        "expected_output": "0 1"
+      }
+    ]
+  },
+  "W10-Q17": {
+    "summary": "Every element appears twice except two unique elements appearing once. Find those two sorted ascending.",
+    "input_format": "Space-separated integers.",
+    "output_format": "Two integers sorted ascending.",
+    "constraints": "2 <= n <= 3*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 1 3 2 5",
+        "expected_output": "3 5"
+      },
+      {
+        "label": "Case 2",
+        "input": "-1 0",
+        "expected_output": "-1 0"
+      }
+    ]
+  },
+  "W10-Q18": {
+    "summary": "Given unique words, print all distinct index pairs (i, j) where words[i] + words[j] is a palindrome (sorted, or NONE).",
+    "input_format": "Space-separated words.",
+    "output_format": "Pairs one per line: i j (or NONE).",
+    "constraints": "1 <= n <= 5000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "abcd dcba lls s sssll",
+        "expected_output": "0 1\n1 0\n2 4\n3 2"
+      },
+      {
+        "label": "Case 2",
+        "input": "bat tab cat",
+        "expected_output": "0 1\n1 0"
+      }
+    ]
+  },
+  "W10-Q19": {
+    "summary": "Find the maximum number of 2D points that lie on the same straight line.",
+    "input_format": "Line 1: n.\nNext n lines: x y.",
+    "output_format": "Maximum collinear points.",
+    "constraints": "1 <= n <= 300",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3\n1 1\n2 2\n3 3",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "6\n1 1\n3 2\n5 3\n4 1\n2 3\n1 4",
+        "expected_output": "4"
+      }
+    ]
+  },
+  "W11-Q01": {
+    "summary": "Perform DFS traversal of an undirected connected graph starting from vertex 0 (visiting adjacency lists in order).",
+    "input_format": "Line 1: V E.\nNext E lines: u v.",
+    "output_format": "Space-separated DFS order.",
+    "constraints": "1 <= V <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "5 4\n0 2\n0 3\n0 1\n2 4",
+        "expected_output": "0 2 4 3 1"
+      }
+    ]
+  },
+  "W11-Q02": {
+    "summary": "Count the number of islands (connected '1's 4-directionally) in an m x n binary grid.",
+    "input_format": "Line 1: m n.\nNext m lines: n 0/1 values.",
+    "output_format": "Number of islands.",
+    "constraints": "1 <= m, n <= 300",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4 5\n1 1 1 1 0\n1 1 0 1 0\n1 1 0 0 0\n0 0 0 0 0",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 2",
+        "input": "4 5\n1 1 0 0 0\n1 1 0 0 0\n0 0 1 0 0\n0 0 0 1 1",
+        "expected_output": "3"
+      }
+    ]
+  },
+  "W11-Q03": {
+    "summary": "Perform BFS traversal of a directed graph starting from vertex 0.",
+    "input_format": "Line 1: V E.\nNext E lines: u v.",
+    "output_format": "Space-separated BFS order.",
+    "constraints": "1 <= V <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "5 4\n0 1\n0 2\n0 3\n2 4",
+        "expected_output": "0 1 2 3 4"
+      }
+    ]
+  },
+  "W11-Q04": {
+    "summary": "Find the town judge labeled 1..n (trusted by all n-1 others, trusts nobody), or -1.",
+    "input_format": "Line 1: n E.\nNext E lines: a b (a trusts b).",
+    "output_format": "Judge label or -1.",
+    "constraints": "1 <= n <= 1000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2 1\n1 2",
+        "expected_output": "2"
+      },
+      {
+        "label": "Case 2",
+        "input": "3 3\n1 3\n2 3\n3 1",
+        "expected_output": "-1"
+      }
+    ]
+  },
+  "W11-Q05": {
+    "summary": "Flip all 'O' regions completely surrounded by 'X' into 'X' (border-connected 'O' regions remain 'O').",
+    "input_format": "Line 1: m n.\nNext m lines: n chars ('X' or 'O').",
+    "output_format": "m lines of updated board.",
+    "constraints": "1 <= m, n <= 200",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4 4\nX X X X\nX O O X\nX X O X\nX O X X",
+        "expected_output": "X X X X\nX X X X\nX X X X\nX O X X"
+      }
+    ]
+  },
+  "W11-Q06": {
+    "summary": "Find minimum steps in a binary grid from (0,0) to (X,Y) walking only on 1s (4-directional), or -1.",
+    "input_format": "Line 1: N M X Y.\nNext N lines: M 0/1 values.",
+    "output_format": "Shortest path steps or -1.",
+    "constraints": "1 <= N, M <= 250",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 4 2 3\n1 0 0 0\n1 1 0 1\n0 1 1 1",
+        "expected_output": "5"
+      },
+      {
+        "label": "Case 2",
+        "input": "3 4 2 3\n1 1 1 1\n0 0 0 1\n0 0 0 1",
+        "expected_output": "5"
+      }
+    ]
+  },
+  "W11-Q07": {
+    "summary": "For each cell in a binary grid, find the Manhattan distance to the nearest 1.",
+    "input_format": "Line 1: N M.\nNext N lines: M 0/1 values.",
+    "output_format": "N lines of M distances.",
+    "constraints": "1 <= N, M <= 500",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 3\n0 0 0\n0 1 0\n1 0 1",
+        "expected_output": "2 1 2\n1 0 1\n0 1 0"
+      }
+    ]
+  },
+  "W11-Q08": {
+    "summary": "Find minimum minutes until no fresh orange (1) remains adjacent to rotten oranges (2), or -1 if impossible.",
+    "input_format": "Line 1: m n.\nNext m lines: grid values (0=empty,1=fresh,2=rotten).",
+    "output_format": "Minutes elapsed or -1.",
+    "constraints": "1 <= m, n <= 10",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 3\n2 1 1\n1 1 0\n0 1 1",
+        "expected_output": "4"
+      },
+      {
+        "label": "Case 2",
+        "input": "3 3\n2 1 1\n0 1 1\n1 0 1",
+        "expected_output": "-1"
+      }
+    ]
+  },
+  "W11-Q09": {
+    "summary": "Find minimum time for all n nodes (1..n) to receive a signal sent from node k over weighted directed edges (or -1).",
+    "input_format": "Line 1: n k E.\nNext E lines: u v w.",
+    "output_format": "Network delay time or -1.",
+    "constraints": "1 <= k <= n <= 100",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4 2 3\n2 1 1\n2 3 1\n3 4 1",
+        "expected_output": "2"
+      },
+      {
+        "label": "Case 2",
+        "input": "2 2 1\n1 2 1",
+        "expected_output": "-1"
+      }
+    ]
+  },
+  "W11-Q10": {
+    "summary": "Merge accounts sharing at least one common email (DSU). Output each merged account sorted.",
+    "input_format": "Line 1: n.\nNext n lines: Name email1 email2 ...",
+    "output_format": "Merged accounts (Name sortedEmails...).",
+    "constraints": "1 <= n <= 1000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3\nJohn johnsmith@mail.com john_newyork@mail.com\nJohn johnsmith@mail.com john00@mail.com\nMary mary@mail.com",
+        "expected_output": "John john00@mail.com john_newyork@mail.com johnsmith@mail.com\nMary mary@mail.com"
+      }
+    ]
+  },
+  "W11-Q11": {
+    "summary": "Given n stones on 2D coordinates, a stone can be removed if it shares a row or column with another. Return max removable stones.",
+    "input_format": "Line 1: n.\nNext n lines: x y.",
+    "output_format": "Maximum stones removed.",
+    "constraints": "1 <= n <= 1000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "6\n0 0\n0 1\n1 0\n1 2\n2 1\n2 2",
+        "expected_output": "5"
+      },
+      {
+        "label": "Case 2",
+        "input": "1\n0 0",
+        "expected_output": "0"
+      }
+    ]
+  },
+  "W11-Q12": {
+    "summary": "Find all words from dictionary that can be formed in an R x C character board (8 directions, no cell reuse), sorted.",
+    "input_format": "Line 1: W.\nLine 2: W dictionary words.\nLine 3: R C.\nNext R lines: C characters.",
+    "output_format": "Space-separated found words or NONE.",
+    "constraints": "1 <= R, C <= 50",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4\nGEEKS FOR QUIZ GO\n3 3\nG I Z\nU E K\nQ S E",
+        "expected_output": "GEEKS QUIZ"
+      }
+    ]
+  },
+  "W11-Q13": {
+    "summary": "Topological Sort (Course Schedule II): print a valid ordering of `numCourses` given `[a, b]` prerequisites (`b` before `a`), or IMPOSSIBLE.",
+    "input_format": "Line 1: numCourses E.\nNext E lines: a b.",
+    "output_format": "Valid ordering space-separated or IMPOSSIBLE.",
+    "constraints": "1 <= numCourses <= 2000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2 1\n1 0",
+        "expected_output": "0 1"
+      },
+      {
+        "label": "Case 2",
+        "input": "2 2\n1 0\n0 1",
+        "expected_output": "IMPOSSIBLE"
+      }
+    ]
+  },
+  "W11-Q14": {
+    "summary": "Return the redundant edge (last one in input) that creates a cycle in a tree of n vertices 1..n.",
+    "input_format": "Line 1: n.\nNext n lines: u v.",
+    "output_format": "Redundant edge u v.",
+    "constraints": "3 <= n <= 1000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3\n1 2\n1 3\n2 3",
+        "expected_output": "2 3"
+      },
+      {
+        "label": "Case 2",
+        "input": "5\n1 2\n2 3\n3 4\n1 4\n1 5",
+        "expected_output": "1 4"
+      }
+    ]
+  },
+  "W11-Q15": {
+    "summary": "Computer network becomes idle when all replies return and resends stop. Given edges and patience[i], find earliest idle second.",
+    "input_format": "Line 1: n E.\nNext E lines: u v.\nLast line: patience[0..n-1].",
+    "output_format": "Earliest idle second.",
+    "constraints": "2 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 2\n0 1\n1 2\n0 2 1",
+        "expected_output": "8"
+      },
+      {
+        "label": "Case 2",
+        "input": "3 3\n0 1\n0 2\n1 2\n0 10 10",
+        "expected_output": "3"
+      }
+    ]
+  },
+  "W11-Q16": {
+    "summary": "Find the cheapest flight price from src to dst with at most k stops (or -1 if no route).",
+    "input_format": "Line 1: n src dst k E.\nNext E lines: from to price.",
+    "output_format": "Minimum price or -1.",
+    "constraints": "1 <= n <= 100",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4 0 3 1 5\n0 1 100\n1 2 100\n2 0 100\n1 3 600\n2 3 200",
+        "expected_output": "700"
+      },
+      {
+        "label": "Case 2",
+        "input": "3 0 2 0 3\n0 1 100\n1 2 100\n0 2 500",
+        "expected_output": "500"
+      }
+    ]
+  },
+  "W11-Q17": {
+    "summary": "You may flip at most one 0 to 1 in an n x n binary grid. Return the size of the largest island possible.",
+    "input_format": "Line 1: n.\nNext n lines: n 0/1 values.",
+    "output_format": "Largest island size.",
+    "constraints": "1 <= n <= 500",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2\n1 0\n0 1",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "2\n1 1\n1 1",
+        "expected_output": "4"
+      }
+    ]
+  },
+  "W11-Q18": {
+    "summary": "Prime Path (SPOJ PPATH): find minimum single-digit changes from 4-digit prime A to prime B keeping every step prime (or Impossible).",
+    "input_format": "Two 4-digit primes: A B.",
+    "output_format": "Minimum steps or Impossible.",
+    "constraints": "1000 <= A, B <= 9999",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1033 8179",
+        "expected_output": "6"
+      },
+      {
+        "label": "Case 2",
+        "input": "1373 8017",
+        "expected_output": "7"
+      },
+      {
+        "label": "Case 3",
+        "input": "1033 1033",
+        "expected_output": "0"
+      }
+    ]
+  },
+  "W11-Q19": {
+    "summary": "Alien Dictionary: given sorted dictionary words in an alien alphabet of K letters, verify valid topological ordering exists (or print the order).",
+    "input_format": "Line 1: N K.\nLine 2: N sorted words.",
+    "output_format": "Valid character ordering string (e.g. bdac).",
+    "constraints": "1 <= N <= 300, 1 <= K <= 26",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "5 4\nbaa abcd abca cab cad",
+        "expected_output": "bdac"
+      }
+    ]
+  },
+  "W11-Q20": {
+    "summary": "Cat and Mouse Game on undirected graph (Mouse at 1, Cat at 2, Hole at 0): return 1 if Mouse wins, 2 if Cat wins, 0 if draw.",
+    "input_format": "Line 1: n.\nNext n lines: adjacency list for node 0..n-1.",
+    "output_format": "1, 2, or 0",
+    "constraints": "3 <= n <= 50",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "6\n2 5\n3\n0 4 5\n1 4 5\n2 3\n0 2 3",
+        "expected_output": "0"
+      },
+      {
+        "label": "Case 2",
+        "input": "4\n1\n0 2\n1 3\n2",
+        "expected_output": "1"
+      }
+    ]
+  },
+  "W12-Q01": {
+    "summary": "Compute nth Fibonacci number in O(1) auxiliary space.",
+    "input_format": "Integer n.",
+    "output_format": "F(n)",
+    "constraints": "0 <= n <= 45",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "5",
+        "expected_output": "5"
+      },
+      {
+        "label": "Case 2",
+        "input": "10",
+        "expected_output": "55"
+      }
+    ]
+  },
+  "W12-Q02": {
+    "summary": "Count distinct ways to climb n stairs taking 1 or 2 steps at a time using O(1) space.",
+    "input_format": "Integer n.",
+    "output_format": "Distinct ways.",
+    "constraints": "1 <= n <= 45",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "2",
+        "expected_output": "2"
+      },
+      {
+        "label": "Case 2",
+        "input": "3",
+        "expected_output": "3"
+      }
+    ]
+  },
+  "W12-Q03": {
+    "summary": "House Robber: maximize loot from houses without robbing two adjacent houses, using O(1) space.",
+    "input_format": "Space-separated non-negative house values.",
+    "output_format": "Maximum money.",
+    "constraints": "1 <= n <= 100",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3 1",
+        "expected_output": "4"
+      },
+      {
+        "label": "Case 2",
+        "input": "2 7 9 3 1",
+        "expected_output": "12"
+      }
+    ]
+  },
+  "W12-Q04": {
+    "summary": "Count ways to tile a 2 x n floor using 2 x 1 (or 1 x 2) dominoes in O(1) space.",
+    "input_format": "Integer n.",
+    "output_format": "Number of ways.",
+    "constraints": "1 <= n <= 45",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "4",
+        "expected_output": "5"
+      }
+    ]
+  },
+  "W12-Q05": {
+    "summary": "0/1 Knapsack: given weights wt[], values val[], and capacity W, maximize total value.",
+    "input_format": "Line 1: W.\nLine 2: values.\nLine 3: weights.",
+    "output_format": "Maximum achievable value.",
+    "constraints": "1 <= n <= 1000, 1 <= W <= 1000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4\n1 2 3\n4 5 1",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "3\n1 2 3\n4 5 6",
+        "expected_output": "0"
+      }
+    ]
+  },
+  "W12-Q06": {
+    "summary": "Best Time to Buy and Sell Stock (single transaction): return maximum profit (0 if none).",
+    "input_format": "Space-separated stock prices.",
+    "output_format": "Maximum profit.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "7 1 5 3 6 4",
+        "expected_output": "5"
+      },
+      {
+        "label": "Case 2",
+        "input": "7 6 4 3 1",
+        "expected_output": "0"
+      }
+    ]
+  },
+  "W12-Q07": {
+    "summary": "Target Sum: assign '+' or '-' before each integer in nums and count expressions evaluating to target.",
+    "input_format": "Line 1: integers.\nLine 2: target.",
+    "output_format": "Number of valid sign assignments.",
+    "constraints": "1 <= n <= 20",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 1 1 1 1\n3",
+        "expected_output": "5"
+      },
+      {
+        "label": "Case 2",
+        "input": "1\n1",
+        "expected_output": "1"
+      }
+    ]
+  },
+  "W12-Q08": {
+    "summary": "Sum of products of all possible non-empty subsets of array (equals prod(1 + arr[i]) - 1).",
+    "input_format": "Space-separated integers.",
+    "output_format": "Sum of subset products.",
+    "constraints": "1 <= n <= 20",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3",
+        "expected_output": "23",
+        "explanation": "(1+1)*(1+2)*(1+3) - 1 = 23"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 2",
+        "expected_output": "5"
+      }
+    ]
+  },
+  "W12-Q09": {
+    "summary": "Cut a rod of length N into pieces (piece of length i has price[i-1]) to maximize total revenue using O(N) space.",
+    "input_format": "Space-separated prices for lengths 1..N.",
+    "output_format": "Maximum obtainable value.",
+    "constraints": "1 <= N <= 1000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 5 8 9 10 17 17 20",
+        "expected_output": "22"
+      },
+      {
+        "label": "Case 2",
+        "input": "3 5 8 9 10 17 17 20",
+        "expected_output": "24"
+      }
+    ]
+  },
+  "W12-Q10": {
+    "summary": "Coin Change: find the fewest number of coins needed to make up amount (or -1 if impossible).",
+    "input_format": "Line 1: coin denominations.\nLine 2: amount.",
+    "output_format": "Minimum coins or -1.",
+    "constraints": "1 <= coins.length <= 12, 0 <= amount <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 5\n11",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "2\n3",
+        "expected_output": "-1"
+      },
+      {
+        "label": "Case 3",
+        "input": "1\n0",
+        "expected_output": "0"
+      }
+    ]
+  },
+  "W12-Q11": {
+    "summary": "Find the length of the longest strictly increasing subsequence (LIS) in O(n log n).",
+    "input_format": "Space-separated integers.",
+    "output_format": "LIS length.",
+    "constraints": "1 <= n <= 2500",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "10 9 2 5 3 7 101 18",
+        "expected_output": "4"
+      },
+      {
+        "label": "Case 2",
+        "input": "0 1 0 3 2 3",
+        "expected_output": "4"
+      }
+    ]
+  },
+  "W12-Q12": {
+    "summary": "Box Stacking: given N box dimensions (h, w, l) with unlimited rotations, maximize stack height (strictly smaller base above).",
+    "input_format": "Line 1: N.\nNext N lines: h w l.",
+    "output_format": "Maximum stack height.",
+    "constraints": "1 <= N <= 100",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4\n4 6 7\n1 2 3\n4 5 6\n10 12 32",
+        "expected_output": "60"
+      }
+    ]
+  },
+  "W12-Q13": {
+    "summary": "Russian Doll Envelopes: given [w, h] envelopes, return maximum number of nested envelopes (both w and h strictly larger).",
+    "input_format": "Line 1: n.\nNext n lines: w h.",
+    "output_format": "Maximum nested count.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4\n5 4\n6 4\n6 7\n2 3",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "3\n1 1\n1 1\n1 1",
+        "expected_output": "1"
+      }
+    ]
+  },
+  "W12-Q14": {
+    "summary": "Maximum Subarray (Kadane's Algorithm): find the contiguous subarray with the largest sum.",
+    "input_format": "Space-separated integers.",
+    "output_format": "Maximum subarray sum.",
+    "constraints": "1 <= n <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "-2 1 -3 4 -1 2 1 -5 4",
+        "expected_output": "6"
+      },
+      {
+        "label": "Case 2",
+        "input": "5 4 -1 7 8",
+        "expected_output": "23"
+      }
+    ]
+  },
+  "W12-Q15": {
+    "summary": "Longest Common Subsequence (LCS): given two integer sequences A and B, print their longest common subsequence.",
+    "input_format": "Line 1: sequence A.\nLine 2: sequence B.",
+    "output_format": "Space-separated LCS elements.",
+    "constraints": "1 <= n, m <= 100",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3 4 1\n3 4 1 2 1 3",
+        "expected_output": "1 2 3",
+        "explanation": "One valid LCS of length 3 (e.g. 1 2 3 or 3 4 1)"
+      }
+    ]
+  },
+  "W12-Q16": {
+    "summary": "Wildcard Matching: implement pattern matching supporting '?' (any single char) and '*' (any sequence including empty).",
+    "input_format": "Line 1: string s\nLine 2: pattern p",
+    "output_format": "true or false",
+    "constraints": "0 <= |s|, |p| <= 2000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "aa\na",
+        "expected_output": "false"
+      },
+      {
+        "label": "Case 2",
+        "input": "aa\n*",
+        "expected_output": "true"
+      },
+      {
+        "label": "Case 3",
+        "input": "adceb\n*a*b",
+        "expected_output": "true"
+      }
+    ]
+  },
+  "W12-Q17": {
+    "summary": "Minimum number of jumps to reach the end of the array from index 0 (or -1 if unreachable).",
+    "input_format": "Space-separated jump capacities.",
+    "output_format": "Minimum jumps or -1.",
+    "constraints": "1 <= n <= 10^6",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 3 5 8 9 2 6 7 6 8 9",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 4 3 2 6 7",
+        "expected_output": "2"
+      }
+    ]
+  },
+  "W12-Q18": {
+    "summary": "Count subsequences of form a^i b^j c^k (i,j,k >= 1) modulo 10^9 + 7.",
+    "input_format": "String of 'a', 'b', 'c'.",
+    "output_format": "Count modulo 1000000007.",
+    "constraints": "1 <= |s| <= 10^5",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "abbc",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "abcabc",
+        "expected_output": "7"
+      }
+    ]
+  },
+  "W12-Q19": {
+    "summary": "Find the length of the longest common contiguous substring between two strings s1 and s2.",
+    "input_format": "Line 1: s1\nLine 2: s2",
+    "output_format": "Longest common substring length.",
+    "constraints": "1 <= |s1|, |s2| <= 1000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "ABCDGH\nACDGHR",
+        "expected_output": "4"
+      },
+      {
+        "label": "Case 2",
+        "input": "ABC\nACB",
+        "expected_output": "1"
+      }
+    ]
+  },
+  "W12-Q20": {
+    "summary": "Jump Game III: from `start`, jump `i + arr[i]` or `i - arr[i]`. Return true if you can reach any index with value 0.",
+    "input_format": "Line 1: space-separated arr.\nLine 2: start.",
+    "output_format": "true or false",
+    "constraints": "1 <= n <= 5*10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4 2 3 0 3 1 2\n5",
+        "expected_output": "true"
+      },
+      {
+        "label": "Case 2",
+        "input": "3 0 2 1 2\n2",
+        "expected_output": "false"
+      }
+    ]
+  },
+  "W12-Q21": {
+    "summary": "Maximize the total number of cut segments of length N using only segment lengths x, y, or z (0 if impossible).",
+    "input_format": "Four integers: N x y z.",
+    "output_format": "Maximum number of segments.",
+    "constraints": "1 <= N, x, y, z <= 10^4",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4 2 1 1",
+        "expected_output": "4"
+      },
+      {
+        "label": "Case 2",
+        "input": "5 5 3 2",
+        "expected_output": "2"
+      }
+    ]
+  },
+  "W12-Q22": {
+    "summary": "Count ways to get sum X with N throws of an M-faced die (faces 1..M).",
+    "input_format": "Three integers: M N X.",
+    "output_format": "Number of ways.",
+    "constraints": "1 <= M, N, X <= 50",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "6 3 12",
+        "expected_output": "25"
+      },
+      {
+        "label": "Case 2",
+        "input": "2 3 6",
+        "expected_output": "1"
+      }
+    ]
+  },
+  "W12-Q23": {
+    "summary": "Best Time to Buy and Sell Stock with Cooldown (1 day cooldown after selling): return maximum profit.",
+    "input_format": "Space-separated daily prices.",
+    "output_format": "Maximum profit.",
+    "constraints": "1 <= n <= 5000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1 2 3 0 2",
+        "expected_output": "3"
+      },
+      {
+        "label": "Case 2",
+        "input": "1",
+        "expected_output": "0"
+      }
+    ]
+  },
+  "W12-Q24": {
+    "summary": "Count distinct non-empty palindromic subsequences in string s modulo 10^9 + 7.",
+    "input_format": "String s.",
+    "output_format": "Count modulo 1000000007.",
+    "constraints": "1 <= |s| <= 1000",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "bccb",
+        "expected_output": "6"
+      },
+      {
+        "label": "Case 2",
+        "input": "abcdabcdabcdabcdabcdabcdabcdabcddcbadcbadcbadcbadcbadcbadcbadcba",
+        "expected_output": "104860361"
+      }
+    ]
+  },
+  "W12-Q25": {
+    "summary": "Dungeon Game: compute minimum initial health needed by knight moving right/down from top-left to bottom-right keeping health >= 1.",
+    "input_format": "Line 1: m n.\nNext m lines: n integers.",
+    "output_format": "Minimum initial health.",
+    "constraints": "1 <= m, n <= 200",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "3 3\n-2 -3 3\n-5 -10 1\n10 30 -5",
+        "expected_output": "7"
+      },
+      {
+        "label": "Case 2",
+        "input": "1 1\n0",
+        "expected_output": "1"
+      }
+    ]
+  },
+  "W12-Q26": {
+    "summary": "Count all valid pickup and delivery sequences for n orders (delivery_i always after pickup_i) modulo 10^9 + 7.",
+    "input_format": "Integer n.",
+    "output_format": "Count modulo 1000000007.",
+    "constraints": "1 <= n <= 500",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "1",
+        "expected_output": "1"
+      },
+      {
+        "label": "Case 2",
+        "input": "2",
+        "expected_output": "6"
+      },
+      {
+        "label": "Case 3",
+        "input": "3",
+        "expected_output": "90"
+      }
+    ]
+  },
+  "W12-Q27": {
+    "summary": "Travelling Salesman Problem: find minimum cost Hamiltonian cycle starting and ending at city 0 in an N x N cost matrix.",
+    "input_format": "Line 1: N.\nNext N lines: N integers.",
+    "output_format": "Minimum tour cost.",
+    "constraints": "1 <= N <= 16",
+    "cases": [
+      {
+        "label": "Case 1",
+        "input": "4\n0 10 15 20\n10 0 35 25\n15 35 0 30\n20 25 30 0",
+        "expected_output": "80"
+      }
+    ]
+  }
+}

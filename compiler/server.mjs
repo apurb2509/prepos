@@ -165,51 +165,33 @@ function runProcess(command, args, { cwd, stdin = '', timeoutMs = RUN_TIMEOUT_MS
   });
 }
 
-async function executeSubmission({ language, code, stdin }) {
-  const runtimes = detectRuntimes();
-  const jobId = crypto.randomUUID();
-  const jobDir = path.join(JOBS_ROOT, jobId);
-  fs.mkdirSync(jobDir, { recursive: true });
-
-  try {
-    if (language === 'python') {
-      if (!runtimes.python.available) {
-        return {
-          statusCode: 503,
-          verdict: 'runtime_unavailable',
-          stderr: 'Python 3 runtime not found on host PATH.',
-        };
-      }
-      const scriptPath = path.join(jobDir, 'main.py');
-      fs.writeFileSync(scriptPath, code, 'utf8');
-      const run = await runProcess(runtimes.python.command, ['-I', '-u', scriptPath], {
-        cwd: jobDir,
-        stdin,
-        timeoutMs: RUN_TIMEOUT_MS,
-      });
-      return formatRunResult(run, '');
+async function compileSubmission(language, code, jobDir, runtimes) {
+  if (language === 'python') {
+    if (!runtimes.python.available) {
+      return { error: { statusCode: 503, verdict: 'runtime_unavailable', stderr: 'Python 3 runtime not found on host PATH.' } };
     }
+    const scriptPath = path.join(jobDir, 'main.py');
+    fs.writeFileSync(scriptPath, code, 'utf8');
+    return { cmd: runtimes.python.command, args: ['-I', '-u', scriptPath], compileOutput: '' };
+  }
 
-    if (language === 'cpp') {
-      if (!runtimes.cpp.available) {
-        return {
-          statusCode: 503,
-          verdict: 'runtime_unavailable',
-          stderr: 'C++ compiler (g++) is not installed yet. Install WinLibs MinGW-w64 and restart worker.',
-        };
-      }
-      const srcPath = path.join(jobDir, 'main.cpp');
-      const exeName = process.platform === 'win32' ? 'main.exe' : 'main';
-      const exePath = path.join(jobDir, exeName);
-      fs.writeFileSync(srcPath, code, 'utf8');
+  if (language === 'cpp') {
+    if (!runtimes.cpp.available) {
+      return { error: { statusCode: 503, verdict: 'runtime_unavailable', stderr: 'C++ compiler (g++) is not installed yet. Install WinLibs MinGW-w64 and restart worker.' } };
+    }
+    const srcPath = path.join(jobDir, 'main.cpp');
+    const exeName = process.platform === 'win32' ? 'main.exe' : 'main';
+    const exePath = path.join(jobDir, exeName);
+    fs.writeFileSync(srcPath, code, 'utf8');
 
-      const compile = await runProcess(
-        runtimes.cpp.command,
-        ['-std=c++17', '-O2', srcPath, '-o', exePath],
-        { cwd: jobDir, timeoutMs: COMPILE_TIMEOUT_MS }
-      );
-      if (compile.timedOut || compile.exitCode !== 0 || !fs.existsSync(exePath)) {
-        return {
+    const compile = await runProcess(
+      runtimes.cpp.command,
+      ['-std=c++17', '-O2', srcPath, '-o', exePath],
+      { cwd: jobDir, timeoutMs: COMPILE_TIMEOUT_MS }
+    );
+    if (compile.timedOut || compile.exitCode !== 0 || !fs.existsSync(exePath)) {
+      return {
+        error: {
           statusCode: 200,
           verdict: 'compile_error',
           stdout: '',
@@ -217,34 +199,26 @@ async function executeSubmission({ language, code, stdin }) {
           compile_output: compile.stderr || compile.stdout || 'C++ compilation failed.',
           runtime_ms: compile.elapsedMs,
           exit_code: compile.exitCode,
-        };
-      }
-
-      const run = await runProcess(exePath, [], {
-        cwd: jobDir,
-        stdin,
-        timeoutMs: 2500,
-      });
-      return formatRunResult(run, compile.stderr);
+        },
+      };
     }
+    return { cmd: exePath, args: [], compileOutput: compile.stderr || '' };
+  }
 
-    if (language === 'java') {
-      if (!runtimes.java.available) {
-        return {
-          statusCode: 503,
-          verdict: 'runtime_unavailable',
-          stderr: 'Java JDK (javac + java) not found on host PATH.',
-        };
-      }
-      const srcPath = path.join(jobDir, 'Main.java');
-      fs.writeFileSync(srcPath, code, 'utf8');
+  if (language === 'java') {
+    if (!runtimes.java.available) {
+      return { error: { statusCode: 503, verdict: 'runtime_unavailable', stderr: 'Java JDK (javac + java) not found on host PATH.' } };
+    }
+    const srcPath = path.join(jobDir, 'Main.java');
+    fs.writeFileSync(srcPath, code, 'utf8');
 
-      const compile = await runProcess(runtimes.java.javac, ['-encoding', 'UTF-8', srcPath], {
-        cwd: jobDir,
-        timeoutMs: COMPILE_TIMEOUT_MS,
-      });
-      if (compile.timedOut || compile.exitCode !== 0) {
-        return {
+    const compile = await runProcess(runtimes.java.javac, ['-encoding', 'UTF-8', srcPath], {
+      cwd: jobDir,
+      timeoutMs: COMPILE_TIMEOUT_MS,
+    });
+    if (compile.timedOut || compile.exitCode !== 0) {
+      return {
+        error: {
           statusCode: 200,
           verdict: 'compile_error',
           stdout: '',
@@ -252,21 +226,123 @@ async function executeSubmission({ language, code, stdin }) {
           compile_output: compile.stderr || compile.stdout || 'Java compilation failed (ensure public class Main).',
           runtime_ms: compile.elapsedMs,
           exit_code: compile.exitCode,
-        };
+        },
+      };
+    }
+    return { cmd: runtimes.java.java, args: ['-Xmx256m', '-cp', jobDir, 'Main'], compileOutput: compile.stderr || '' };
+  }
+
+  return { error: { statusCode: 422, verdict: 'invalid_language', stderr: 'Supported languages: python, cpp, java.' } };
+}
+
+function normalizeCompareOutput(text) {
+  return String(text || '')
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((line) => line.replace(/\s+$/g, ''))
+    .join('\n')
+    .trim();
+}
+
+async function executeSubmission({ language, code, stdin }) {
+  const runtimes = detectRuntimes();
+  const jobId = crypto.randomUUID();
+  const jobDir = path.join(JOBS_ROOT, jobId);
+  fs.mkdirSync(jobDir, { recursive: true });
+
+  try {
+    const prepared = await compileSubmission(language, code, jobDir, runtimes);
+    if (prepared.error) {
+      return prepared.error;
+    }
+    const run = await runProcess(prepared.cmd, prepared.args, {
+      cwd: jobDir,
+      stdin,
+      timeoutMs: language === 'cpp' ? 2500 : RUN_TIMEOUT_MS,
+    });
+    return formatRunResult(run, prepared.compileOutput);
+  } finally {
+    fs.rmSync(jobDir, { recursive: true, force: true });
+  }
+}
+
+async function evaluateBatch({ language, code, testCases }) {
+  const runtimes = detectRuntimes();
+  const jobId = crypto.randomUUID();
+  const jobDir = path.join(JOBS_ROOT, jobId);
+  fs.mkdirSync(jobDir, { recursive: true });
+
+  try {
+    const prepared = await compileSubmission(language, code, jobDir, runtimes);
+    if (prepared.error) {
+      return {
+        statusCode: prepared.error.statusCode || 200,
+        verdict: prepared.error.verdict,
+        compile_output: prepared.error.compile_output || prepared.error.stderr || '',
+        passed_count: 0,
+        total_count: testCases.length,
+        all_passed: false,
+        total_runtime_ms: prepared.error.runtime_ms || 0,
+        results: [],
+      };
+    }
+
+    const results = [];
+    let passedCount = 0;
+    let totalMs = 0;
+    let overallVerdict = 'accepted';
+
+    for (let i = 0; i < testCases.length; i++) {
+      const tc = testCases[i];
+      const tcInput = String(tc.input ?? '');
+      const tcExpected = String(tc.expected_output ?? '');
+      const run = await runProcess(prepared.cmd, prepared.args, {
+        cwd: jobDir,
+        stdin: tcInput,
+        timeoutMs: language === 'cpp' ? 2500 : RUN_TIMEOUT_MS,
+      });
+
+      totalMs += run.elapsedMs;
+      const expectedNorm = normalizeCompareOutput(tcExpected);
+      const actualNorm = normalizeCompareOutput(run.stdout);
+      const passed = !run.timedOut && run.exitCode === 0 && actualNorm === expectedNorm;
+
+      let tcVerdict = 'passed';
+      if (run.timedOut) {
+        tcVerdict = 'tle';
+        if (overallVerdict === 'accepted') overallVerdict = 'tle';
+      } else if (run.exitCode !== 0) {
+        tcVerdict = 'runtime_error';
+        if (overallVerdict === 'accepted') overallVerdict = 'runtime_error';
+      } else if (!passed) {
+        tcVerdict = 'wrong_answer';
+        if (overallVerdict === 'accepted') overallVerdict = 'wrong_answer';
+      } else {
+        passedCount++;
       }
 
-      const run = await runProcess(
-        runtimes.java.java,
-        ['-Xmx256m', '-cp', jobDir, 'Main'],
-        { cwd: jobDir, stdin, timeoutMs: RUN_TIMEOUT_MS }
-      );
-      return formatRunResult(run, compile.stderr);
+      results.push({
+        index: i,
+        label: String(tc.label || `Case ${i + 1}`),
+        input: tcInput,
+        expected_output: tcExpected,
+        actual_output: run.stdout,
+        stderr: run.timedOut ? `Time Limit Exceeded (${RUN_TIMEOUT_MS}ms)` : run.stderr,
+        passed,
+        verdict: tcVerdict,
+        runtime_ms: run.elapsedMs,
+      });
     }
 
     return {
-      statusCode: 422,
-      verdict: 'invalid_language',
-      stderr: 'Supported languages: python, cpp, java.',
+      statusCode: 200,
+      verdict: overallVerdict,
+      compile_output: prepared.compileOutput,
+      passed_count: passedCount,
+      total_count: results.length,
+      all_passed: results.length > 0 && passedCount === results.length,
+      total_runtime_ms: totalMs,
+      results,
     };
   } finally {
     fs.rmSync(jobDir, { recursive: true, force: true });
@@ -344,6 +420,47 @@ const server = http.createServer((req, res) => {
         });
       } catch (err) {
         sendJson(res, 400, { success: false, message: 'Invalid request payload: ' + err.message });
+      }
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && req.url === '/evaluate') {
+    const chunks = [];
+    let bodyBytes = 0;
+    req.on('data', (chunk) => {
+      bodyBytes += chunk.length;
+      if (bodyBytes <= MAX_SOURCE_BYTES + MAX_STDIN_BYTES * 4 + 8192) {
+        chunks.push(chunk);
+      }
+    });
+    req.on('end', async () => {
+      try {
+        const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        const language = String(parsed.language || '').toLowerCase();
+        const code = String(parsed.code || '');
+        const testCases = Array.isArray(parsed.test_cases) ? parsed.test_cases.slice(0, 20) : [];
+
+        if (!['python', 'cpp', 'java'].includes(language)) {
+          sendJson(res, 422, { success: false, message: 'Unsupported language.' });
+          return;
+        }
+        if (!code.trim() || Buffer.byteLength(code) > MAX_SOURCE_BYTES) {
+          sendJson(res, 422, { success: false, message: 'Source code is required and must be under 64 KB.' });
+          return;
+        }
+        if (testCases.length === 0) {
+          sendJson(res, 422, { success: false, message: 'At least one test case is required.' });
+          return;
+        }
+
+        const result = await evaluateBatch({ language, code, testCases });
+        sendJson(res, result.statusCode || 200, {
+          success: result.all_passed,
+          data: result,
+        });
+      } catch (err) {
+        sendJson(res, 400, { success: false, message: 'Invalid evaluation payload: ' + err.message });
       }
     });
     return;

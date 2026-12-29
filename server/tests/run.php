@@ -6,6 +6,7 @@ require_once __DIR__ . '/../app/bootstrap.php';
 
 use PrepOS\Helpers\Security;
 use PrepOS\Repositories\DsaRepository;
+use PrepOS\Services\CompilerService;
 use PrepOS\Services\DsaCourseImporter;
 use PrepOS\Services\StatelessOtpService;
 use PrepOS\Validators\AuthValidator;
@@ -140,6 +141,36 @@ assertTrue(
     count($searchMeta['rank_params']) === 6,
     'Robust search tokenizes multi-word queries with unique PDO placeholders and relevance rank'
 );
+
+// 9. 251-question Test Case Catalog & Embedded Compiler Batch Evaluation
+$catalog = DsaRepository::loadQuestionSpecsCatalog();
+assertTrue(count($catalog) === 251, 'Test case catalog covers all 251 course questions');
+
+$compiler = new CompilerService();
+$status = $compiler->getStatus();
+assertTrue($status['worker_online'] === true && !empty($status['runtimes']['python']['available']) && !empty($status['runtimes']['java']['available']), 'Embedded offline compiler detects Python & Java cleanly');
+
+$pyEval = $compiler->evaluateTestCases(
+    0,
+    'python',
+    "a, b = map(int, input().split())\nprint(a + b)",
+    [
+        ['label' => 'Case 1', 'input' => '1 2', 'expected_output' => '3'],
+        ['label' => 'Case 2', 'input' => '10 20', 'expected_output' => '30'],
+    ]
+);
+assertTrue($pyEval['all_passed'] === true && $pyEval['passed_count'] === 2, 'Embedded Python batch evaluator passes all sample test cases');
+
+$javaEval = $compiler->evaluateTestCases(
+    0,
+    'java',
+    "import java.util.*; public class Main { public static void main(String[] args){ Scanner sc = new Scanner(System.in); System.out.println(sc.nextInt() + sc.nextInt()); }}",
+    [
+        ['label' => 'Case 1', 'input' => '7 8', 'expected_output' => '15'],
+        ['label' => 'Case 2', 'input' => '100 250', 'expected_output' => '350'],
+    ]
+);
+assertTrue($javaEval['all_passed'] === true && $javaEval['passed_count'] === 2, 'Embedded Java compile-once evaluator passes all sample test cases');
 
 echo "\nSummary: {$passed} passed, {$failed} failed.\n";
 exit($failed > 0 ? 1 : 0);

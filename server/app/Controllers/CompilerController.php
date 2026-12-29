@@ -41,5 +41,27 @@ final class CompilerController
             Response::json(false, null, $e->getMessage(), $code);
         }
     }
+
+    public function evaluate(Request $request): void
+    {
+        $userId = (int) $request->authUser['id'];
+        $body = $request->json();
+        $language = (string) ($body['language'] ?? 'python');
+        $code = (string) ($body['code'] ?? '');
+        $testCases = is_array($body['test_cases'] ?? null) ? $body['test_cases'] : [];
+        $questionId = isset($body['question_id']) && is_numeric($body['question_id'])
+            ? (int) $body['question_id']
+            : null;
+
+        try {
+            $result = $this->service->evaluateTestCases($userId, $language, $code, $testCases, $questionId);
+            Response::json(true, $result, 'Test case evaluation completed.');
+        } catch (\InvalidArgumentException $e) {
+            Response::json(false, null, $e->getMessage(), 422);
+        } catch (\RuntimeException $e) {
+            $code = $e->getCode() === 503 ? 503 : 500;
+            Response::json(false, null, $e->getMessage(), $code);
+        }
+    }
 }
 

@@ -13,6 +13,7 @@ import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { DashboardPage } from './pages/Dashboard/DashboardPage';
 import { DsaPage } from './pages/DSA/DsaPage';
 import { QuestionPlannerPage } from './pages/DSA/QuestionPlannerPage';
+import { SolveQuestionPage } from './pages/DSA/SolveQuestionPage';
 import { SettingsPage } from './pages/Settings/SettingsPage';
 import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 
@@ -65,6 +66,7 @@ export function App() {
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
         <Route element={<ProtectedRoute />}>
+          <Route path="/dsa/solve/:questionId" element={<SolveQuestionPage />} />
           <Route element={<AppShell />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/settings" element={<SettingsPage />} />

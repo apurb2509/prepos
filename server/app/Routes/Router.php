@@ -183,6 +183,11 @@ final class Router
                 return;
             }
 
+            if ($method === 'GET' && preg_match('#^/api/dsa/questions/(\d+)$#', $path, $matches)) {
+                (new DsaController())->showQuestion($request, (int) $matches[1]);
+                return;
+            }
+
             if ($method === 'PATCH' && preg_match('#^/api/dsa/questions/(\d+)$#', $path, $matches)) {
                 (new DsaController())->updateQuestion($request, (int) $matches[1]);
                 return;
@@ -195,6 +200,11 @@ final class Router
 
             if ($method === 'POST' && $path === '/api/compiler/run') {
                 (new CompilerController())->run($request);
+                return;
+            }
+
+            if ($method === 'POST' && $path === '/api/compiler/evaluate') {
+                (new CompilerController())->evaluate($request);
                 return;
             }
 
