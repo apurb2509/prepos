@@ -74,25 +74,29 @@ export function Preloader() {
     }
 
     const startTime = performance.now();
+    const scrambleDelay = 500;
     const decodeDuration = 1900;
-    const typeSchedule = buildAbruptTypeSchedule(TAGLINE_TEXT, 360);
-    const totalTypeEnd = typeSchedule[typeSchedule.length - 1] ?? 1800;
+    const typeSchedule = buildAbruptTypeSchedule(TAGLINE_TEXT, scrambleDelay + 360);
+    const totalTypeEnd = typeSchedule[typeSchedule.length - 1] ?? scrambleDelay + 1800;
     let frameId = 0;
 
     const step = (now: number) => {
       const elapsed = now - startTime;
-      const progress = Math.min(1, elapsed / decodeDuration);
-      const lockedCount = Math.floor(progress * TARGET_TEXT.length);
+      const scrambleElapsed = Math.max(0, elapsed - scrambleDelay);
+      const progress = Math.min(1, scrambleElapsed / decodeDuration);
 
-      const next: string[] = [];
-      for (let i = 0; i < TARGET_TEXT.length; i++) {
-        if (i < lockedCount) {
-          next.push(TARGET_TEXT[i]);
-        } else {
-          next.push(GLYPHS[Math.floor(Math.random() * GLYPHS.length)]);
+      if (elapsed >= scrambleDelay) {
+        const lockedCount = Math.floor(progress * TARGET_TEXT.length);
+        const next: string[] = [];
+        for (let i = 0; i < TARGET_TEXT.length; i++) {
+          if (i < lockedCount) {
+            next.push(TARGET_TEXT[i]);
+          } else {
+            next.push(GLYPHS[Math.floor(Math.random() * GLYPHS.length)]);
+          }
         }
+        setChars(next);
       }
-      setChars(next);
 
       let typed = 0;
       while (typed < typeSchedule.length && elapsed >= typeSchedule[typed]) {
