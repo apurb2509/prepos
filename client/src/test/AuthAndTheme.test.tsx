@@ -361,6 +361,18 @@ describe('PrepOS Auth & Design System', () => {
     fireEvent.click(screen.getByRole('button', { name: /^productivity$/i }));
     expect(screen.getByRole('menuitem', { name: /analytics/i })).toHaveAttribute('href', '/analytics');
 
+    // 3b. Expandable searchbar icon left of theme toggle: opens with pop, contracts on outside click
+    const searchShell = screen.getByTestId('navbar-search-container');
+    expect(searchShell).toHaveAttribute('data-expanded', 'false');
+    fireEvent.click(screen.getByRole('button', { name: /open navbar search/i }));
+    expect(screen.getByTestId('navbar-search-container')).toHaveAttribute('data-expanded', 'true');
+    expect(screen.getByTestId('navbar-search-container').className).toContain('animate-search-pop');
+    const searchField = screen.getByLabelText(/navbar search input/i);
+    expect(searchField).toBeInTheDocument();
+    fireEvent.change(searchField, { target: { value: 'binary tree' } });
+    fireEvent.mouseDown(document.body);
+    expect(screen.getByTestId('navbar-search-container')).toHaveAttribute('data-expanded', 'false');
+
     // 4. Ball-bearing squash toggle switches between dark and light ONLY
     const themeToggle = screen.getByTestId('ball-bearing-theme-toggle');
     expect(themeToggle).toHaveAttribute('aria-checked', 'true');

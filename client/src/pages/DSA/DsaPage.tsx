@@ -162,6 +162,17 @@ export function DsaPage() {
   }, []);
 
   useEffect(() => {
+    const qParam = searchParams.get('search');
+    const tabParam = searchParams.get('tab') as DsaTab | null;
+    if (qParam !== null) {
+      setLibSearch(qParam);
+    }
+    if (tabParam && ['today', 'roadmap', 'library', 'compiler', 'resources'].includes(tabParam)) {
+      setTab(tabParam);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
     if (tab !== 'library') return;
     const timer = window.setTimeout(() => {
       void loadLibrary(1);

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
   Bell,
@@ -18,6 +18,7 @@ import {
   Menu,
   Moon,
   RefreshCw,
+  Search,
   Settings,
   Sun,
   Trophy,
@@ -94,6 +95,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
   const { preference, setTheme } = useThemeStore();
   const { isOnline, queue } = useOfflineStore();
   const location = useLocation();
+  const navigate = useNavigate();
 
   const [openMenu, setOpenMenu] = useState<'core' | 'preparation' | 'productivity' | 'account' | null>(null);
   const [hoveredDropdownIdx, setHoveredDropdownIdx] = useState<number | null>(null);
@@ -101,6 +103,9 @@ export function TopBar({ onMenuClick }: TopBarProps) {
 
   const [squashTick, setSquashTick] = useState(0);
   const [pfpModalOpen, setPfpModalOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchPopTick, setSearchPopTick] = useState(0);
 
   const [rememberMe, setRememberMe] = useState<boolean>(() => {
     if (typeof localStorage === 'undefined') return false;
@@ -113,6 +118,8 @@ export function TopBar({ onMenuClick }: TopBarProps) {
   const holdTimerRef = useRef<number | null>(null);
   const navContainerRef = useRef<HTMLDivElement | null>(null);
   const pfpModalRef = useRef<HTMLDivElement | null>(null);
+  const searchContainerRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const isDark = preference === 'dark';
 
@@ -125,6 +132,9 @@ export function TopBar({ onMenuClick }: TopBarProps) {
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       const target = e.target as Node;
+      if (searchContainerRef.current && !searchContainerRef.current.contains(target)) {
+        setSearchOpen(false);
+      }
       if (pfpModalRef.current && pfpModalRef.current.contains(target)) {
         return;
       }
@@ -136,6 +146,10 @@ export function TopBar({ onMenuClick }: TopBarProps) {
     };
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (searchOpen) {
+          setSearchOpen(false);
+          return;
+        }
         if (pfpModalRef.current) {
           setPfpModalOpen(false);
           return;
@@ -149,7 +163,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
       document.removeEventListener('mousedown', handleOutsideClick);
       document.removeEventListener('keydown', handleEscape);
     };
-  }, []);
+  }, [searchOpen]);
 
   useEffect(() => {
     return () => {
@@ -230,6 +244,25 @@ export function TopBar({ onMenuClick }: TopBarProps) {
         void logout();
       }
     }, 35);
+  };
+
+  const handleToggleSearch = () => {
+    setSearchPopTick((t) => t + 1);
+    setSearchOpen(true);
+    window.requestAnimationFrame(() => {
+      searchInputRef.current?.focus();
+    });
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    if (!q) {
+      setSearchOpen(false);
+      return;
+    }
+    setSearchOpen(false);
+    navigate(`/dsa?tab=library&search=${encodeURIComponent(q)}`);
   };
 
   const toggleGroupMenu = (key: 'core' | 'preparation' | 'productivity' | 'account') => {
@@ -372,8 +405,61 @@ export function TopBar({ onMenuClick }: TopBarProps) {
           )}
         </div>
 
-        {/* RIGHT: Only Ball-Bearing Theme Toggle + Circular PFP Icon (No divider bar between them) */}
+        {/* RIGHT: Expandable Search Icon + Ball-Bearing Theme Toggle + Circular PFP Icon */}
         <div className="flex items-center gap-3 shrink-0">
+          {/* Expandable Searchbar on exact left of Theme Toggle */}
+          <div
+            ref={searchContainerRef}
+            key={`search-shell-${searchPopTick}`}
+            data-testid="navbar-search-container"
+            data-expanded={searchOpen ? 'true' : 'false'}
+            className={`relative flex items-center h-8 rounded-full border transition-all duration-300 ease-out overflow-hidden ${
+              searchPopTick > 0 ? 'animate-search-pop' : ''
+            } ${
+              searchOpen
+                ? 'w-52 sm:w-64 bg-app border-[#3730A3] shadow-sm px-2.5'
+                : 'w-8 bg-app border-subtle hover:border-[#3730A3]/60 justify-center'
+            }`}
+          >
+            {!searchOpen ? (
+              <button
+                type="button"
+                aria-label="Open navbar search"
+                title="Search DSA problems"
+                onClick={handleToggleSearch}
+                className="w-full h-full flex items-center justify-center text-muted hover:text-[#3730A3] dark:hover:text-white active:scale-90 transition-transform focus:outline-none"
+              >
+                <Search className="w-4 h-4" />
+              </button>
+            ) : (
+              <form onSubmit={handleSearchSubmit} className="flex items-center gap-1.5 w-full">
+                <Search className="w-3.5 h-3.5 text-[#3730A3] dark:text-[#818CF8] shrink-0" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  aria-label="Navbar search input"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search problems..."
+                  className="w-full min-w-0 bg-transparent text-xs text-main placeholder:text-muted/70 focus:outline-none"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    aria-label="Clear navbar search"
+                    onClick={() => {
+                      setSearchQuery('');
+                      searchInputRef.current?.focus();
+                    }}
+                    className="text-muted hover:text-main p-0.5 rounded-full"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </form>
+            )}
+          </div>
+
           <button
             type="button"
             role="switch"
