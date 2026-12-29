@@ -43,7 +43,7 @@ final class DashboardService
         $longestStreak = $this->repo->getLongestDsaStreak($userId);
         $sevenDayDots = $this->repo->getSevenDayStreakDots($userId, $today);
         $upcomingExam = $this->repo->getUpcomingExam($userId);
-        $weeklyTaskStats = $this->repo->getWeeklyTaskStats($userId);
+        $weeklyTaskStats = $this->repo->getWeeklyTaskStats($userId, $today);
         $weeklyRate = $weeklyTaskStats['rate'];
         $breakdown = $this->repo->getReadinessBreakdown($userId);
 

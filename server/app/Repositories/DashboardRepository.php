@@ -317,14 +317,15 @@ final class DashboardRepository
     /**
      * @return array{rate: int, completed: int, planned: int, delta_pct: int}
      */
-    public function getWeeklyTaskStats(int $userId): array
+    public function getWeeklyTaskStats(int $userId, ?string $today = null): array
     {
+        $anchorDate = $today ?? date('Y-m-d');
         $stmt = $this->db->prepare(
             'SELECT COUNT(*) AS total, SUM(CASE WHEN is_completed = 1 THEN 1 ELSE 0 END) AS done
              FROM tasks
-             WHERE user_id = :uid AND due_date >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)'
+             WHERE user_id = :uid AND due_date BETWEEN DATE_SUB(:anchor, INTERVAL 6 DAY) AND :anchor2'
         );
-        $stmt->execute(['uid' => $userId]);
+        $stmt->execute(['uid' => $userId, 'anchor' => $anchorDate, 'anchor2' => $anchorDate]);
         $row = $stmt->fetch();
         $planned = (int) ($row['total'] ?? 0);
         $completed = (int) ($row['done'] ?? 0);
@@ -334,10 +335,10 @@ final class DashboardRepository
             'SELECT COUNT(*) AS total, SUM(CASE WHEN is_completed = 1 THEN 1 ELSE 0 END) AS done
              FROM tasks
              WHERE user_id = :uid
-               AND due_date >= DATE_SUB(CURDATE(), INTERVAL 13 DAY)
-               AND due_date < DATE_SUB(CURDATE(), INTERVAL 6 DAY)'
+               AND due_date >= DATE_SUB(:anchor, INTERVAL 13 DAY)
+               AND due_date < DATE_SUB(:anchor2, INTERVAL 6 DAY)'
         );
-        $prevStmt->execute(['uid' => $userId]);
+        $prevStmt->execute(['uid' => $userId, 'anchor' => $anchorDate, 'anchor2' => $anchorDate]);
         $prevRow = $prevStmt->fetch();
         $prevPlanned = (int) ($prevRow['total'] ?? 0);
         $prevDone = (int) ($prevRow['done'] ?? 0);
