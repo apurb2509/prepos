@@ -355,6 +355,8 @@ describe('PrepOS Auth & Design System', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^preparation$/i }));
     expect(screen.getByRole('menuitem', { name: /calendar/i })).toHaveAttribute('href', '/calendar');
+    expect(screen.getByRole('button', { name: /^core$/i }).className).toContain('bg-[#3730A3]');
+    expect(screen.getByRole('button', { name: /^preparation$/i }).className).toContain('bg-[#3730A3]/10');
 
     fireEvent.click(screen.getByRole('button', { name: /^productivity$/i }));
     expect(screen.getByRole('menuitem', { name: /analytics/i })).toHaveAttribute('href', '/analytics');

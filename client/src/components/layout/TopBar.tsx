@@ -283,6 +283,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
             {NAVBAR_GROUPS.map((group) => {
               const isOpen = openMenu === group.key;
               const activeRouteIdx = group.items.findIndex((it) => location.pathname.startsWith(it.to));
+              const isRouteActive = activeRouteIdx >= 0;
               const pillIdx = hoveredDropdownIdx !== null ? hoveredDropdownIdx : activeRouteIdx;
 
               return (
@@ -292,10 +293,13 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                     aria-expanded={isOpen}
                     aria-haspopup="menu"
                     onClick={() => toggleGroupMenu(group.key)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${isOpen || activeRouteIdx >= 0
-                      ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white'
-                      : 'text-muted hover:text-main hover:bg-app/70'
-                      }`}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-semibold transition-colors ${
+                      isRouteActive
+                        ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white shadow-sm'
+                        : isOpen
+                          ? 'bg-[#3730A3]/10 dark:bg-white/10 text-[#3730A3] dark:text-white'
+                          : 'text-muted hover:text-[#3730A3] dark:hover:text-white hover:bg-[#3730A3]/10 dark:hover:bg-white/10'
+                    }`}
                   >
                     <span>{group.label}</span>
                     <ChevronDown
