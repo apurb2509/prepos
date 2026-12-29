@@ -60,8 +60,7 @@ export function App() {
       authUser.first_name?.trim() || authUser.full_name.trim().split(/\s+/)[0] || authUser.username;
     pushToast({
       variant: 'info',
-      title: `Welcome back, ${firstName}!`,
-      description: 'Ready for another disciplined prep session.',
+      title: `Welcome back, ${firstName}! Good luck for your preparation!`,
     });
   }, [preloaderPhase, authInitialized, authUser, pushToast]);
 

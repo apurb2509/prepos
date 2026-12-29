@@ -297,8 +297,16 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
       const res = await api.post('/auth/login', values);
       const payload = res.data?.data;
       setSessionData(payload);
-      pushToast({ variant: 'success', title: 'Welcome back to PrepOS' });
-      navigate('/dashboard');
+      const displayName =
+        payload?.user?.first_name?.trim() ||
+        payload?.user?.full_name?.trim()?.split(/\s+/)[0] ||
+        payload?.user?.username ||
+        'there';
+      pushToast({
+        variant: 'success',
+        title: `Welcome back, ${displayName}! Good luck for your preparation!`,
+      });
+      navigate('/home');
     } catch (err: unknown) {
       const responseData = (
         err as {
