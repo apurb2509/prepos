@@ -760,7 +760,7 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                     </div>
 
                     {/* Row 6: Gender M / F / Others (Sliding Tab Pill Guide) */}
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center justify-start gap-3">
                       <span className="text-[11px] font-semibold text-[#1E293B]">Gender</span>
                       <div
                         role="tablist"
