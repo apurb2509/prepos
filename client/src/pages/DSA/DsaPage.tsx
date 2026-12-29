@@ -15,6 +15,7 @@ import {
   Search,
   Sparkles,
   Star,
+  Terminal,
   Upload,
 } from 'lucide-react';
 import { api, ensureCsrfToken } from '../../services/api';
@@ -31,8 +32,13 @@ import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { EmptyState } from '../../components/common/EmptyState';
 import { Skeleton } from '../../components/common/Skeleton';
+import {
+  CodeWorkbench,
+  buildPlatformRedirectLinks,
+  type WorkbenchQuestion,
+} from '../../components/dsa/CodeWorkbench';
 
-type DsaTab = 'today' | 'roadmap' | 'library' | 'resources';
+type DsaTab = 'today' | 'roadmap' | 'library' | 'compiler' | 'resources';
 
 const DIFF_META: Record<QuestionDifficulty, { label: string; badge: 'success' | 'warning' | 'error' }> = {
   easy: { label: 'Easy', badge: 'success' },
@@ -60,7 +66,7 @@ export function DsaPage() {
 
   const initialTab = (searchParams.get('tab') as DsaTab) || 'today';
   const [tab, setTab] = useState<DsaTab>(
-    ['today', 'roadmap', 'library', 'resources'].includes(initialTab) ? initialTab : 'today'
+    ['today', 'roadmap', 'library', 'compiler', 'resources'].includes(initialTab) ? initialTab : 'today'
   );
   const [overview, setOverview] = useState<DsaCourseOverview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -71,6 +77,7 @@ export function DsaPage() {
   const [editingNoteId, setEditingNoteId] = useState<number | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
   const [updatingQuestionId, setUpdatingQuestionId] = useState<number | null>(null);
+  const [workbenchQuestion, setWorkbenchQuestion] = useState<WorkbenchQuestion | null>(null);
 
   // Question Library state (always populated, filters: name, topic, difficulty, phase, status, sort)
   const [libItems, setLibItems] = useState<LibraryQuestion[]>([]);
@@ -346,6 +353,7 @@ export function DsaPage() {
           { id: 'today' as const, label: `Daily Engine (Day ${journey.active_day_number})`, icon: Sparkles },
           { id: 'roadmap' as const, label: `${track.total_weeks}-Phase Topic Roadmap`, icon: CalendarDays },
           { id: 'library' as const, label: 'DSA Question Library', icon: Filter },
+          { id: 'compiler' as const, label: 'Offline Compiler (Java / C++ / Python)', icon: Terminal },
           { id: 'resources' as const, label: 'Pre-Requisites & Videos', icon: BookOpen },
         ].map(({ id, label, icon: Icon }) => (
           <button
@@ -430,6 +438,19 @@ export function DsaPage() {
                   )
                 }
                 onStatusChange={(nextStatus) => void handleStatusChange(item.question_id, nextStatus)}
+                onOpenCompiler={() =>
+                  setWorkbenchQuestion({
+                    id: item.question_id,
+                    question_code: item.question_code,
+                    title: item.title,
+                    difficulty: item.normalized_difficulty,
+                    topic_name: item.topic_name,
+                    source_platform: item.source_platform,
+                    external_url: item.external_url,
+                    status: item.status,
+                    mentor_notes: item.mentor_notes,
+                  })
+                }
               />
             ))}
           </div>
@@ -700,12 +721,17 @@ export function DsaPage() {
                       <th className="py-2.5 px-2">Topic</th>
                       <th className="py-2.5 px-2">Difficulty</th>
                       <th className="py-2.5 px-2">Status</th>
-                      <th className="py-2.5 px-2 text-right">Solve Link</th>
+                      <th className="py-2.5 px-2 text-right">Compiler &amp; Redirects</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-subtle">
                     {libItems.map((q) => {
                       const meta = DIFF_META[q.difficulty] ?? DIFF_META.moderate;
+                      const redirects = buildPlatformRedirectLinks(
+                        q.title,
+                        q.external_url,
+                        q.source_platform
+                      );
                       return (
                         <tr key={q.id} className="hover:bg-app/60">
                           <td className="py-2.5 px-2 whitespace-nowrap font-mono text-muted">
@@ -758,19 +784,39 @@ export function DsaPage() {
                             </select>
                           </td>
                           <td className="py-2.5 px-2 text-right whitespace-nowrap">
-                            {q.external_url ? (
-                              <a
-                                href={q.external_url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/15 text-primary font-semibold hover:bg-primary/25 transition-colors"
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setWorkbenchQuestion({
+                                    id: q.id,
+                                    question_code: q.question_code,
+                                    title: q.title,
+                                    difficulty: q.difficulty,
+                                    topic_name: q.topic_name || 'DSA',
+                                    source_platform: q.source_platform || 'Practice',
+                                    external_url: q.external_url,
+                                    status: q.status,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-primary text-white font-semibold hover:opacity-90"
                               >
-                                Open
-                                <ExternalLink className="w-3 h-3" />
-                              </a>
-                            ) : (
-                              <span className="text-muted">—</span>
-                            )}
+                                <Terminal className="w-3 h-3" />
+                                Code
+                              </button>
+                              {redirects.slice(0, 3).map((r) => (
+                                <a
+                                  key={r.label}
+                                  href={r.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg bg-app border border-subtle text-muted hover:text-primary hover:border-primary/40 font-medium"
+                                >
+                                  {r.primary ? 'Open' : r.label}
+                                  <ExternalLink className="w-2.5 h-2.5" />
+                                </a>
+                              ))}
+                            </div>
                           </td>
                         </tr>
                       );
@@ -807,7 +853,10 @@ export function DsaPage() {
         </Card>
       )}
 
-      {/* TAB 4: PRE-REQUISITES & FREE LANGUAGE PLAYLISTS */}
+      {/* TAB 4: STANDALONE OFFLINE COMPILER PLAYGROUND */}
+      {tab === 'compiler' && <CodeWorkbench embedded />}
+
+      {/* TAB 5: PRE-REQUISITES & FREE LANGUAGE PLAYLISTS */}
       {tab === 'resources' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card className="space-y-3">
@@ -862,6 +911,17 @@ export function DsaPage() {
           </Card>
         </div>
       )}
+
+      {workbenchQuestion && (
+        <CodeWorkbench
+          question={workbenchQuestion}
+          onClose={() => setWorkbenchQuestion(null)}
+          onStatusUpdated={(qId, nextStatus) => {
+            setWorkbenchQuestion((prev) => (prev ? { ...prev, status: nextStatus } : null));
+            void handleStatusChange(qId, nextStatus);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -876,6 +936,7 @@ interface DailyQuestionCardProps {
   onChangeNoteDraft: (value: string) => void;
   onSaveNotes: () => void;
   onStatusChange: (status: QuestionStatus) => void;
+  onOpenCompiler: () => void;
 }
 
 function DailyQuestionCard({
@@ -888,9 +949,11 @@ function DailyQuestionCard({
   onChangeNoteDraft,
   onSaveNotes,
   onStatusChange,
+  onOpenCompiler,
 }: DailyQuestionCardProps) {
   const diffMeta = DIFF_META[item.normalized_difficulty] ?? DIFF_META.moderate;
   const isSolved = item.status === 'solved';
+  const redirects = buildPlatformRedirectLinks(item.title, item.external_url, item.source_platform);
 
   return (
     <Card className={`flex flex-col justify-between gap-4 ${isSolved ? 'border-success/50' : ''}`}>
@@ -923,16 +986,11 @@ function DailyQuestionCard({
       </div>
 
       <div className="space-y-3 pt-2 border-t border-subtle">
-        <div className="flex items-center justify-between gap-2">
-          <a
-            href={item.external_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
-          >
-            Solve on {item.source_platform}
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Button size="sm" onClick={onOpenCompiler}>
+            <Terminal className="w-3.5 h-3.5 mr-1.5" />
+            Code Offline
+          </Button>
 
           <select
             aria-label={`Status for ${item.title}`}
@@ -951,6 +1009,26 @@ function DailyQuestionCard({
               </option>
             ))}
           </select>
+        </div>
+
+        {/* Side-by-Side Platform Redirects */}
+        <div className="flex flex-wrap gap-1.5">
+          {redirects.map((r) => (
+            <a
+              key={r.label}
+              href={r.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold border ${
+                r.primary
+                  ? 'bg-primary/15 text-primary border-primary/30 hover:bg-primary/25'
+                  : 'bg-app text-muted border-subtle hover:text-primary hover:border-primary/40'
+              }`}
+            >
+              {r.primary ? item.source_platform : r.label}
+              <ExternalLink className="w-2.5 h-2.5" />
+            </a>
+          ))}
         </div>
 
         {editingNotes ? (

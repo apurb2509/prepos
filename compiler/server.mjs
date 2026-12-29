@@ -1,0 +1,358 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { execFile, spawn, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const PORT = Number(process.env.COMPILER_PORT || 2000);
+const HOST = process.env.COMPILER_HOST || '127.0.0.1';
+const JOBS_ROOT = path.join(__dirname, 'data', 'jobs');
+const MAX_SOURCE_BYTES = 64 * 1024;
+const MAX_STDIN_BYTES = 64 * 1024;
+const MAX_OUTPUT_BYTES = 64 * 1024;
+const COMPILE_TIMEOUT_MS = 12000;
+const RUN_TIMEOUT_MS = 3500;
+
+fs.mkdirSync(JOBS_ROOT, { recursive: true });
+
+function resolveExecutable(candidates) {
+  for (const candidate of candidates) {
+    const res = spawnSync(candidate, ['--version'], { encoding: 'utf8', timeout: 2500 });
+    if (res.status === 0 || (res.stdout && res.stdout.trim()) || (res.stderr && res.stderr.trim())) {
+      return {
+        available: true,
+        command: candidate,
+        version: (res.stdout || res.stderr || '').split(/\r?\n/)[0].trim(),
+      };
+    }
+  }
+  return { available: false, command: null, version: null };
+}
+
+function resolveJavaVersion(cmd) {
+  const res = spawnSync(cmd, ['-version'], { encoding: 'utf8', timeout: 2500 });
+  if (res.status === 0 || (res.stderr && res.stderr.trim()) || (res.stdout && res.stdout.trim())) {
+    return {
+      available: true,
+      command: cmd,
+      version: (res.stdout || res.stderr || '').split(/\r?\n/)[0].trim(),
+    };
+  }
+  return { available: false, command: null, version: null };
+}
+
+function detectRuntimes() {
+  const winMingwCandidates = [
+    'g++',
+    'clang++',
+    'C:\\msys64\\ucrt64\\bin\\g++.exe',
+    'C:\\msys64\\mingw64\\bin\\g++.exe',
+    'C:\\mingw64\\bin\\g++.exe',
+    'C:\\MinGW\\bin\\g++.exe',
+  ];
+
+  // Also scan WinGet WinLibs install folder automatically if present on Windows
+  const localAppData = process.env.LOCALAPPDATA;
+  if (localAppData) {
+    const wingetPkgs = path.join(localAppData, 'Microsoft', 'WinGet', 'Packages');
+    if (fs.existsSync(wingetPkgs)) {
+      for (const entry of fs.readdirSync(wingetPkgs)) {
+        if (entry.toLowerCase().includes('winlibs') || entry.toLowerCase().includes('mingw')) {
+          const candidate = path.join(wingetPkgs, entry, 'mingw64', 'bin', 'g++.exe');
+          winMingwCandidates.push(candidate);
+        }
+      }
+    }
+  }
+
+  const python = resolveExecutable(['python', 'python3', 'py']);
+  const cpp = resolveExecutable(winMingwCandidates);
+  const javac = resolveJavaVersion('javac');
+  const java = resolveJavaVersion('java');
+
+  return {
+    python,
+    cpp,
+    java: {
+      available: javac.available && java.available,
+      javac: javac.command,
+      java: java.command,
+      version: javac.version || java.version,
+    },
+  };
+}
+
+function killProcessTree(child) {
+  if (!child || !child.pid) return;
+  if (process.platform === 'win32') {
+    execFile('taskkill', ['/PID', String(child.pid), '/T', '/F'], () => {});
+  } else {
+    try {
+      child.kill('SIGKILL');
+    } catch {
+      // ignore if already exited
+    }
+  }
+}
+
+function runProcess(command, args, { cwd, stdin = '', timeoutMs = RUN_TIMEOUT_MS }) {
+  return new Promise((resolve) => {
+    const start = Date.now();
+    let stdout = '';
+    let stderr = '';
+    let truncated = false;
+    let timedOut = false;
+
+    const child = spawn(command, args, {
+      cwd,
+      windowsHide: true,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+
+    const timer = setTimeout(() => {
+      timedOut = true;
+      killProcessTree(child);
+    }, timeoutMs);
+
+    const appendChunk = (target, chunk) => {
+      const str = chunk.toString('utf8');
+      if (Buffer.byteLength(target + str) > MAX_OUTPUT_BYTES) {
+        truncated = true;
+        return (target + str).slice(0, MAX_OUTPUT_BYTES);
+      }
+      return target + str;
+    };
+
+    child.stdout.on('data', (chunk) => {
+      stdout = appendChunk(stdout, chunk);
+    });
+    child.stderr.on('data', (chunk) => {
+      stderr = appendChunk(stderr, chunk);
+    });
+
+    child.on('error', (err) => {
+      clearTimeout(timer);
+      resolve({
+        exitCode: -1,
+        stdout,
+        stderr: stderr || err.message,
+        timedOut,
+        truncated,
+        elapsedMs: Date.now() - start,
+      });
+    });
+
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      resolve({
+        exitCode: typeof code === 'number' ? code : -1,
+        stdout,
+        stderr,
+        timedOut,
+        truncated,
+        elapsedMs: Date.now() - start,
+      });
+    });
+
+    if (stdin) {
+      child.stdin.write(stdin);
+    }
+    child.stdin.end();
+  });
+}
+
+async function executeSubmission({ language, code, stdin }) {
+  const runtimes = detectRuntimes();
+  const jobId = crypto.randomUUID();
+  const jobDir = path.join(JOBS_ROOT, jobId);
+  fs.mkdirSync(jobDir, { recursive: true });
+
+  try {
+    if (language === 'python') {
+      if (!runtimes.python.available) {
+        return {
+          statusCode: 503,
+          verdict: 'runtime_unavailable',
+          stderr: 'Python 3 runtime not found on host PATH.',
+        };
+      }
+      const scriptPath = path.join(jobDir, 'main.py');
+      fs.writeFileSync(scriptPath, code, 'utf8');
+      const run = await runProcess(runtimes.python.command, ['-I', '-u', scriptPath], {
+        cwd: jobDir,
+        stdin,
+        timeoutMs: RUN_TIMEOUT_MS,
+      });
+      return formatRunResult(run, '');
+    }
+
+    if (language === 'cpp') {
+      if (!runtimes.cpp.available) {
+        return {
+          statusCode: 503,
+          verdict: 'runtime_unavailable',
+          stderr: 'C++ compiler (g++) is not installed yet. Install WinLibs MinGW-w64 and restart worker.',
+        };
+      }
+      const srcPath = path.join(jobDir, 'main.cpp');
+      const exeName = process.platform === 'win32' ? 'main.exe' : 'main';
+      const exePath = path.join(jobDir, exeName);
+      fs.writeFileSync(srcPath, code, 'utf8');
+
+      const compile = await runProcess(
+        runtimes.cpp.command,
+        ['-std=c++17', '-O2', srcPath, '-o', exePath],
+        { cwd: jobDir, timeoutMs: COMPILE_TIMEOUT_MS }
+      );
+      if (compile.timedOut || compile.exitCode !== 0 || !fs.existsSync(exePath)) {
+        return {
+          statusCode: 200,
+          verdict: 'compile_error',
+          stdout: '',
+          stderr: '',
+          compile_output: compile.stderr || compile.stdout || 'C++ compilation failed.',
+          runtime_ms: compile.elapsedMs,
+          exit_code: compile.exitCode,
+        };
+      }
+
+      const run = await runProcess(exePath, [], {
+        cwd: jobDir,
+        stdin,
+        timeoutMs: 2500,
+      });
+      return formatRunResult(run, compile.stderr);
+    }
+
+    if (language === 'java') {
+      if (!runtimes.java.available) {
+        return {
+          statusCode: 503,
+          verdict: 'runtime_unavailable',
+          stderr: 'Java JDK (javac + java) not found on host PATH.',
+        };
+      }
+      const srcPath = path.join(jobDir, 'Main.java');
+      fs.writeFileSync(srcPath, code, 'utf8');
+
+      const compile = await runProcess(runtimes.java.javac, ['-encoding', 'UTF-8', srcPath], {
+        cwd: jobDir,
+        timeoutMs: COMPILE_TIMEOUT_MS,
+      });
+      if (compile.timedOut || compile.exitCode !== 0) {
+        return {
+          statusCode: 200,
+          verdict: 'compile_error',
+          stdout: '',
+          stderr: '',
+          compile_output: compile.stderr || compile.stdout || 'Java compilation failed (ensure public class Main).',
+          runtime_ms: compile.elapsedMs,
+          exit_code: compile.exitCode,
+        };
+      }
+
+      const run = await runProcess(
+        runtimes.java.java,
+        ['-Xmx256m', '-cp', jobDir, 'Main'],
+        { cwd: jobDir, stdin, timeoutMs: RUN_TIMEOUT_MS }
+      );
+      return formatRunResult(run, compile.stderr);
+    }
+
+    return {
+      statusCode: 422,
+      verdict: 'invalid_language',
+      stderr: 'Supported languages: python, cpp, java.',
+    };
+  } finally {
+    fs.rmSync(jobDir, { recursive: true, force: true });
+  }
+}
+
+function formatRunResult(run, compileOutput) {
+  const verdict = run.timedOut
+    ? 'tle'
+    : run.exitCode === 0
+      ? 'executed'
+      : 'runtime_error';
+
+  return {
+    statusCode: 200,
+    verdict,
+    stdout: run.stdout,
+    stderr: run.timedOut ? `Time Limit Exceeded (${RUN_TIMEOUT_MS}ms)\n${run.stderr}` : run.stderr,
+    compile_output: compileOutput || '',
+    runtime_ms: run.elapsedMs,
+    exit_code: run.exitCode,
+    truncated: run.truncated,
+  };
+}
+
+function sendJson(res, statusCode, payload) {
+  res.writeHead(statusCode, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify(payload));
+}
+
+const server = http.createServer((req, res) => {
+  if (req.method === 'GET' && req.url === '/health') {
+    const runtimes = detectRuntimes();
+    sendJson(res, 200, {
+      success: true,
+      worker: 'prepos-native-sandbox',
+      runtimes,
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && req.url === '/execute') {
+    const chunks = [];
+    let bodyBytes = 0;
+    req.on('data', (chunk) => {
+      bodyBytes += chunk.length;
+      if (bodyBytes <= MAX_SOURCE_BYTES + MAX_STDIN_BYTES + 4096) {
+        chunks.push(chunk);
+      }
+    });
+    req.on('end', async () => {
+      try {
+        const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        const language = String(parsed.language || '').toLowerCase();
+        const code = String(parsed.code || '');
+        const stdin = String(parsed.stdin || '');
+
+        if (!['python', 'cpp', 'java'].includes(language)) {
+          sendJson(res, 422, { success: false, message: 'Unsupported language.' });
+          return;
+        }
+        if (!code.trim() || Buffer.byteLength(code) > MAX_SOURCE_BYTES) {
+          sendJson(res, 422, { success: false, message: 'Source code is required and must be under 64 KB.' });
+          return;
+        }
+        if (Buffer.byteLength(stdin) > MAX_STDIN_BYTES) {
+          sendJson(res, 422, { success: false, message: 'Standard input exceeds 64 KB.' });
+          return;
+        }
+
+        const result = await executeSubmission({ language, code, stdin });
+        sendJson(res, result.statusCode || 200, {
+          success: result.verdict === 'executed',
+          data: result,
+        });
+      } catch (err) {
+        sendJson(res, 400, { success: false, message: 'Invalid request payload: ' + err.message });
+      }
+    });
+    return;
+  }
+
+  sendJson(res, 404, { success: false, message: 'Not found' });
+});
+
+server.listen(PORT, HOST, () => {
+  console.log(`PrepOS offline compiler worker listening on http://${HOST}:${PORT}`);
+});
+

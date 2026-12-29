@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DsaPage } from '../pages/DSA/DsaPage';
 import { QuestionPlannerPage } from '../pages/DSA/QuestionPlannerPage';
+import { CodeWorkbench } from '../components/dsa/CodeWorkbench';
 import { api } from '../services/api';
 
 const mockNotStartedOverview = {
@@ -255,6 +256,7 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
       </MemoryRouter>
     );
 
+    fireEvent.click(screen.getByLabelText(/question title/i));
     fireEvent.change(screen.getByLabelText(/question title/i), { target: { value: 'LRU Cache' } });
     fireEvent.click(screen.getByRole('button', { name: /add to library/i }));
 
@@ -263,6 +265,79 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
         '/dsa/questions',
         expect.objectContaining({ title: 'LRU Cache' })
       );
+    });
+  });
+
+  it('renders offline Java/C++/Python compiler with side-by-side LeetCode & Coding Ninjas links and runs code', async () => {
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+      if (url === '/auth/csrf') return { data: { data: { csrf_token: 'csrf-1' } } };
+      if (url === '/compiler/status') {
+        return {
+          data: {
+            data: {
+              worker_online: true,
+              sandbox_url: 'http://localhost:2000',
+              setup_hint: null,
+              runtimes: {
+                python: { available: true, version: 'Python 3.12.6' },
+                java: { available: true, version: 'javac 22.0.2' },
+                cpp: { available: false, version: null },
+              },
+            },
+          },
+        };
+      }
+      return { data: { data: {} } };
+    });
+
+    const postSpy = vi.spyOn(api, 'post').mockResolvedValue({
+      data: {
+        data: {
+          verdict: 'executed',
+          stdout: 'Hello from Java! Input: 42\n',
+          stderr: '',
+          compile_output: '',
+          runtime_ms: 112,
+        },
+      },
+    });
+
+    render(
+      <MemoryRouter>
+        <CodeWorkbench
+          embedded
+          question={{
+            id: 100,
+            question_code: 'W01-Q01',
+            title: 'Two Sum',
+            difficulty: 'easy',
+            topic_name: 'Arrays',
+            source_platform: 'LeetCode',
+            external_url: 'https://leetcode.com/problems/two-sum/',
+            status: 'not_started',
+          }}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('link', { name: /leetcode \(exact\)/i })).toHaveAttribute(
+      'href',
+      'https://leetcode.com/problems/two-sum/'
+    );
+    expect(screen.getByRole('link', { name: /^coding ninjas$/i })).toHaveAttribute(
+      'href',
+      'https://www.naukri.com/code360/problems?search=Two%20Sum'
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^java$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /run offline/i }));
+
+    await waitFor(() => {
+      expect(postSpy).toHaveBeenCalledWith(
+        '/compiler/run',
+        expect.objectContaining({ language: 'java', question_id: 100 })
+      );
+      expect(screen.getByText(/hello from java! input: 42/i)).toBeInTheDocument();
     });
   });
 });

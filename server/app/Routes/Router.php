@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PrepOS\Routes;
 
 use PrepOS\Controllers\AuthController;
+use PrepOS\Controllers\CompilerController;
 use PrepOS\Controllers\DashboardController;
 use PrepOS\Controllers\DsaController;
 use PrepOS\Controllers\HealthController;
@@ -184,6 +185,16 @@ final class Router
 
             if ($method === 'PATCH' && preg_match('#^/api/dsa/questions/(\d+)$#', $path, $matches)) {
                 (new DsaController())->updateQuestion($request, (int) $matches[1]);
+                return;
+            }
+
+            if ($method === 'GET' && $path === '/api/compiler/status') {
+                (new CompilerController())->status();
+                return;
+            }
+
+            if ($method === 'POST' && $path === '/api/compiler/run') {
+                (new CompilerController())->run($request);
                 return;
             }
 

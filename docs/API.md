@@ -42,3 +42,7 @@ Response format:
 - `POST /api/dsa/questions` — Add personal questions (single payload or bulk CSV/Markdown/lines)
 - `PATCH /api/dsa/questions/{id}` — Update solve status, log attempt for streaks, and save personal notes
 
+## Implemented Offline Compiler Endpoints (Docker-Free Native Sandbox)
+- `GET /api/compiler/status` — Check live local compiler availability (`python`, `cpp`, `java`) from sandbox worker
+- `POST /api/compiler/run` — Execute Python, C++17, or Java code with stdin in isolated temp directory and optional attempt logging
+
