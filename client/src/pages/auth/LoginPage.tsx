@@ -107,7 +107,7 @@ export function LoginPage() {
   };
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center p-4 sm:p-6 lg:p-10 overflow-hidden bg-[#F7F8FC] text-[#172033]">
+    <div className="relative h-dvh w-screen overflow-hidden flex items-center justify-center p-4 sm:p-6 lg:px-10 lg:py-6 bg-[#F7F8FC] text-[#172033]">
       {/* Sharp workspace background photo */}
       <img
         src={landingImage}
@@ -122,36 +122,36 @@ export function LoginPage() {
         className="absolute inset-0 bg-gradient-to-b from-white/65 via-white/35 to-white/60"
       />
 
-      <div className="relative z-10 w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-[1.05fr_auto_0.95fr] items-center gap-8 lg:gap-10">
-        {/* LEFT COLUMN: Brand Header + Milo + Frosted Glass Login Box */}
-        <section className="flex flex-col items-center space-y-5">
-          <div className="text-center space-y-1.5">
+      <div className="relative z-10 w-full max-w-7xl h-full mx-auto grid grid-cols-1 lg:grid-cols-[1fr_1px_1fr] items-center gap-6 lg:gap-8">
+        {/* LEFT HALF: Centered Brand Header + Milo + Taller Frosted Glass Login Box */}
+        <section className="w-full h-full flex flex-col items-center justify-center space-y-4">
+          <div className="text-center space-y-1">
             <div className="inline-flex justify-center">
               <BrandLogo size="md" variant="light" />
             </div>
-            <h1 className="text-xl font-bold tracking-tight text-[#12165c]">
+            <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[#12165c]">
               Sign in to your workspace
             </h1>
           </div>
 
-          <div className="w-full flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-2">
+          <div className="w-full flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-1">
             {/* Milo perched right on the side of the login box */}
-            <div className="shrink-0 sm:-mr-3 z-20">
+            <div className="shrink-0 sm:-mr-2 z-20 hidden sm:block">
               <MiloMascot mood={miloMood} lookProgress={Math.min(1, identifierLength / 24)} />
             </div>
 
-            <div className="w-full max-w-sm space-y-3.5">
-              <div className="rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.16)] p-6">
+            <div className="w-full max-w-[380px] space-y-3">
+              <div className="rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.16)] px-6 py-8 sm:px-7 sm:py-9 min-h-[380px] flex flex-col justify-center">
                 <form
                   onSubmit={handleSubmit(onSubmit)}
-                  className="space-y-4 [&_label]:!text-[#1E293B] [&_label]:!font-semibold"
+                  className="space-y-5 [&_label]:!text-[#1E293B] [&_label]:!font-semibold"
                   noValidate
                 >
                   <Input
                     label="Email or Username"
                     placeholder="you@example.com or username"
                     autoComplete="username"
-                    className="!bg-white/65 backdrop-blur-md !text-[#0F172A] !border-white/85 placeholder:!text-[#64748B] focus:!border-[#12165c] focus:!ring-[#12165c]/20 [&+p]:!text-[#DC2626]"
+                    className="!py-3 !bg-white/65 backdrop-blur-md !text-[#0F172A] !border-white/85 placeholder:!text-[#64748B] focus:!border-[#12165c] focus:!ring-[#12165c]/20 [&+p]:!text-[#DC2626]"
                     error={errors.identifier?.message}
                     name={identifierField.name}
                     ref={identifierField.ref}
@@ -180,7 +180,7 @@ export function LoginPage() {
                       type={showPassword ? 'text' : 'password'}
                       placeholder="••••••••"
                       autoComplete="current-password"
-                      className="!bg-white/65 backdrop-blur-md !text-[#0F172A] !border-white/85 placeholder:!text-[#64748B] focus:!border-[#12165c] focus:!ring-[#12165c]/20 [&+p]:!text-[#DC2626]"
+                      className="!py-3 !bg-white/65 backdrop-blur-md !text-[#0F172A] !border-white/85 placeholder:!text-[#64748B] focus:!border-[#12165c] focus:!ring-[#12165c]/20 [&+p]:!text-[#DC2626]"
                       error={errors.password?.message}
                       name={passwordField.name}
                       ref={passwordField.ref}
@@ -194,14 +194,14 @@ export function LoginPage() {
                         setFocusedField('password');
                         setShowPassword((prev) => !prev);
                       }}
-                      className="absolute right-3 top-[30px] text-[#475569] hover:text-[#12165c] p-1"
+                      className="absolute right-3 top-[32px] text-[#475569] hover:text-[#12165c] p-1"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center justify-between text-xs pt-0.5">
                     <label className="inline-flex items-center gap-2 text-[#1E293B] font-medium cursor-pointer">
                       <input
                         type="checkbox"
@@ -217,7 +217,7 @@ export function LoginPage() {
 
                   <Button
                     type="submit"
-                    className="w-full !bg-[#12165c] hover:!bg-[#1b217a] !text-white shadow-lg shadow-[#12165c]/25"
+                    className="w-full !py-3 !bg-[#12165c] hover:!bg-[#1b217a] !text-white shadow-lg shadow-[#12165c]/25"
                     loading={isSubmitting}
                   >
                     Sign In
@@ -238,42 +238,44 @@ export function LoginPage() {
         {/* VERTICAL BARRIER */}
         <div
           aria-hidden="true"
-          className="h-px w-full lg:h-[460px] lg:w-px bg-gradient-to-r lg:bg-gradient-to-b from-transparent via-[#12165c]/25 to-transparent"
+          className="hidden lg:block w-px h-[min(520px,74dvh)] self-center bg-gradient-to-b from-transparent via-[#12165c]/30 to-transparent"
         />
 
-        {/* RIGHT COLUMN: Pointwise PrepOS Features */}
+        {/* RIGHT HALF: Centered Pointwise PrepOS Features */}
         <section
           aria-label="PrepOS features"
-          className="rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.14)] p-6 sm:p-7 space-y-5"
+          className="hidden lg:flex w-full h-full items-center justify-center"
         >
-          <div className="space-y-1.5">
-            <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold tracking-[0.16em] uppercase bg-[#12165c]/10 text-[#12165c]">
-              Personal Placement OS
-            </span>
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#12165c]">
-              Built for disciplined preparation
-            </h2>
-          </div>
+          <div className="w-full max-w-lg rounded-3xl bg-white/45 backdrop-blur-xl border border-white/75 ring-1 ring-[#12165c]/10 shadow-[0_24px_60px_rgba(18,22,92,0.14)] p-6 space-y-4">
+            <div className="space-y-1">
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold tracking-[0.16em] uppercase bg-[#12165c]/10 text-[#12165c]">
+                Personal Placement OS
+              </span>
+              <h2 className="text-xl font-bold tracking-tight text-[#12165c]">
+                Built for disciplined preparation
+              </h2>
+            </div>
 
-          <ul className="space-y-3">
-            {PREPOS_FEATURES.map((feat) => {
-              const Icon = feat.icon;
-              return (
-                <li
-                  key={feat.title}
-                  className="flex items-start gap-3.5 p-2.5 rounded-2xl bg-white/45 border border-white/70 hover:bg-white/65 transition-colors"
-                >
-                  <div className="mt-0.5 p-2 rounded-xl bg-[#12165c] text-white shrink-0 shadow-sm">
-                    <Icon className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-bold text-[#12165c] leading-snug">{feat.title}</h3>
-                    <p className="text-xs text-[#334155] leading-relaxed mt-0.5">{feat.detail}</p>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+            <ul className="space-y-2.5">
+              {PREPOS_FEATURES.map((feat) => {
+                const Icon = feat.icon;
+                return (
+                  <li
+                    key={feat.title}
+                    className="flex items-start gap-3 p-2.5 rounded-2xl bg-white/45 border border-white/70 hover:bg-white/65 transition-colors"
+                  >
+                    <div className="mt-0.5 p-2 rounded-xl bg-[#12165c] text-white shrink-0 shadow-sm">
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-bold text-[#12165c] leading-snug">{feat.title}</h3>
+                      <p className="text-xs text-[#334155] leading-snug mt-0.5">{feat.detail}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </section>
       </div>
     </div>
