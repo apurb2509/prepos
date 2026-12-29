@@ -126,7 +126,15 @@ export function LoginPage() {
                   }}
                 />
 
-                <div className="relative">
+                <div
+                  className="relative"
+                  onFocus={() => setFocusedField('password')}
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                      setFocusedField((prev) => (prev === 'password' ? 'none' : prev));
+                    }
+                  }}
+                >
                   <Input
                     label="Password"
                     type={showPassword ? 'text' : 'password'}
@@ -136,16 +144,16 @@ export function LoginPage() {
                     error={errors.password?.message}
                     name={passwordField.name}
                     ref={passwordField.ref}
-                    onFocus={() => setFocusedField('password')}
-                    onBlur={(e) => {
-                      passwordField.onBlur(e);
-                      setFocusedField((prev) => (prev === 'password' ? 'none' : prev));
-                    }}
+                    onBlur={passwordField.onBlur}
                     onChange={passwordField.onChange}
                   />
                   <button
                     type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
+                    onMouseDown={() => setFocusedField('password')}
+                    onClick={() => {
+                      setFocusedField('password');
+                      setShowPassword((prev) => !prev);
+                    }}
                     className="absolute right-3 top-[30px] text-[#475569] hover:text-[#12165c] p-1"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >

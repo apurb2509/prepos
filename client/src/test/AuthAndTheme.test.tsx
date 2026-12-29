@@ -78,6 +78,15 @@ describe('PrepOS Auth & Design System', () => {
 
     fireEvent.focus(screen.getByLabelText(/^password$/i));
     expect(milo).toHaveAttribute('data-milo-state', 'hiding_eyes');
+
+    const toggleBtn = screen.getByRole('button', { name: /show password/i });
+    fireEvent.blur(screen.getByLabelText(/^password$/i), { relatedTarget: toggleBtn });
+    fireEvent.click(toggleBtn);
+    expect(milo).toHaveAttribute('data-milo-state', 'hiding_eyes');
+
+    const hideBtn = screen.getByRole('button', { name: /hide password/i });
+    fireEvent.click(hideBtn);
+    expect(milo).toHaveAttribute('data-milo-state', 'hiding_eyes');
   });
 });
 
