@@ -1,6 +1,6 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { RegisterPage } from '../pages/auth/RegisterPage';
 import { useThemeStore } from '../store/themeStore';
@@ -93,6 +93,37 @@ describe('PrepOS Auth & Design System', () => {
     ).not.toBeInTheDocument();
     expect(screen.getByText(/daily 3-question dsa engine/i)).toBeInTheDocument();
     expect(screen.getByText(/three-day timed examinations/i)).toBeInTheDocument();
+  });
+
+  it('cycles through the 5 background images every 3.5 seconds', () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <MemoryRouter>
+          <LoginPage />
+        </MemoryRouter>
+      );
+
+      const images = screen.getAllByTestId('login-bg-image');
+      expect(images).toHaveLength(5);
+      expect(images[0]).toHaveAttribute('data-active', 'true');
+      expect(images[1]).toHaveAttribute('data-active', 'false');
+
+      act(() => {
+        vi.advanceTimersByTime(3500);
+      });
+
+      expect(images[0]).toHaveAttribute('data-active', 'false');
+      expect(images[1]).toHaveAttribute('data-active', 'true');
+
+      act(() => {
+        vi.advanceTimersByTime(3500);
+      });
+
+      expect(images[2]).toHaveAttribute('data-active', 'true');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
