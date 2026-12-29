@@ -148,54 +148,54 @@ export function Preloader() {
         transition: 'transform 750ms cubic-bezier(0.76, 0, 0.24, 1)',
       }}
     >
-      {/* Subtle minimalistic technical pattern backdrop */}
+      {/* Minimalistic technical pattern backdrop */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        {/* Soft corner mist */}
+        {/* Corner mist */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              'radial-gradient(circle at 0% 0%, rgba(99, 102, 241, 0.11), transparent 42%), radial-gradient(circle at 100% 100%, rgba(99, 102, 241, 0.11), transparent 42%)',
+              'radial-gradient(circle at 0% 0%, rgba(99, 102, 241, 0.22), transparent 46%), radial-gradient(circle at 100% 100%, rgba(99, 102, 241, 0.22), transparent 46%)',
           }}
         />
 
-        {/* Faint grid faded out around center */}
+        {/* Architectural grid faded softly around center */}
         <div
           className="absolute inset-0"
           style={{
             backgroundImage:
-              'linear-gradient(to right, rgba(79, 70, 229, 0.065) 1px, transparent 1px), linear-gradient(to bottom, rgba(79, 70, 229, 0.065) 1px, transparent 1px)',
+              'linear-gradient(to right, rgba(79, 70, 229, 0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(79, 70, 229, 0.14) 1px, transparent 1px)',
             backgroundSize: '64px 64px',
-            maskImage: 'radial-gradient(circle at 50% 50%, transparent 22%, black 82%)',
-            WebkitMaskImage: 'radial-gradient(circle at 50% 50%, transparent 22%, black 82%)',
+            maskImage: 'radial-gradient(circle at 50% 50%, transparent 12%, black 68%)',
+            WebkitMaskImage: 'radial-gradient(circle at 50% 50%, transparent 12%, black 68%)',
           }}
         />
 
         {/* Top-left concentric arcs */}
         <svg
-          className="absolute -top-12 -left-12 w-80 h-80 sm:w-[420px] sm:h-[420px]"
+          className="absolute -top-12 -left-12 w-80 h-80 sm:w-[440px] sm:h-[440px]"
           viewBox="0 0 400 400"
           fill="none"
         >
-          <circle cx="40" cy="40" r="190" stroke="#12165c" strokeOpacity="0.08" strokeWidth="1" />
-          <circle cx="40" cy="40" r="225" stroke="#4F46E5" strokeOpacity="0.12" strokeWidth="1.2" />
-          <circle cx="40" cy="40" r="260" stroke="#12165c" strokeOpacity="0.06" strokeWidth="1" />
-          <circle cx="40" cy="40" r="295" stroke="#4F46E5" strokeOpacity="0.05" strokeWidth="1" />
+          <circle cx="40" cy="40" r="190" stroke="#12165c" strokeOpacity="0.18" strokeWidth="1.25" />
+          <circle cx="40" cy="40" r="225" stroke="#4F46E5" strokeOpacity="0.3" strokeWidth="1.5" />
+          <circle cx="40" cy="40" r="260" stroke="#12165c" strokeOpacity="0.16" strokeWidth="1.25" />
+          <circle cx="40" cy="40" r="295" stroke="#4F46E5" strokeOpacity="0.12" strokeWidth="1" />
         </svg>
 
         {/* Bottom-right concentric arcs */}
         <svg
-          className="absolute -bottom-12 -right-12 w-80 h-80 sm:w-[420px] sm:h-[420px]"
+          className="absolute -bottom-12 -right-12 w-80 h-80 sm:w-[440px] sm:h-[440px]"
           viewBox="0 0 400 400"
           fill="none"
         >
-          <circle cx="360" cy="360" r="190" stroke="#12165c" strokeOpacity="0.08" strokeWidth="1" />
-          <circle cx="360" cy="360" r="225" stroke="#4F46E5" strokeOpacity="0.12" strokeWidth="1.2" />
-          <circle cx="360" cy="360" r="260" stroke="#12165c" strokeOpacity="0.06" strokeWidth="1" />
-          <circle cx="360" cy="360" r="295" stroke="#4F46E5" strokeOpacity="0.05" strokeWidth="1" />
+          <circle cx="360" cy="360" r="190" stroke="#12165c" strokeOpacity="0.18" strokeWidth="1.25" />
+          <circle cx="360" cy="360" r="225" stroke="#4F46E5" strokeOpacity="0.3" strokeWidth="1.5" />
+          <circle cx="360" cy="360" r="260" stroke="#12165c" strokeOpacity="0.16" strokeWidth="1.25" />
+          <circle cx="360" cy="360" r="295" stroke="#4F46E5" strokeOpacity="0.12" strokeWidth="1" />
         </svg>
 
-        {/* Top-right subtle 5x3 dot grid */}
+        {/* Top-right 5x3 dot grid */}
         <svg className="absolute top-12 right-12 sm:top-16 sm:right-20 w-24 h-14" viewBox="0 0 100 56" fill="none">
           {[0, 1, 2].map((row) =>
             [0, 1, 2, 3, 4].map((col) => (
@@ -203,15 +203,15 @@ export function Preloader() {
                 key={`tr-${row}-${col}`}
                 cx={8 + col * 21}
                 cy={8 + row * 20}
-                r="2"
+                r="2.3"
                 fill="#4F46E5"
-                fillOpacity="0.22"
+                fillOpacity="0.45"
               />
             ))
           )}
         </svg>
 
-        {/* Bottom-left subtle 5x3 dot grid */}
+        {/* Bottom-left 5x3 dot grid */}
         <svg className="absolute bottom-12 left-12 sm:bottom-16 sm:left-20 w-24 h-14" viewBox="0 0 100 56" fill="none">
           {[0, 1, 2].map((row) =>
             [0, 1, 2, 3, 4].map((col) => (
@@ -219,26 +219,26 @@ export function Preloader() {
                 key={`bl-${row}-${col}`}
                 cx={8 + col * 21}
                 cy={8 + row * 20}
-                r="2"
+                r="2.3"
                 fill="#4F46E5"
-                fillOpacity="0.22"
+                fillOpacity="0.45"
               />
             ))
           )}
         </svg>
 
-        {/* Minimalist peripheral hairline accents */}
+        {/* Peripheral hairline accents */}
         <div
-          className="hidden sm:block absolute top-[19%] right-[28%] w-36 h-[1.5px]"
-          style={{ background: 'linear-gradient(90deg, transparent, rgba(79,70,229,0.35), transparent)' }}
+          className="hidden sm:block absolute top-[19%] right-[28%] w-40 h-[2px] rounded-full"
+          style={{ background: 'linear-gradient(90deg, transparent, rgba(79,70,229,0.65), transparent)' }}
         />
         <div
-          className="hidden sm:block absolute top-[48%] left-[4%] w-24 h-[1.5px]"
-          style={{ background: 'linear-gradient(90deg, rgba(79,70,229,0.35), transparent)' }}
+          className="hidden sm:block absolute top-[48%] left-[4%] w-28 h-[2px] rounded-full"
+          style={{ background: 'linear-gradient(90deg, rgba(79,70,229,0.65), transparent)' }}
         />
         <div
-          className="hidden sm:block absolute bottom-[22%] right-[19%] w-28 h-[1.5px]"
-          style={{ background: 'linear-gradient(90deg, transparent, rgba(79,70,229,0.3), transparent)' }}
+          className="hidden sm:block absolute bottom-[22%] right-[19%] w-32 h-[2px] rounded-full"
+          style={{ background: 'linear-gradient(90deg, transparent, rgba(79,70,229,0.58), transparent)' }}
         />
       </div>
 
