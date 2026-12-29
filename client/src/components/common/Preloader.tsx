@@ -6,6 +6,46 @@ const TARGET_TEXT = 'PrepOS.';
 const TAGLINE_TEXT = 'Prepare · Practice · Perform';
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*+=-/<>';
 
+function buildAbruptTypeSchedule(text: string, startMs: number): number[] {
+  // Explicit per-character delays (ms) so every individual word ("Prepare", "Practice", "Perform")
+  // types with crisp bursts and unmistakable mid-word pauses/abruptions.
+  const wordPatterns: Record<string, number[]> = {
+    Prepare: [30, 22, 175, 24, 19, 140, 24],
+    Practice: [95, 22, 20, 185, 25, 18, 135, 22],
+    Perform: [105, 20, 170, 24, 21, 145, 22],
+  };
+
+  const times: number[] = [];
+  let cursor = startMs;
+  let i = 0;
+
+  while (i < text.length) {
+    if (text[i] === ' ' || text[i] === '·') {
+      cursor += text[i] === '·' ? 190 : 75;
+      times.push(cursor);
+      i++;
+      continue;
+    }
+
+    let end = i;
+    while (end < text.length && text[end] !== ' ' && text[end] !== '·') {
+      end++;
+    }
+    const word = text.slice(i, end);
+    const pattern = wordPatterns[word];
+
+    for (let j = 0; j < word.length; j++) {
+      const base = pattern?.[j] ?? (j === 2 ? 170 : 24);
+      const jitter = (Math.random() - 0.5) * 16;
+      cursor += Math.max(14, base + jitter);
+      times.push(cursor);
+    }
+    i = end;
+  }
+
+  return times;
+}
+
 export function Preloader() {
   const { initialized } = useAuthStore();
   const { phase, setPhase } = usePreloaderStore();
@@ -35,8 +75,8 @@ export function Preloader() {
 
     const startTime = performance.now();
     const decodeDuration = 1900;
-    const typeDelay = 420;
-    const typeDuration = 1400;
+    const typeSchedule = buildAbruptTypeSchedule(TAGLINE_TEXT, 360);
+    const totalTypeEnd = typeSchedule[typeSchedule.length - 1] ?? 1800;
     let frameId = 0;
 
     const step = (now: number) => {
@@ -54,11 +94,13 @@ export function Preloader() {
       }
       setChars(next);
 
-      const typeElapsed = Math.max(0, elapsed - typeDelay);
-      const typeProgress = Math.min(1, typeElapsed / typeDuration);
-      setTypedCount(Math.floor(typeProgress * TAGLINE_TEXT.length));
+      let typed = 0;
+      while (typed < typeSchedule.length && elapsed >= typeSchedule[typed]) {
+        typed++;
+      }
+      setTypedCount(typed);
 
-      if (progress < 1 || typeProgress < 1) {
+      if (progress < 1 || elapsed < totalTypeEnd) {
         frameId = requestAnimationFrame(step);
       } else {
         setChars(TARGET_TEXT.split(''));
@@ -117,13 +159,13 @@ export function Preloader() {
         >
           {chars.map((char, idx) => {
             const isPeriod = idx === TARGET_TEXT.length - 1;
-            const isIndigo = idx >= 4;
+            const isAccent = idx >= 4;
             return (
               <span
                 key={idx}
                 className={`inline-block text-center ${
                   isPeriod ? 'w-[0.32em]' : 'w-[0.6em]'
-                } ${isIndigo ? 'text-[#3730A3]' : 'text-[#0F172A]'}`}
+                } ${isAccent ? 'text-[#12165c]' : 'text-[#0F172A]'}`}
               >
                 {char}
               </span>
@@ -133,13 +175,13 @@ export function Preloader() {
 
         <p
           data-testid="prepos-tagline-typewriter"
-          className="mt-10 sm:mt-14 min-h-[1.75rem] text-sm sm:text-base font-sans font-semibold tracking-[0.22em] uppercase text-[#3730A3]"
+          className="mt-10 sm:mt-14 min-h-[1.75rem] text-sm sm:text-base font-sans font-semibold tracking-[0.22em] uppercase text-[#12165c]"
         >
           <span>{typedTagline}</span>
           {typedCount > 0 && (
             <span
               aria-hidden="true"
-              className={`inline-block w-[2px] h-[1.1em] ml-1 align-middle bg-[#3730A3] ${
+              className={`inline-block w-[2px] h-[1.1em] ml-1 align-middle bg-[#12165c] ${
                 isTyping ? 'opacity-100' : 'animate-pulse'
               }`}
             />

@@ -26,7 +26,7 @@ export function BrandLogo({
         } ${
           isDark
             ? 'bg-[#638BFF]/15 border-[#638BFF]/40 text-[#638BFF]'
-            : 'bg-[#4F46E5]/10 border-[#4F46E5]/25 text-[#4F46E5]'
+            : 'bg-[#12165c]/10 border-[#12165c]/25 text-[#12165c]'
         }`}
       >
         <Terminal className={isLg ? 'w-7 h-7' : 'w-5 h-5'} />
@@ -38,7 +38,7 @@ export function BrandLogo({
         } font-mono`}
       >
         <span className={isDark ? 'text-[#F8FAFC]' : 'text-[#172033]'}>{prepPart}</span>
-        <span className={isDark ? 'text-[#818CF8]' : 'text-[#3730A3]'}>
+        <span className={isDark ? 'text-[#818CF8]' : 'text-[#12165c]'}>
           {osPart}
         </span>
       </span>
