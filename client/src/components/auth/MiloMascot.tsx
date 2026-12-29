@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-export type MiloMood = 'greeting' | 'watching' | 'hiding_eyes' | 'sad';
+export type MiloMood = 'greeting' | 'watching' | 'hiding_eyes' | 'sad' | 'cheering';
 
 interface MiloMascotProps {
   mood: MiloMood;
@@ -18,6 +18,7 @@ export function MiloMascot({
   const isWatching = mood === 'watching';
   const isHiding = mood === 'hiding_eyes';
   const isSad = mood === 'sad';
+  const isCheering = mood === 'cheering';
   const isGreeting = mood === 'greeting';
 
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -28,7 +29,8 @@ export function MiloMascot({
   const [isDragging, setIsDragging] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
 
-  const shouldWave = hoverWaveOnly ? isHovered : isGreeting;
+  const shouldWave = hoverWaveOnly ? isHovered && !isCheering && !isSad : isGreeting;
+  const showHoverBubble = hoverWaveOnly && (isHovered || isCheering || isSad);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (dragOriginRef.current) {
@@ -84,7 +86,7 @@ export function MiloMascot({
   return (
     <div
       data-testid="milo-mascot"
-      data-milo-state={hoverWaveOnly ? (isHovered ? 'waving' : 'idle') : mood}
+      data-milo-state={hoverWaveOnly ? (isCheering ? 'cheering' : isSad ? 'sad' : isHovered ? 'waving' : 'idle') : mood}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       className="relative flex flex-col items-center select-none"
@@ -95,7 +97,7 @@ export function MiloMascot({
           hoverWaveOnly ? 'absolute -top-7 left-1/2 -translate-x-1/2 z-20 pointer-events-none' : 'relative mb-1.5'
         } px-3.5 py-1.5 rounded-2xl bg-white/90 backdrop-blur-md border border-white/95 shadow-[0_10px_28px_rgba(18,22,92,0.16)] transition-all duration-300 ${
           hoverWaveOnly
-            ? isHovered
+            ? showHoverBubble
               ? 'opacity-100 scale-100 translate-y-0'
               : 'opacity-0 scale-90 translate-y-1'
             : isHiding
@@ -104,15 +106,19 @@ export function MiloMascot({
         }`}
       >
         <p className="text-xs font-semibold text-[#12165c] whitespace-nowrap">
-          {hoverWaveOnly
-            ? 'Hi!'
-            : isHiding
-              ? 'Eyes covered!'
-              : isSad
-                ? 'Check the red box!'
-                : isWatching
-                  ? 'Watching you type...'
-                  : "Hey, I'm Milo!"}
+          {isCheering
+            ? 'Yay!'
+            : isSad && hoverWaveOnly
+              ? 'Oh no...'
+              : hoverWaveOnly
+                ? 'Hi!'
+                : isHiding
+                  ? 'Eyes covered!'
+                  : isSad
+                    ? 'Check the red box!'
+                    : isWatching
+                      ? 'Watching you type...'
+                      : "Hey, I'm Milo!"}
         </p>
         <span
           aria-hidden="true"
@@ -330,6 +336,11 @@ export function MiloMascot({
                   <path d="M84 88 Q96 94 108 88" />
                   <path d="M132 88 Q144 94 156 88" />
                 </g>
+              ) : isCheering ? (
+                <g stroke="#FEF08A" strokeWidth="4" strokeLinecap="round" fill="none">
+                  <path d="M84 90 Q96 76 108 90" />
+                  <path d="M132 90 Q144 76 156 90" />
+                </g>
               ) : (
                 <g>
                   {/* Sad worried eyebrows */}
@@ -368,11 +379,13 @@ export function MiloMascot({
                     ? 'M112 109 Q120 106 128 109'
                     : isSad
                       ? 'M105 113 Q120 103 135 113'
-                      : isWatching
-                        ? 'M110 108 Q120 115 130 108'
-                        : 'M108 106 Q120 116 132 106'
+                      : isCheering
+                        ? 'M104 104 Q120 122 136 104'
+                        : isWatching
+                          ? 'M110 108 Q120 115 130 108'
+                          : 'M108 106 Q120 116 132 106'
                 }
-                stroke={isSad ? '#FCA5A5' : '#C7D2FE'}
+                stroke={isSad ? '#FCA5A5' : isCheering ? '#FEF08A' : '#C7D2FE'}
                 strokeWidth="3"
                 strokeLinecap="round"
                 fill="none"
@@ -396,9 +409,11 @@ export function MiloMascot({
                   transformOrigin: '62px 152px',
                   transform: isHiding
                     ? 'translate(9px, -7px) rotate(-154deg)'
-                    : isWatching
-                      ? 'rotate(-14deg)'
-                      : 'rotate(8deg)',
+                    : isCheering
+                      ? 'rotate(148deg)'
+                      : isWatching
+                        ? 'rotate(-14deg)'
+                        : 'rotate(8deg)',
                   transition: 'transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1)',
                 }}
               >
@@ -422,9 +437,11 @@ export function MiloMascot({
                   transformOrigin: '178px 152px',
                   transform: isHiding
                     ? 'translate(-9px, -7px) rotate(154deg)'
-                    : isWatching
-                      ? 'rotate(16deg)'
-                      : undefined,
+                    : isCheering
+                      ? 'rotate(-148deg)'
+                      : isWatching
+                        ? 'rotate(16deg)'
+                        : undefined,
                   animation: shouldWave ? 'miloWave 1.3s ease-in-out infinite' : undefined,
                   transition: 'transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1)',
                 }}

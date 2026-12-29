@@ -113,6 +113,7 @@ export function DashboardPage() {
 
   const { isOnline, enqueue } = useOfflineStore();
   const authUser = useAuthStore((s) => s.user);
+  const miloReaction = useCoinStore((s) => s.miloMood);
   const pushToast = useToastStore((s) => s.push);
 
   const loadDashboard = async () => {
@@ -184,13 +185,20 @@ export function DashboardPage() {
 
     if (!isOnline) {
       enqueue('toggle_task', { taskId });
+      const toggledItem = optimisticTasks.find((t) => t.id === taskId);
+      useCoinStore.getState().triggerMiloMood(toggledItem?.is_completed === 1 ? 'cheering' : 'sad');
       pushToast({ variant: 'info', title: 'Saved offline', description: 'Will sync when reconnected.' });
       return;
     }
 
     try {
       const res = await api.patch(`/dashboard/tasks/${taskId}/toggle`);
-      useCoinStore.getState().syncFromPayload(res.data?.data?.pos_coins);
+      const posCoins = res.data?.data?.pos_coins;
+      useCoinStore.getState().syncFromPayload(posCoins);
+      if (!posCoins?.newly_awarded?.length) {
+        const toggledItem = optimisticTasks.find((t) => t.id === taskId);
+        useCoinStore.getState().triggerMiloMood(toggledItem?.is_completed === 1 ? 'cheering' : 'sad');
+      }
     } catch {
       pushToast({ variant: 'error', title: 'Could not update task' });
       void loadDashboard();
@@ -447,9 +455,19 @@ export function DashboardPage() {
           )}
         </div>
 
-        {/* Right Side: Interactive Milo Bot (hover to wave Hi!) */}
+        {/* Right Side: Interactive Milo Bot (hover to wave Hi!, cheers on coins/tasks, sad on untick/loss) */}
         <div className="relative z-10 hidden sm:flex items-end justify-center lg:ml-auto shrink-0 pr-1 translate-y-3">
-          <MiloMascot mood="greeting" compact hoverWaveOnly />
+          <MiloMascot
+            mood={
+              miloReaction === 'cheering'
+                ? 'cheering'
+                : miloReaction === 'sad'
+                  ? 'sad'
+                  : 'greeting'
+            }
+            compact
+            hoverWaveOnly
+          />
         </div>
       </div>
 

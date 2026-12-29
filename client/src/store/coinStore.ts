@@ -22,19 +22,35 @@ interface CoinState {
   balance: number;
   loaded: boolean;
   awards: CoinAwardEvent[];
+  miloMood: 'idle' | 'cheering' | 'sad';
   setBalance: (balance: number) => void;
+  triggerMiloMood: (mood: 'cheering' | 'sad', durationMs?: number) => void;
   pushAward: (amount: number, reason: string, category?: string) => void;
   dismissAward: (id: string) => void;
   syncFromPayload: (payload?: PosCoinsPayload | null) => void;
   fetchBalance: () => Promise<void>;
 }
 
+let miloResetTimer: number | null = null;
+
 export const useCoinStore = create<CoinState>((set, get) => ({
   balance: 0,
   loaded: false,
   awards: [],
+  miloMood: 'idle',
 
   setBalance: (balance) => set({ balance, loaded: true }),
+
+  triggerMiloMood: (mood, durationMs = 3200) => {
+    if (miloResetTimer !== null) {
+      window.clearTimeout(miloResetTimer);
+    }
+    set({ miloMood: mood });
+    miloResetTimer = window.setTimeout(() => {
+      miloResetTimer = null;
+      set({ miloMood: 'idle' });
+    }, durationMs);
+  },
 
   pushAward: (amount, reason, category = 'reward') => {
     if (amount === 0) return;
@@ -42,6 +58,8 @@ export const useCoinStore = create<CoinState>((set, get) => ({
     set((state) => ({
       awards: [...state.awards, { id, amount, category, reason }],
     }));
+
+    get().triggerMiloMood(amount > 0 ? 'cheering' : 'sad');
 
     window.setTimeout(() => {
       get().dismissAward(id);
