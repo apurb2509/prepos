@@ -3,10 +3,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Eye, EyeOff, Terminal } from 'lucide-react';
+import { Eye, EyeOff, Moon, Sun, Monitor } from 'lucide-react';
+import landingImage from '../../images/landing_page.jpg';
 import { api, ensureCsrfToken } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
+import { useThemeStore } from '../../store/themeStore';
+import { usePreloaderStore } from '../../store/preloaderStore';
 import { useToastStore } from '../../store/toastStore';
+import { BrandLogo } from '../../components/common/BrandLogo';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { Input } from '../../components/common/Input';
@@ -22,8 +26,18 @@ type LoginValues = z.infer<typeof loginSchema>;
 export function LoginPage() {
   const navigate = useNavigate();
   const setSessionData = useAuthStore((s) => s.setSessionData);
+  const { preference, setTheme } = useThemeStore();
+  const preloaderPhase = usePreloaderStore((s) => s.phase);
   const pushToast = useToastStore((s) => s.push);
   const [showPassword, setShowPassword] = useState(false);
+
+  const cycleTheme = () => {
+    const order: Array<'dark' | 'light' | 'system'> = ['dark', 'light', 'system'];
+    setTheme(order[(order.indexOf(preference) + 1) % order.length]);
+  };
+
+  const ThemeIcon = preference === 'dark' ? Moon : preference === 'light' ? Sun : Monitor;
+  const hideDockedBrand = preloaderPhase === 'scrambling' || preloaderPhase === 'docking';
 
   const {
     register,
@@ -51,19 +65,50 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-app flex items-center justify-center p-4">
-      <div className="w-full max-w-md space-y-6">
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-primary/15 border border-primary/30 text-primary">
-            <Terminal className="w-6 h-6" />
+    <div className="relative min-h-screen flex items-center justify-center p-4 overflow-hidden bg-app">
+      {/* Login background photo from client/src/images/landing_page.jpg */}
+      <img
+        src={landingImage}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full object-cover object-center scale-[1.01]"
+      />
+
+      {/* Theme-relevant overlay scrim */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-br from-[#F7F8FC]/88 via-[#F7F8FC]/80 to-[#E5E7EB]/90 dark:from-[#0B1120]/88 dark:via-[#0B1120]/78 dark:to-[#111827]/92 backdrop-blur-[2px]"
+      />
+
+      {/* Quick theme switcher */}
+      <button
+        type="button"
+        onClick={cycleTheme}
+        title={`Theme: ${preference} (click to switch)`}
+        className="absolute top-4 right-4 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-card/85 backdrop-blur-md border border-subtle text-xs font-medium text-muted hover:text-main shadow-sm"
+      >
+        <ThemeIcon className="w-3.5 h-3.5" />
+        <span className="capitalize">{preference}</span>
+      </button>
+
+      <div className="relative z-10 w-full max-w-md space-y-6">
+        {/* Brand header docked above the login card */}
+        <div className="text-center space-y-2.5">
+          <div
+            data-prepos-brand-anchor
+            className={`inline-flex justify-center transition-opacity duration-200 ${
+              hideDockedBrand ? 'opacity-0' : 'opacity-100'
+            }`}
+          >
+            <BrandLogo size="md" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-main">Sign in to PrepOS</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-main">Sign in to your workspace</h1>
           <p className="text-sm text-muted">
             Prepare with purpose. Practice with discipline. Perform with confidence.
           </p>
         </div>
 
-        <Card>
+        <Card className="bg-card/95 backdrop-blur-md shadow-xl">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             <Input
               label="Email or Username"
@@ -122,4 +167,3 @@ export function LoginPage() {
     </div>
   );
 }
-

@@ -5,6 +5,7 @@ import { useThemeStore } from './store/themeStore';
 import { useOfflineStore } from './store/offlineStore';
 import { useToastStore } from './store/toastStore';
 import { AppShell } from './components/layout/AppShell';
+import { Preloader } from './components/common/Preloader';
 import { ToastContainer } from './components/common/ToastContainer';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { LoginPage } from './pages/auth/LoginPage';
@@ -56,6 +57,7 @@ export function App() {
 
   return (
     <BrowserRouter>
+      <Preloader />
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />

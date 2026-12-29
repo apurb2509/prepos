@@ -1,11 +1,16 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
+import { usePreloaderStore } from '../store/preloaderStore';
 import { Skeleton } from '../components/common/Skeleton';
 
 export function ProtectedRoute() {
   const { user, initialized } = useAuthStore();
+  const preloaderPhase = usePreloaderStore((s) => s.phase);
 
   if (!initialized) {
+    if (preloaderPhase !== 'done') {
+      return null;
+    }
     return (
       <div className="min-h-screen bg-app p-8 space-y-4">
         <Skeleton className="h-10 w-48" />
@@ -24,4 +29,3 @@ export function ProtectedRoute() {
 
   return <Outlet />;
 }
-
