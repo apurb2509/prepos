@@ -102,7 +102,7 @@ export function App() {
                 <ModulePlaceholderPage
                   title="Competitive Programming Contests"
                   phase="Phase 3 — Exams & CP"
-                  description="Isolated Piston execution, custom contests, scoreboards, and privacy-aware opt-in integrity signals."
+                  description="Sandboxed code execution, custom contests, scoreboards, and privacy-aware opt-in integrity signals."
                 />
               }
             />

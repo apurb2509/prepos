@@ -59,8 +59,7 @@ Use an entirely free and open-source technology stack. Do not introduce paid Saa
 - Database migrations and seed scripts
 
 ### Code execution
-- Self-hosted Piston API or another free, open-source code execution engine.
-- Docker-based isolated execution.
+- Native OS-level isolated code execution runner (no Docker required; e.g., `isolate` / Bubblewrap `bwrap` on Linux or dedicated unprivileged sandbox worker with strict CPU, memory, and timeout limits).
 - Support Java, Python and C++.
 - Strict execution time and memory limits.
 
@@ -164,7 +163,6 @@ PrepOS/
 │   └── .env.example
 │
 ├── compiler/
-│   ├── docker-compose.yml
 │   ├── configuration/
 │   └── README.md
 │
@@ -177,8 +175,7 @@ PrepOS/
 │
 ├── scripts/
 ├── .gitignore
-├── README.md
-└── docker-compose.yml
+└── README.md
 ```
 
 Keep every module inside its appropriate directory. Do not create unnecessary duplicate files, oversized components, monolithic PHP files, or a single file containing the entire application.
@@ -727,7 +724,7 @@ Support only:
 Use an isolated execution service.
 
 Requirements:
-- Docker containers.
+- Native OS-level process isolation (Bubblewrap / `isolate` / unprivileged sandbox worker — no Docker).
 - CPU limits.
 - Memory limits.
 - Execution timeout.
@@ -1515,7 +1512,7 @@ Provide:
 2. Environment variable templates.
 3. Database migrations.
 4. Database seed scripts.
-5. Docker Compose configuration.
+5. Native local setup & process sandbox configuration (no Docker).
 6. Local development instructions.
 7. Cron configuration.
 8. Compiler setup instructions.

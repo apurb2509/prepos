@@ -1,6 +1,6 @@
 # PrepOS Deployment Guide
 
-PrepOS is designed to run on any free/self-hosted VPS, home server, or local machine with PHP 8.2+, MySQL/MariaDB, Node.js (for building static client assets), and Docker (for Piston).
+PrepOS is designed to run on any free/self-hosted VPS, home server, or local machine with **PHP 8.2+**, **MySQL/MariaDB** (native or free managed MySQL), and **Node.js** (for building static client assets) — no Docker required.
 
 ## Production Build
 1. Build frontend: `cd client && npm ci && npm run build`
@@ -9,4 +9,3 @@ PrepOS is designed to run on any free/self-hosted VPS, home server, or local mac
 4. Run `php server/database/migrate.php`.
 5. Register cron execution every minute:
    `* * * * * php /path/to/prepos/server/cron/run.php >> /path/to/prepos/server/storage/logs/cron.log 2>&1`
-

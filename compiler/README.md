@@ -1,25 +1,15 @@
-# PrepOS Isolated Compiler Service
+# PrepOS Isolated Compiler Service (Docker-Free)
 
-PrepOS uses a self-hosted **Piston** instance inside Docker so user-submitted Java, Python, and C++ code never executes on the PHP server.
+PrepOS executes user-submitted **Java**, **Python**, and **C++** code in an isolated native sandbox process (never directly inside the PHP web server process and without requiring Docker).
 
-## Start the Compiler
+## Runtime Requirements
+Install standard open-source compilers/runtimes on the execution host:
+- **Python 3.12+** (`python3` / `python`)
+- **GCC / G++ 10+** (`g++`)
+- **OpenJDK 17+** (`javac`, `java`)
 
-```bash
-docker compose up -d
-```
+## Sandbox Isolation Strategy
+- **Linux**: Isolate each execution using `isolate` or Bubblewrap (`bwrap`) + `prlimit` / `ulimit` (unprivileged user, read-only rootfs, private temp workdir, network disabled, strict CPU/wall-clock timeout and memory cap).
+- **Windows (Dev)**: Dedicated unprivileged worker process with restricted temporary directory, process-tree termination on timeout, and output size cap (`64 KB`).
 
-## Install Required Runtimes (Python, C++, Java)
-
-Once Piston is running on `http://localhost:2000`, install the three supported runtimes via Piston's package API:
-
-```bash
-curl -X POST http://localhost:2000/api/v2/packages -H "Content-Type: application/json" -d '{"language":"python","version":"3.12.0"}'
-curl -X POST http://localhost:2000/api/v2/packages -H "Content-Type: application/json" -d '{"language":"gcc","version":"10.2.0"}'
-curl -X POST http://localhost:2000/api/v2/packages -H "Content-Type: application/json" -d '{"language":"java","version":"15.0.2"}'
-```
-
-Verify available runtimes:
-```bash
-curl http://localhost:2000/api/v2/runtimes
-```
-
+Runtime limits and defaults are documented in [configuration/runtimes.json](configuration/runtimes.json).
