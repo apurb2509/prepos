@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+client/node_modules/
+server/vendor/
+
+# Build outputs
+client/dist/
+client/dist-ssr/
+client/dev-dist/
+*.local
+
+# Environment files
+.env
+.env.*
+!.env.example
+client/.env
+client/.env.*
+!client/.env.example
+server/.env
+server/.env.*
+!server/.env.example
+
+# Server runtime & user data
+server/storage/logs/*
+!server/storage/logs/.gitkeep
+server/storage/uploads/*
+!server/storage/uploads/.gitkeep
+server/storage/backups/*
+!server/storage/backups/.gitkeep
+compiler/data/*
+!compiler/data/.gitkeep
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Testing & coverage
+coverage/
+client/coverage/
+.phpunit.result.cache
+

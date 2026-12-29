@@ -1,0 +1,32 @@
+{
+  "languages": [
+    {
+      "name": "python",
+      "version": "3.12.0",
+      "runtime": "python",
+      "time_limit_ms": 3000,
+      "memory_limit_bytes": 268435456
+    },
+    {
+      "name": "c++",
+      "version": "10.2.0",
+      "runtime": "gcc",
+      "time_limit_ms": 2000,
+      "memory_limit_bytes": 268435456
+    },
+    {
+      "name": "java",
+      "version": "15.0.2",
+      "runtime": "java",
+      "time_limit_ms": 3000,
+      "memory_limit_bytes": 536870912
+    }
+  ],
+  "limits": {
+    "max_compile_timeout_ms": 10000,
+    "max_run_timeout_ms": 5000,
+    "max_output_bytes": 65536,
+    "max_concurrent_jobs": 4
+  }
+}
+
