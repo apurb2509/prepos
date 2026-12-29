@@ -304,7 +304,8 @@ export function LoginPage({ initialMode = 'login' }: LoginPageProps) {
         'there';
       pushToast({
         variant: 'success',
-        title: `Welcome back, ${displayName}! Good luck for your preparation!`,
+        title: `Welcome back, ${displayName}!`,
+        description: 'Good luck on your preparation!',
       });
       navigate('/home');
     } catch (err: unknown) {
