@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PrepOS\Routes;
 
 use PrepOS\Controllers\AuthController;
+use PrepOS\Controllers\CoinController;
 use PrepOS\Controllers\CompilerController;
 use PrepOS\Controllers\ContestController;
 use PrepOS\Controllers\DashboardController;
@@ -274,6 +275,11 @@ final class Router
 
             if ($method === 'POST' && $path === '/api/notifications/read-all') {
                 (new NotificationController())->markAllRead($request);
+                return;
+            }
+
+            if ($method === 'GET' && $path === '/api/coins') {
+                (new CoinController())->index($request);
                 return;
             }
 

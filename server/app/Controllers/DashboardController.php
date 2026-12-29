@@ -9,14 +9,24 @@ use PrepOS\Helpers\Response;
 use PrepOS\Helpers\Security;
 use PrepOS\Repositories\DashboardRepository;
 use PrepOS\Services\DashboardService;
+use PrepOS\Services\PosCoinService;
 
 final class DashboardController
 {
     public function index(Request $request): void
     {
         $user = $request->authUser;
+        $userId = (int) $user['id'];
         $service = new DashboardService();
-        $overview = $service->getOverview((int) $user['id'], (string) $user['full_name']);
+        $overview = $service->getOverview($userId, (string) $user['full_name']);
+
+        $coinSvc = new PosCoinService();
+        $dailyAward = $coinSvc->awardDailyLogin($userId, (string) ($overview['welcome']['timezone'] ?? 'Asia/Kolkata'));
+        $overview['pos_coins'] = [
+            'balance' => $coinSvc->getBalance($userId),
+            'newly_awarded' => $dailyAward !== null ? [$dailyAward] : [],
+        ];
+
         Response::json(true, $overview);
     }
 
@@ -55,13 +65,31 @@ final class DashboardController
 
     public function toggleTask(Request $request, int $taskId): void
     {
-        $task = (new DashboardRepository())->toggleTask((int) $request->authUser['id'], $taskId);
+        $userId = (int) $request->authUser['id'];
+        $task = (new DashboardRepository())->toggleTask($userId, $taskId);
         if ($task === null) {
             Response::json(false, null, 'Task not found.', 404);
             return;
         }
 
-        Response::json(true, ['task' => $task], 'Task updated.');
+        $coinSvc = new PosCoinService();
+        $awarded = [];
+        if ((int) ($task['is_completed'] ?? 0) === 1) {
+            $awarded = $coinSvc->awardDailyTaskCompleted(
+                $userId,
+                $taskId,
+                (string) ($task['title'] ?? 'Task'),
+                (string) ($task['due_date'] ?? date('Y-m-d'))
+            );
+        }
+
+        Response::json(true, [
+            'task' => $task,
+            'pos_coins' => [
+                'balance' => $coinSvc->getBalance($userId),
+                'newly_awarded' => $awarded,
+            ],
+        ], 'Task updated.');
     }
 }
 

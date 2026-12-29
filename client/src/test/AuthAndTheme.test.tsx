@@ -419,6 +419,10 @@ describe('PrepOS Auth & Design System', () => {
     expect(screen.getByText('@riya_dev')).toBeInTheDocument();
     const menuItems = screen.getAllByRole('menuitem');
     expect(menuItems[0]).toHaveTextContent(/streak graph/i);
+    expect(menuItems[1]).toHaveTextContent(/pos coins/i);
+    expect(menuItems[1]).toHaveAttribute('href', '/coins');
+    expect(menuItems[1].querySelector('[data-testid="pos-coin-icon"]')).toBeInTheDocument();
+    expect(menuItems[2]).toHaveTextContent(/settings/i);
     expect(screen.getByRole('menuitem', { name: /settings/i })).toHaveAttribute('href', '/settings');
     expect(screen.getByRole('menuitem', { name: /notifications/i })).toHaveAttribute('href', '/notifications');
 

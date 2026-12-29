@@ -8,6 +8,7 @@ import { useToastStore } from './store/toastStore';
 import { AppShell } from './components/layout/AppShell';
 import { Preloader } from './components/common/Preloader';
 import { ToastContainer } from './components/common/ToastContainer';
+import { CoinRewardBurst } from './components/common/CoinRewardBurst';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { LoginPage } from './pages/auth/LoginPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
@@ -18,6 +19,7 @@ import { SolveQuestionPage } from './pages/DSA/SolveQuestionPage';
 import { SettingsPage } from './pages/Settings/SettingsPage';
 import { ContestsPage } from './pages/Contests/ContestsPage';
 import { NotificationsPage } from './pages/Notifications/NotificationsPage';
+import { CoinsPage } from './pages/Coins/CoinsPage';
 import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
@@ -104,6 +106,7 @@ export function App() {
           <Route element={<AppShell />}>
             <Route path="/home" element={<DashboardPage />} />
             <Route path="/dashboard" element={<Navigate to="/home" replace />} />
+            <Route path="/coins" element={<CoinsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/dsa" element={<DsaPage />} />
             <Route path="/planner" element={<QuestionPlannerPage />} />
@@ -197,6 +200,7 @@ export function App() {
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
       <ToastContainer />
+      <CoinRewardBurst />
     </BrowserRouter>
   );
 }

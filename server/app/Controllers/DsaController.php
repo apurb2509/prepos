@@ -7,6 +7,7 @@ namespace PrepOS\Controllers;
 use PrepOS\Helpers\Request;
 use PrepOS\Helpers\Response;
 use PrepOS\Services\DsaService;
+use PrepOS\Services\PosCoinService;
 
 final class DsaController
 {
@@ -132,7 +133,21 @@ final class DsaController
 
         try {
             $updated = $this->service->updateQuestionStatus($userId, $questionId, $status, $notes);
-            Response::json(true, ['question' => $updated], 'Question progress updated.');
+            $coinSvc = new PosCoinService();
+            $awarded = [];
+            if ($status === 'solved') {
+                $res = $coinSvc->awardQuestionSolved($userId, $questionId);
+                if ($res !== null) {
+                    $awarded[] = $res;
+                }
+            }
+            Response::json(true, [
+                'question' => $updated,
+                'pos_coins' => [
+                    'balance' => $coinSvc->getBalance($userId),
+                    'newly_awarded' => $awarded,
+                ],
+            ], 'Question progress updated.');
         } catch (\RuntimeException $e) {
             $code = $e->getCode() === 404 ? 404 : 400;
             Response::json(false, null, $e->getMessage(), $code);
@@ -151,6 +166,18 @@ final class DsaController
 
         try {
             $data = $this->service->submitQuestionSolution($userId, $questionId, $language, $code, $durationSeconds);
+            $coinSvc = new PosCoinService();
+            $awarded = [];
+            if (!empty($data['all_passed'])) {
+                $res = $coinSvc->awardQuestionSolved($userId, $questionId);
+                if ($res !== null) {
+                    $awarded[] = $res;
+                }
+            }
+            $data['pos_coins'] = [
+                'balance' => $coinSvc->getBalance($userId),
+                'newly_awarded' => $awarded,
+            ];
             $msg = !empty($data['all_passed'])
                 ? 'All sample and hidden test cases passed! Marked as Solved.'
                 : 'Submission evaluated.';

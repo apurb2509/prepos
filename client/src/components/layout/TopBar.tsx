@@ -29,7 +29,9 @@ import { api, ensureCsrfToken } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 import { useThemeStore } from '../../store/themeStore';
 import { useOfflineStore } from '../../store/offlineStore';
+import { useCoinStore } from '../../store/coinStore';
 import { YearlyStreakModal } from '../common/StreakHeatmap';
+import { PosCoinIcon } from '../common/PosCoinIcon';
 import { UserAvatarIcon } from '../common/UserAvatarIcon';
 
 interface NavItemDef {
@@ -105,8 +107,16 @@ export function TopBar({ onMenuClick }: TopBarProps) {
   const { user, profile, logout } = useAuthStore();
   const { preference, setTheme } = useThemeStore();
   const { isOnline, queue } = useOfflineStore();
+  const coinBalance = useCoinStore((s) => s.balance);
+  const fetchCoinBalance = useCoinStore((s) => s.fetchBalance);
   const location = useLocation();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (user) {
+      void fetchCoinBalance();
+    }
+  }, [user, fetchCoinBalance]);
 
   const [openMenu, setOpenMenu] = useState<'core' | 'preparation' | 'productivity' | 'account' | null>(null);
   const [hoveredDropdownIdx, setHoveredDropdownIdx] = useState<number | null>(null);
@@ -611,7 +621,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                     </div>
                   </div>
 
-                  {/* 1) Streak Graph + 2) Settings + 3) Notifications with Smooth Vertical Tab-Pill Guide */}
+                  {/* 1) Streak Graph + 2) POS Coins + 3) Settings + 4) Notifications with Smooth Vertical Tab-Pill Guide */}
                   <div
                     className="relative flex flex-col"
                     onMouseLeave={() => setHoveredAccountIdx(null)}
@@ -622,9 +632,11 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                       );
                       const activeAccIdx = streakModalOpen
                         ? 0
-                        : activeNavIdx >= 0
-                          ? activeNavIdx + 1
-                          : -1;
+                        : location.pathname.startsWith('/coins')
+                          ? 1
+                          : activeNavIdx >= 0
+                            ? activeNavIdx + 2
+                            : -1;
                       const pillIdx =
                         hoveredAccountIdx !== null ? hoveredAccountIdx : activeAccIdx;
                       return (
@@ -656,9 +668,35 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                       <span>Streak Graph</span>
                     </button>
 
+                    <NavLink
+                      to="/coins"
+                      role="menuitem"
+                      onMouseEnter={() => setHoveredAccountIdx(1)}
+                      onFocus={() => setHoveredAccountIdx(1)}
+                      onClick={() => setOpenMenu(null)}
+                      className={({ isActive }) =>
+                        `relative z-10 h-10 flex items-center justify-between gap-2 px-3 rounded-xl text-sm font-medium transition-colors ${
+                          isActive || hoveredAccountIdx === 1
+                            ? 'text-primary'
+                            : 'text-main/85 hover:text-primary'
+                        }`
+                      }
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <PosCoinIcon className="w-4 h-4 shrink-0" />
+                        <span>POS Coins</span>
+                      </span>
+                      <span
+                        data-testid="navbar-pos-coin-balance"
+                        className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-[11px] font-bold text-amber-600 dark:text-amber-300 tabular-nums shrink-0"
+                      >
+                        {coinBalance}
+                      </span>
+                    </NavLink>
+
                     {ACCOUNT_NAV_ITEMS.map((item, idx) => {
                       const Icon = item.icon;
-                      const itemIdx = idx + 1;
+                      const itemIdx = idx + 2;
                       return (
                         <NavLink
                           key={item.to}

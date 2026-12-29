@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { api, ensureCsrfToken } from '../../services/api';
 import { useToastStore } from '../../store/toastStore';
+import { useCoinStore } from '../../store/coinStore';
 import type {
   CourseDayItem,
   DsaCourseOverview,
@@ -218,10 +219,11 @@ export function DsaPage() {
     setUpdatingQuestionId(questionId);
     try {
       await ensureCsrfToken();
-      await api.patch(`/dsa/questions/${questionId}`, {
+      const res = await api.patch(`/dsa/questions/${questionId}`, {
         status: nextStatus,
         ...(notesOverride !== undefined ? { personal_notes: notesOverride } : {}),
       });
+      useCoinStore.getState().syncFromPayload(res.data?.data?.pos_coins);
       pushToast({
         variant: 'success',
         title: nextStatus === 'solved' ? 'Marked solved!' : 'Progress saved',

@@ -10,6 +10,7 @@ export const KNOWN_APP_ROUTES = [
   '/forgot-password',
   '/home',
   '/dashboard',
+  '/coins',
   '/settings',
   '/dsa',
   '/dsa/solve/:questionId',

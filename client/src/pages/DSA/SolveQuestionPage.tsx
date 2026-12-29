@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { api, ensureCsrfToken } from '../../services/api';
 import { useToastStore } from '../../store/toastStore';
+import { useCoinStore } from '../../store/coinStore';
 import type { QuestionDifficulty, QuestionStatus } from '../../types';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -409,7 +410,10 @@ export function SolveQuestionPage() {
         code,
         ...getTimerPayload(),
       });
-      const data = res.data?.data as SubmitSolutionResponse;
+      const data = res.data?.data as SubmitSolutionResponse & {
+        pos_coins?: Parameters<ReturnType<typeof useCoinStore.getState>['syncFromPayload']>[0];
+      };
+      useCoinStore.getState().syncFromPayload(data.pos_coins);
       setSubmitResult(data);
       setEvalResult({
         verdict: data.verdict,
@@ -479,10 +483,11 @@ export function SolveQuestionPage() {
     setSavingNote(true);
     try {
       await ensureCsrfToken();
-      await api.patch(`/dsa/questions/${question.id}`, {
+      const res = await api.patch(`/dsa/questions/${question.id}`, {
         status: nextStatus,
         ...(overrideNotes !== undefined ? { personal_notes: overrideNotes } : {}),
       });
+      useCoinStore.getState().syncFromPayload(res.data?.data?.pos_coins);
       setQuestion({
         ...question,
         status: nextStatus,

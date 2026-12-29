@@ -25,6 +25,7 @@ import {
 import { api } from '../../services/api';
 import { useOfflineStore } from '../../store/offlineStore';
 import { useToastStore } from '../../store/toastStore';
+import { useCoinStore } from '../../store/coinStore';
 import type { DashboardData, TaskItem } from '../../types';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
@@ -115,8 +116,11 @@ export function DashboardPage() {
     setLoading(true);
     try {
       const res = await api.get('/dashboard');
-      const payload = res.data?.data as DashboardData;
+      const payload = res.data?.data as DashboardData & {
+        pos_coins?: Parameters<ReturnType<typeof useCoinStore.getState>['syncFromPayload']>[0];
+      };
       setData(payload);
+      useCoinStore.getState().syncFromPayload(payload?.pos_coins);
       localStorage.setItem(DASHBOARD_CACHE_KEY, JSON.stringify(payload));
     } catch {
       const cached = localStorage.getItem(DASHBOARD_CACHE_KEY);
@@ -182,7 +186,8 @@ export function DashboardPage() {
     }
 
     try {
-      await api.patch(`/dashboard/tasks/${taskId}/toggle`);
+      const res = await api.patch(`/dashboard/tasks/${taskId}/toggle`);
+      useCoinStore.getState().syncFromPayload(res.data?.data?.pos_coins);
     } catch {
       pushToast({ variant: 'error', title: 'Could not update task' });
       void loadDashboard();
