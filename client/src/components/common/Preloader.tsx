@@ -87,26 +87,26 @@ export function Preloader() {
     <div
       data-testid="prepos-preloader"
       aria-live="polite"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-white select-none will-change-transform"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-white select-none overflow-hidden will-change-transform"
       style={{
         transform: curtainUp ? 'translate3d(0, -100%, 0)' : 'translate3d(0, 0, 0)',
         transition: 'transform 750ms cubic-bezier(0.76, 0, 0.24, 1)',
       }}
     >
-      <div className="flex flex-col items-center text-center px-4">
+      <div className="flex flex-col items-center justify-center text-center px-4 max-w-full">
         <div
           aria-label="PrepOS"
-          className="flex items-center justify-center font-black leading-[0.88] tracking-[-0.03em] text-[#0F172A]"
+          className="flex items-center justify-center font-black leading-[1] tracking-[-0.03em] pb-2"
           style={{
             fontFamily: "'Barlow Condensed', Impact, 'Arial Narrow', sans-serif",
-            fontSize: 'clamp(5rem, 20vw, 16rem)',
+            fontSize: 'clamp(5.25rem, 24vw, 21rem)',
           }}
         >
           {chars.map((char, idx) => (
             <span
               key={idx}
-              className={`inline-block w-[0.62em] text-center ${
-                idx >= 4 ? 'text-[#4263EB]' : 'text-[#0F172A]'
+              className={`inline-block w-[0.6em] text-center ${
+                idx >= 4 ? 'text-[#4F46E5]' : 'text-[#0F172A]'
               }`}
             >
               {char}
@@ -114,7 +114,7 @@ export function Preloader() {
           ))}
         </div>
 
-        <p className="mt-4 text-[11px] sm:text-xs font-mono font-semibold tracking-[0.28em] uppercase text-[#64748B]">
+        <p className="mt-6 sm:mt-8 text-sm sm:text-base font-sans font-semibold tracking-[0.2em] uppercase text-[#4F46E5]">
           {decodeDone ? 'Prepare · Practice · Perform' : 'Loading Workspace'}
         </p>
       </div>
