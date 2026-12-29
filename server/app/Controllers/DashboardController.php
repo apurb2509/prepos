@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PrepOS\Controllers;
+
+use PrepOS\Helpers\Request;
+use PrepOS\Helpers\Response;
+use PrepOS\Helpers\Security;
+use PrepOS\Repositories\DashboardRepository;
+use PrepOS\Services\DashboardService;
+
+final class DashboardController
+{
+    public function index(Request $request): void
+    {
+        $user = $request->authUser;
+        $service = new DashboardService();
+        $overview = $service->getOverview((int) $user['id'], (string) $user['full_name']);
+        Response::json(true, $overview);
+    }
+
+    public function addTask(Request $request): void
+    {
+        $input = $request->json();
+        $title = Security::sanitizeText((string) ($input['title'] ?? ''), 200);
+        if ($title === '') {
+            Response::validationError(['title' => 'Task title is required.']);
+            return;
+        }
+
+        $allowedCategories = ['dsa', 'cs', 'revision', 'placement', 'habit', 'custom'];
+        $category = in_array($input['category'] ?? 'custom', $allowedCategories, true)
+            ? (string) $input['category']
+            : 'custom';
+
+        $dueDate = (string) ($input['due_date'] ?? date('Y-m-d'));
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dueDate)) {
+            $dueDate = date('Y-m-d');
+        }
+
+        $task = (new DashboardRepository())->createTask((int) $request->authUser['id'], $title, $category, $dueDate);
+        Response::json(true, ['task' => $task], 'Task added.', 201);
+    }
+
+    public function toggleTask(Request $request, int $taskId): void
+    {
+        $task = (new DashboardRepository())->toggleTask((int) $request->authUser['id'], $taskId);
+        if ($task === null) {
+            Response::json(false, null, 'Task not found.', 404);
+            return;
+        }
+
+        Response::json(true, ['task' => $task], 'Task updated.');
+    }
+}
+

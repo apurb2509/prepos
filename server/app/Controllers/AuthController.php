@@ -1,0 +1,166 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PrepOS\Controllers;
+
+use PrepOS\Helpers\Request;
+use PrepOS\Helpers\Response;
+use PrepOS\Helpers\Security;
+use PrepOS\Repositories\SessionRepository;
+use PrepOS\Repositories\SettingsRepository;
+use PrepOS\Services\AuthService;
+use PrepOS\Validators\AuthValidator;
+
+final class AuthController
+{
+    private AuthService $auth;
+
+    public function __construct()
+    {
+        $this->auth = new AuthService();
+    }
+
+    public function csrf(): void
+    {
+        $token = $_COOKIE['prepos_csrf'] ?? Security::randomToken(24);
+        $this->setCookie('prepos_csrf', $token, time() + 86400, false);
+        Response::json(true, ['csrf_token' => $token], 'CSRF token issued.');
+    }
+
+    public function register(Request $request): void
+    {
+        $input = $request->json();
+        $errors = AuthValidator::validateRegister($input);
+        if ($errors !== []) {
+            Response::validationError($errors);
+            return;
+        }
+
+        $result = $this->auth->register($input, $request->ip(), $request->userAgent());
+        if (!$result['ok']) {
+            Response::json(false, null, $result['message'], $result['status']);
+            return;
+        }
+
+        $this->setAuthCookies($result);
+        Response::json(true, $result['data'], $result['message'], 201);
+    }
+
+    public function login(Request $request): void
+    {
+        $input = $request->json();
+        $errors = AuthValidator::validateLogin($input);
+        if ($errors !== []) {
+            Response::validationError($errors);
+            return;
+        }
+
+        $result = $this->auth->login(
+            trim((string) $input['identifier']),
+            (string) $input['password'],
+            !empty($input['remember_me']),
+            $request->ip(),
+            $request->userAgent()
+        );
+
+        if (!$result['ok']) {
+            Response::json(false, null, $result['message'], $result['status']);
+            return;
+        }
+
+        $this->setAuthCookies($result);
+        Response::json(true, $result['data'], $result['message']);
+    }
+
+    public function logout(Request $request): void
+    {
+        if ($request->authSession !== null) {
+            (new SessionRepository())->revoke((int) $request->authSession['id']);
+        }
+        $this->setCookie('prepos_session', '', time() - 3600, true);
+        Response::json(true, null, 'Signed out successfully.');
+    }
+
+    public function me(Request $request): void
+    {
+        $user = $request->authUser;
+        if ($user === null) {
+            Response::json(false, null, 'Unauthorized.', 401);
+            return;
+        }
+
+        $bundle = (new SettingsRepository())->getProfileAndSettings((int) $user['id']);
+        Response::json(true, [
+            'user' => $user,
+            'profile' => $bundle['profile'],
+            'settings' => $bundle['settings'],
+            'csrf_token' => $request->authSession['csrf_token'] ?? null,
+        ]);
+    }
+
+    public function forgotPassword(Request $request): void
+    {
+        $identifier = trim((string) ($request->json()['identifier'] ?? ''));
+        if ($identifier === '') {
+            Response::validationError(['identifier' => 'Email or username is required.']);
+            return;
+        }
+
+        $res = $this->auth->requestPasswordOtp($identifier);
+        Response::json($res['ok'], $res['data'] ?? null, $res['message'], $res['status']);
+    }
+
+    public function verifyOtp(Request $request): void
+    {
+        $input = $request->json();
+        $identifier = trim((string) ($input['identifier'] ?? ''));
+        $otp = trim((string) ($input['otp'] ?? ''));
+        if ($identifier === '' || !preg_match('/^\d{6}$/', $otp)) {
+            Response::validationError(['otp' => 'Please enter your identifier and 6-digit OTP code.']);
+            return;
+        }
+
+        $res = $this->auth->verifyPasswordOtp($identifier, $otp);
+        Response::json($res['ok'], $res['data'] ?? null, $res['message'], $res['status']);
+    }
+
+    public function resetPassword(Request $request): void
+    {
+        $input = $request->json();
+        $token = trim((string) ($input['recovery_token'] ?? ''));
+        $password = (string) ($input['password'] ?? '');
+        $confirm = (string) ($input['confirm_password'] ?? '');
+
+        if ($token === '') {
+            Response::validationError(['recovery_token' => 'Recovery token is required.']);
+            return;
+        }
+        if ($password !== $confirm) {
+            Response::validationError(['confirm_password' => 'Passwords do not match.']);
+            return;
+        }
+
+        $res = $this->auth->resetPassword($token, $password);
+        Response::json($res['ok'], null, $res['message'], $res['status']);
+    }
+
+    private function setAuthCookies(array $result): void
+    {
+        $this->setCookie('prepos_session', (string) $result['cookie_token'], (int) $result['expires_ts'], true);
+        $this->setCookie('prepos_csrf', (string) $result['csrf_token'], (int) $result['expires_ts'], false);
+    }
+
+    private function setCookie(string $name, string $value, int $expires, bool $httpOnly): void
+    {
+        $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+        setcookie($name, $value, [
+            'expires' => $expires,
+            'path' => '/',
+            'secure' => $isHttps,
+            'httponly' => $httpOnly,
+            'samesite' => 'Lax',
+        ]);
+    }
+}
+

@@ -1,0 +1,147 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PrepOS\Routes;
+
+use PrepOS\Controllers\AuthController;
+use PrepOS\Controllers\DashboardController;
+use PrepOS\Controllers\HealthController;
+use PrepOS\Controllers\SettingsController;
+use PrepOS\Helpers\Logger;
+use PrepOS\Helpers\Request;
+use PrepOS\Helpers\Response;
+use PrepOS\Middleware\AuthMiddleware;
+use PrepOS\Middleware\CsrfMiddleware;
+
+final class Router
+{
+    public function dispatch(Request $request): void
+    {
+        $method = $request->method();
+        $path = rtrim($request->path(), '/') ?: '/';
+
+        try {
+            if ($method === 'GET' && $path === '/api/health') {
+                (new HealthController())->index();
+                return;
+            }
+
+            if ($method === 'GET' && $path === '/api/auth/csrf') {
+                (new AuthController())->csrf();
+                return;
+            }
+
+            // Public Auth POST routes (CSRF verified via cookie/header double-submit)
+            if ($method === 'POST' && $path === '/api/auth/register') {
+                if (CsrfMiddleware::verify($request)) {
+                    (new AuthController())->register($request);
+                }
+                return;
+            }
+
+            if ($method === 'POST' && $path === '/api/auth/login') {
+                if (CsrfMiddleware::verify($request)) {
+                    (new AuthController())->login($request);
+                }
+                return;
+            }
+
+            if ($method === 'POST' && $path === '/api/auth/forgot-password') {
+                if (CsrfMiddleware::verify($request)) {
+                    (new AuthController())->forgotPassword($request);
+                }
+                return;
+            }
+
+            if ($method === 'POST' && $path === '/api/auth/verify-otp') {
+                if (CsrfMiddleware::verify($request)) {
+                    (new AuthController())->verifyOtp($request);
+                }
+                return;
+            }
+
+            if ($method === 'POST' && $path === '/api/auth/reset-password') {
+                if (CsrfMiddleware::verify($request)) {
+                    (new AuthController())->resetPassword($request);
+                }
+                return;
+            }
+
+            // Protected Routes
+            if (!str_starts_with($path, '/api/')) {
+                Response::json(false, null, 'Not found.', 404);
+                return;
+            }
+
+            if (!AuthMiddleware::requireAuth($request)) {
+                return;
+            }
+
+            if (!CsrfMiddleware::verify($request)) {
+                return;
+            }
+
+            if ($method === 'GET' && $path === '/api/auth/me') {
+                (new AuthController())->me($request);
+                return;
+            }
+
+            if ($method === 'POST' && $path === '/api/auth/logout') {
+                (new AuthController())->logout($request);
+                return;
+            }
+
+            if ($method === 'GET' && $path === '/api/dashboard') {
+                (new DashboardController())->index($request);
+                return;
+            }
+
+            if ($method === 'POST' && $path === '/api/dashboard/tasks') {
+                (new DashboardController())->addTask($request);
+                return;
+            }
+
+            if ($method === 'PATCH' && preg_match('#^/api/dashboard/tasks/(\d+)/toggle$#', $path, $matches)) {
+                (new DashboardController())->toggleTask($request, (int) $matches[1]);
+                return;
+            }
+
+            if ($method === 'GET' && $path === '/api/settings') {
+                (new SettingsController())->index($request);
+                return;
+            }
+
+            if ($method === 'PUT' && $path === '/api/settings/profile') {
+                (new SettingsController())->updateProfile($request);
+                return;
+            }
+
+            if ($method === 'PUT' && $path === '/api/settings/preferences') {
+                (new SettingsController())->updatePreferences($request);
+                return;
+            }
+
+            if ($method === 'PUT' && $path === '/api/settings/password') {
+                (new SettingsController())->updatePassword($request);
+                return;
+            }
+
+            if ($method === 'DELETE' && $path === '/api/settings/sessions') {
+                (new SettingsController())->logoutOtherSessions($request);
+                return;
+            }
+
+            if ($method === 'GET' && $path === '/api/settings/export') {
+                (new SettingsController())->exportData($request);
+                return;
+            }
+
+            Response::json(false, null, 'Endpoint not found.', 404);
+        } catch (\Throwable $e) {
+            Logger::error('Unhandled API exception', ['path' => $path, 'error' => $e->getMessage()]);
+            Response::json(false, null, 'An unexpected server error occurred.', 500);
+        }
+    }
+}
+

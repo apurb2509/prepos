@@ -1,0 +1,28 @@
+{
+  "name": "prepos/server",
+  "description": "PrepOS PHP 8.2+ modular REST API backend",
+  "type": "project",
+  "license": "MIT",
+  "require": {
+    "php": ">=8.2",
+    "ext-pdo": "*",
+    "ext-pdo_mysql": "*",
+    "ext-json": "*",
+    "ext-openssl": "*",
+    "phpmailer/phpmailer": "^6.9"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^11.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "PrepOS\\": "app/"
+    }
+  },
+  "scripts": {
+    "migrate": "php database/migrate.php",
+    "seed": "php database/seed.php",
+    "test": "php tests/run.php"
+  }
+}
+
