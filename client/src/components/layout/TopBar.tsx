@@ -29,6 +29,7 @@ import { api, ensureCsrfToken } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 import { useThemeStore } from '../../store/themeStore';
 import { useOfflineStore } from '../../store/offlineStore';
+import { YearlyStreakModal } from '../common/StreakHeatmap';
 import { UserAvatarIcon } from '../common/UserAvatarIcon';
 
 interface NavItemDef {
@@ -103,6 +104,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
 
   const [squashTick, setSquashTick] = useState(0);
   const [pfpModalOpen, setPfpModalOpen] = useState(false);
+  const [streakModalOpen, setStreakModalOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchPopTick, setSearchPopTick] = useState(0);
@@ -118,6 +120,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
   const holdTimerRef = useRef<number | null>(null);
   const navContainerRef = useRef<HTMLDivElement | null>(null);
   const pfpModalRef = useRef<HTMLDivElement | null>(null);
+  const streakModalRef = useRef<HTMLDivElement | null>(null);
   const searchContainerRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -132,11 +135,11 @@ export function TopBar({ onMenuClick }: TopBarProps) {
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       const target = e.target as Node;
+      if (streakModalRef.current || pfpModalRef.current) {
+        return;
+      }
       if (searchContainerRef.current && !searchContainerRef.current.contains(target)) {
         setSearchOpen(false);
-      }
-      if (pfpModalRef.current && pfpModalRef.current.contains(target)) {
-        return;
       }
       if (navContainerRef.current && !navContainerRef.current.contains(target)) {
         setOpenMenu(null);
@@ -146,6 +149,10 @@ export function TopBar({ onMenuClick }: TopBarProps) {
     };
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (streakModalRef.current) {
+          setStreakModalOpen(false);
+          return;
+        }
         if (searchOpen) {
           setSearchOpen(false);
           return;
@@ -518,12 +525,27 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                 />
               </button>
 
-              {openMenu === 'account' && (
-                <div
-                  role="menu"
-                  aria-label="Account menu"
-                  className="absolute right-0 top-full mt-2 w-72 rounded-2xl bg-card border border-subtle shadow-2xl p-3 z-50 space-y-2.5"
-                >
+              {(() => {
+                const isAccountOpen = openMenu === 'account';
+                return (
+                  <div
+                    role="menu"
+                    aria-label="Account menu"
+                    aria-hidden={!isAccountOpen}
+                    data-open={isAccountOpen ? 'true' : 'false'}
+                    style={{
+                      transformOrigin: 'top right',
+                      opacity: isAccountOpen ? 1 : 0,
+                      transform: isAccountOpen ? 'scale(1) translateY(0px)' : 'scale(0.75) translateY(-8px)',
+                      visibility: isAccountOpen ? 'visible' : 'hidden',
+                      transitionProperty: 'opacity, transform, visibility',
+                      transitionDuration: '280ms',
+                      transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                    }}
+                    className={`absolute right-0 top-full mt-2 w-72 rounded-2xl bg-card border border-subtle shadow-2xl p-3 z-50 space-y-2.5 ${
+                      isAccountOpen ? 'pointer-events-auto' : 'pointer-events-none'
+                    }`}
+                  >
                   {/* Profile Card Header: Tap PFP inside card to Expand & View / Close */}
                   <div className="flex items-center gap-3 p-2 rounded-xl bg-app/70 border border-subtle">
                     <button
@@ -546,15 +568,20 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                     </div>
                   </div>
 
-                  {/* Settings & Notifications with Smooth Vertical Tab-Pill Guide */}
+                  {/* 1) Streak Graph + 2) Settings + 3) Notifications with Smooth Vertical Tab-Pill Guide */}
                   <div
                     className="relative flex flex-col"
                     onMouseLeave={() => setHoveredAccountIdx(null)}
                   >
                     {(() => {
-                      const activeAccIdx = ACCOUNT_NAV_ITEMS.findIndex((it) =>
+                      const activeNavIdx = ACCOUNT_NAV_ITEMS.findIndex((it) =>
                         location.pathname.startsWith(it.to)
                       );
+                      const activeAccIdx = streakModalOpen
+                        ? 0
+                        : activeNavIdx >= 0
+                          ? activeNavIdx + 1
+                          : -1;
                       const pillIdx =
                         hoveredAccountIdx !== null ? hoveredAccountIdx : activeAccIdx;
                       return (
@@ -570,15 +597,32 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                       );
                     })()}
 
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onMouseEnter={() => setHoveredAccountIdx(0)}
+                      onFocus={() => setHoveredAccountIdx(0)}
+                      onClick={() => setStreakModalOpen(true)}
+                      className={`relative z-10 h-10 w-full flex items-center gap-2.5 px-3 rounded-xl text-sm font-medium text-left transition-colors ${
+                        streakModalOpen || hoveredAccountIdx === 0
+                          ? 'text-primary'
+                          : 'text-main/85 hover:text-primary'
+                      }`}
+                    >
+                      <Flame className="w-4 h-4 shrink-0" />
+                      <span>Streak Graph</span>
+                    </button>
+
                     {ACCOUNT_NAV_ITEMS.map((item, idx) => {
                       const Icon = item.icon;
+                      const itemIdx = idx + 1;
                       return (
                         <NavLink
                           key={item.to}
                           to={item.to}
                           role="menuitem"
-                          onMouseEnter={() => setHoveredAccountIdx(idx)}
-                          onFocus={() => setHoveredAccountIdx(idx)}
+                          onMouseEnter={() => setHoveredAccountIdx(itemIdx)}
+                          onFocus={() => setHoveredAccountIdx(itemIdx)}
                           onClick={() => setOpenMenu(null)}
                           className={({ isActive }) =>
                             `relative z-10 h-10 flex items-center gap-2.5 px-3 rounded-xl text-sm font-medium transition-colors ${isActive ? 'text-primary' : 'text-main/85 hover:text-primary'
@@ -633,7 +677,8 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                     </button>
                   </div>
                 </div>
-              )}
+                );
+              })()}
             </div>
           )}
         </div>
@@ -675,6 +720,14 @@ export function TopBar({ onMenuClick }: TopBarProps) {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Wide 12-Month GitHub-Style Streak Graph Modal (blurred outside lock; cross button returns to account menu) */}
+      {streakModalOpen && user && (
+        <YearlyStreakModal
+          modalRef={streakModalRef}
+          onClose={() => setStreakModalOpen(false)}
+        />
       )}
     </>
   );

@@ -26,7 +26,8 @@ Response format:
 - `POST /api/auth/forgot-password` — Generate stateless 6-digit HMAC OTP (5-min expiry, cooldown) and return `masked_email` + `challenge_token`
 - `POST /api/auth/verify-otp` — Verify stateless OTP challenge and issue single-use recovery token
 - `POST /api/auth/reset-password` — Reset password using recovery token
-- `GET /api/dashboard` — Live DB-backed welcome stats, metrics, checklist, and charts
+- `GET /api/dashboard` — Live DB-backed welcome stats, dynamic daily completion %, current-month streak graph, metrics, checklist, and charts
+- `GET /api/dashboard/streak?year=YYYY` — Full 12-month daily task-completion percentage heatmap for the requested year
 - `POST /api/dashboard/tasks` — Add task to today's checklist
 - `PATCH /api/dashboard/tasks/{id}/toggle` — Toggle task completion
 - `GET /api/settings` — Fetch profile, settings, and active sessions

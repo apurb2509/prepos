@@ -86,7 +86,85 @@ final class DashboardService
                     ['name' => 'Hard', 'solved' => $dsa['hard']],
                 ],
                 'topic_completion' => $this->repo->getTopicCompletion($userId),
+                'current_month_streak' => $this->buildMonthHeatmap(
+                    $userId,
+                    (int) substr($today, 0, 4),
+                    (int) substr($today, 5, 2)
+                ),
             ],
+        ];
+    }
+
+    public function getYearlyStreakHeatmap(int $userId, int $year): array
+    {
+        $prefs = $this->settings->getProfileAndSettings($userId);
+        $timezone = (string) ($prefs['settings']['timezone'] ?? 'Asia/Kolkata');
+        $now = new \DateTimeImmutable('now', new \DateTimeZone($timezone));
+        $currentYear = (int) $now->format('Y');
+        $safeYear = ($year >= 2020 && $year <= $currentYear + 1) ? $year : $currentYear;
+
+        $startDate = sprintf('%04d-01-01', $safeYear);
+        $endDate = sprintf('%04d-12-31', $safeYear);
+        $byDate = $this->repo->getTaskCompletionByDateRange($userId, $startDate, $endDate);
+
+        $days = [];
+        $activeDays = 0;
+        $fullDays = 0;
+        $pctSum = 0;
+        $trackedDays = 0;
+
+        $cursor = new \DateTimeImmutable($startDate);
+        $limit = new \DateTimeImmutable($endDate);
+        while ($cursor <= $limit) {
+            $iso = $cursor->format('Y-m-d');
+            $entry = $byDate[$iso] ?? ['date' => $iso, 'completed' => 0, 'total' => 0, 'pct' => 0];
+            $days[] = $entry;
+            if ($entry['total'] > 0) {
+                $trackedDays++;
+                $pctSum += $entry['pct'];
+                if ($entry['completed'] > 0) {
+                    $activeDays++;
+                }
+                if ($entry['pct'] >= 100) {
+                    $fullDays++;
+                }
+            }
+            $cursor = $cursor->modify('+1 day');
+        }
+
+        return [
+            'year' => $safeYear,
+            'today' => $now->format('Y-m-d'),
+            'streak' => $this->repo->getCurrentDsaStreak($userId),
+            'summary' => [
+                'active_days' => $activeDays,
+                'full_days' => $fullDays,
+                'avg_completion_pct' => $trackedDays > 0 ? (int) round($pctSum / $trackedDays) : 0,
+            ],
+            'days' => $days,
+        ];
+    }
+
+    private function buildMonthHeatmap(int $userId, int $year, int $month): array
+    {
+        $startDate = sprintf('%04d-%02d-01', $year, $month);
+        $endDate = (new \DateTimeImmutable($startDate))->format('Y-m-t');
+        $byDate = $this->repo->getTaskCompletionByDateRange($userId, $startDate, $endDate);
+
+        $days = [];
+        $cursor = new \DateTimeImmutable($startDate);
+        $limit = new \DateTimeImmutable($endDate);
+        while ($cursor <= $limit) {
+            $iso = $cursor->format('Y-m-d');
+            $days[] = $byDate[$iso] ?? ['date' => $iso, 'completed' => 0, 'total' => 0, 'pct' => 0];
+            $cursor = $cursor->modify('+1 day');
+        }
+
+        return [
+            'year' => $year,
+            'month' => $month,
+            'month_label' => (new \DateTimeImmutable($startDate))->format('M Y'),
+            'days' => $days,
         ];
     }
 }

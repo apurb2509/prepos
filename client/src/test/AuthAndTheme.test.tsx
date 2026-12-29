@@ -5,6 +5,7 @@ import { LoginPage } from '../pages/auth/LoginPage';
 import { RegisterPage } from '../pages/auth/RegisterPage';
 import { TopBar } from '../components/layout/TopBar';
 import { SettingsPage } from '../pages/Settings/SettingsPage';
+import { DashboardPage } from '../pages/Dashboard/DashboardPage';
 import { ToastContainer } from '../components/common/ToastContainer';
 import { api } from '../services/api';
 import { useAuthStore } from '../store/authStore';
@@ -328,7 +329,25 @@ describe('PrepOS Auth & Design System', () => {
       },
     });
 
-    vi.spyOn(api, 'get').mockResolvedValue({ data: { data: { csrf_token: 'csrf-1' } } });
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+      if (url.startsWith('/dashboard/streak')) {
+        return {
+          data: {
+            data: {
+              year: 2026,
+              today: '2026-12-29',
+              streak: 3,
+              summary: { active_days: 2, full_days: 1, avg_completion_pct: 75 },
+              days: [
+                { date: '2026-12-28', completed: 3, total: 6, pct: 50 },
+                { date: '2026-12-29', completed: 6, total: 6, pct: 100 },
+              ],
+            },
+          },
+        };
+      }
+      return { data: { data: { csrf_token: 'csrf-1' } } };
+    });
     const postSpy = vi.spyOn(api, 'post').mockResolvedValue({
       data: { data: { remembered: true, remember_token: 'tok-abc' } },
     });
@@ -381,12 +400,35 @@ describe('PrepOS Auth & Design System', () => {
     expect(useThemeStore.getState().preference).toBe('light');
     expect(screen.getByTestId('ball-bearing-knob').className).toContain('animate-ball-squash');
 
-    // 5. Clicking circular PFP icon opens Account Card directly below
+    // 5. Clicking circular PFP icon opens origin-aware Account Card directly below (Streak Graph is 1st option)
     fireEvent.click(screen.getByRole('button', { name: /open account menu/i }));
+    const accountMenu = screen.getByRole('menu', { name: /account menu/i });
+    expect(accountMenu).toHaveAttribute('data-open', 'true');
+    expect(accountMenu.style.transformOrigin).toBe('top right');
     expect(screen.getByText('Riya Sharma')).toBeInTheDocument();
     expect(screen.getByText('@riya_dev')).toBeInTheDocument();
+    const menuItems = screen.getAllByRole('menuitem');
+    expect(menuItems[0]).toHaveTextContent(/streak graph/i);
     expect(screen.getByRole('menuitem', { name: /settings/i })).toHaveAttribute('href', '/settings');
     expect(screen.getByRole('menuitem', { name: /notifications/i })).toHaveAttribute('href', '/notifications');
+
+    // Open Streak Graph modal -> shows 12 months, locks scroll, outside click doesn't close, cross returns to open menu
+    fireEvent.click(screen.getByRole('menuitem', { name: /streak graph/i }));
+    expect(screen.getByRole('dialog', { name: /yearly streak graph/i })).toBeInTheDocument();
+    expect(document.body.style.overflow).toBe('hidden');
+    fireEvent.mouseDown(document.body);
+    expect(screen.getByRole('dialog', { name: /yearly streak graph/i })).toBeInTheDocument();
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(screen.getByTestId('streak-month-1')).toBeInTheDocument();
+    expect(screen.getByTestId('streak-month-12')).toBeInTheDocument();
+    const closeStreakBtn = screen.getByRole('button', { name: /close streak graph/i });
+    fireEvent.mouseDown(closeStreakBtn);
+    fireEvent.click(closeStreakBtn);
+    expect(screen.queryByRole('dialog', { name: /yearly streak graph/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('menu', { name: /account menu/i })).toBeInTheDocument();
 
     // Clicking circular PFP INSIDE card opens Expanded PFP Modal and closes cleanly while keeping account card open
     fireEvent.click(screen.getByRole('button', { name: /view profile picture/i }));
@@ -580,6 +622,62 @@ describe('PrepOS Auth & Design System', () => {
 
     // Clear any lingering toast store notifications cleanly
     useToastStore.getState().toasts.forEach((t) => useToastStore.getState().dismiss(t.id));
+  });
+
+  it('renders DashboardPage dynamic completion ring beside current month streak graph', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({
+      data: {
+        data: {
+          welcome: {
+            full_name: 'Apurb Baba',
+            date: '2026-12-29',
+            timezone: 'Asia/Kolkata',
+            streak: 3,
+            today_completion_pct: 50,
+            completed_tasks: 3,
+            total_tasks: 6,
+          },
+          metrics: {
+            total_dsa_solved: 10,
+            total_dsa_questions: 251,
+            total_study_hours: 12.5,
+            current_dsa_streak: 3,
+            upcoming_exam: null,
+            weekly_completion_rate: 60,
+            placement_readiness_score: 48,
+            readiness_breakdown: { dsa: 40, cs_fundamentals: 50 },
+          },
+          today_checklist: [],
+          charts: {
+            weekly_activity: [],
+            difficulty_distribution: [],
+            topic_completion: [],
+            current_month_streak: {
+              year: 2026,
+              month: 12,
+              month_label: 'Dec 2026',
+              days: [
+                { date: '2026-12-28', completed: 6, total: 6, pct: 100 },
+                { date: '2026-12-29', completed: 3, total: 6, pct: 50 },
+              ],
+            },
+          },
+        },
+      },
+    });
+
+    render(
+      <MemoryRouter>
+        <DashboardPage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('today-completion-ring')).toHaveAttribute('data-pct', '50');
+      expect(screen.getByTestId('current-month-streak-graph')).toBeInTheDocument();
+      expect(screen.getByText('Dec 2026')).toBeInTheDocument();
+      expect(screen.queryByText('Daily %')).not.toBeInTheDocument();
+    });
   });
 });
 

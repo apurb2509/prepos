@@ -130,6 +130,11 @@ final class Router
                 return;
             }
 
+            if ($method === 'GET' && $path === '/api/dashboard/streak') {
+                (new DashboardController())->streakHeatmap($request);
+                return;
+            }
+
             if ($method === 'POST' && $path === '/api/dashboard/tasks') {
                 (new DashboardController())->addTask($request);
                 return;

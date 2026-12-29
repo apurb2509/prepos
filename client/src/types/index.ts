@@ -106,7 +106,32 @@ export interface DashboardData {
       total: number;
       solved: number;
     }>;
+    current_month_streak?: {
+      year: number;
+      month: number;
+      month_label: string;
+      days: StreakDayCell[];
+    };
   };
+}
+
+export interface StreakDayCell {
+  date: string;
+  completed: number;
+  total: number;
+  pct: number;
+}
+
+export interface YearlyStreakResponse {
+  year: number;
+  today: string;
+  streak: number;
+  summary: {
+    active_days: number;
+    full_days: number;
+    avg_completion_pct: number;
+  };
+  days: StreakDayCell[];
 }
 
 export type QuestionDifficulty = 'easy' | 'moderate' | 'hard';

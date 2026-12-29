@@ -20,6 +20,16 @@ final class DashboardController
         Response::json(true, $overview);
     }
 
+    public function streakHeatmap(Request $request): void
+    {
+        $user = $request->authUser;
+        $yearParam = $request->query()['year'] ?? date('Y');
+        $year = is_numeric($yearParam) ? (int) $yearParam : (int) date('Y');
+
+        $data = (new DashboardService())->getYearlyStreakHeatmap((int) $user['id'], $year);
+        Response::json(true, $data);
+    }
+
     public function addTask(Request $request): void
     {
         $input = $request->json();

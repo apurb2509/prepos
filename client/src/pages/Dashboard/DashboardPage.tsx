@@ -31,10 +31,65 @@ import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { Skeleton } from '../../components/common/Skeleton';
 import { SmoothSelect } from '../../components/common/SmoothSelect';
+import { MonthlyStreakGraph } from '../../components/common/StreakHeatmap';
 import { EmptyState } from '../../components/common/EmptyState';
 
 const DASHBOARD_CACHE_KEY = 'prepos_dashboard_cache';
 const DIFFICULTY_COLORS = ['#22C55E', '#F59E0B', '#EF4444'];
+
+function DynamicCompletionRing({ percentage }: { percentage: number }) {
+  const clamped = Math.max(0, Math.min(100, percentage));
+  const [displayPct, setDisplayPct] = useState(0);
+
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => {
+      setDisplayPct(clamped);
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [clamped]);
+
+  const size = 68;
+  const strokeWidth = 6;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference * (1 - displayPct / 100);
+
+  return (
+    <div
+      data-testid="today-completion-ring"
+      data-pct={clamped}
+      className="relative inline-flex items-center justify-center shrink-0"
+      style={{ width: size, height: size }}
+    >
+      <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={strokeWidth}
+          className="text-subtle"
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="#3730A3"
+          strokeWidth={strokeWidth}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          style={{ transition: 'stroke-dashoffset 750ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+        />
+      </svg>
+      <span className="absolute text-sm font-bold text-[#3730A3] dark:text-[#818CF8] tabular-nums">
+        {clamped}%
+      </span>
+    </div>
+  );
+}
 
 export function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
@@ -67,6 +122,22 @@ export function DashboardPage() {
     void loadDashboard();
   }, []);
 
+  const syncCurrentMonthTodayCell = (
+    currentMonth: DashboardData['charts']['current_month_streak'],
+    todayDate: string,
+    doneCount: number,
+    totalCount: number
+  ) => {
+    if (!currentMonth) return currentMonth;
+    const nextPct = totalCount > 0 ? Math.min(100, Math.round((doneCount / totalCount) * 100)) : 0;
+    return {
+      ...currentMonth,
+      days: currentMonth.days.map((d) =>
+        d.date === todayDate ? { ...d, completed: doneCount, total: totalCount, pct: nextPct } : d
+      ),
+    };
+  };
+
   const handleToggleTask = async (taskId: number) => {
     if (!data) return;
 
@@ -74,15 +145,23 @@ export function DashboardPage() {
       t.id === taskId ? { ...t, is_completed: t.is_completed === 1 ? 0 : 1 } : t
     );
     const doneCount = optimisticTasks.filter((t) => t.is_completed === 1).length;
+    const totalCount = optimisticTasks.length;
     setData({
       ...data,
       today_checklist: optimisticTasks,
       welcome: {
         ...data.welcome,
         completed_tasks: doneCount,
-        today_completion_pct: optimisticTasks.length
-          ? Math.round((doneCount / optimisticTasks.length) * 100)
-          : 0,
+        today_completion_pct: totalCount ? Math.round((doneCount / totalCount) * 100) : 0,
+      },
+      charts: {
+        ...data.charts,
+        current_month_streak: syncCurrentMonthTodayCell(
+          data.charts.current_month_streak,
+          data.welcome.date,
+          doneCount,
+          totalCount
+        ),
       },
     });
 
@@ -132,10 +211,26 @@ export function DashboardPage() {
       });
       const created = res.data?.data?.task as TaskItem;
       const nextTasks = [...data.today_checklist, created];
+      const doneCount = nextTasks.filter((t) => t.is_completed === 1).length;
       setData({
         ...data,
         today_checklist: nextTasks,
-        welcome: { ...data.welcome, total_tasks: nextTasks.length },
+        welcome: {
+          ...data.welcome,
+          total_tasks: nextTasks.length,
+          today_completion_pct: nextTasks.length
+            ? Math.round((doneCount / nextTasks.length) * 100)
+            : 0,
+        },
+        charts: {
+          ...data.charts,
+          current_month_streak: syncCurrentMonthTodayCell(
+            data.charts.current_month_streak,
+            data.welcome.date,
+            doneCount,
+            nextTasks.length
+          ),
+        },
       });
       setNewTaskTitle('');
       pushToast({ variant: 'success', title: 'Task added to today’s checklist' });
@@ -213,8 +308,8 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Welcome Banner */}
-      <Card className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Welcome Banner: Fresh Dynamic Completion Ring + Current Month Streak Graph */}
+      <Card className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-bold text-main">
@@ -228,17 +323,26 @@ export function DashboardPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-4">
-          <div className="text-right">
-            <p className="text-xs text-muted">Today’s Completion</p>
-            <p className="text-2xl font-bold text-primary">{data.welcome.today_completion_pct}%</p>
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-3">
+            <div className="text-right">
+              <p className="text-xs text-muted">Today’s Completion</p>
+              <p className="text-xs font-semibold text-main">
+                {data.welcome.completed_tasks}/{data.welcome.total_tasks} tasks
+              </p>
+            </div>
+            <DynamicCompletionRing percentage={data.welcome.today_completion_pct} />
           </div>
-          <div className="w-28 h-2.5 rounded-full bg-app overflow-hidden border border-subtle">
-            <div
-              className="h-full bg-primary rounded-full"
-              style={{ width: `${data.welcome.today_completion_pct}%` }}
+
+          {data.charts.current_month_streak && (
+            <MonthlyStreakGraph
+              year={data.charts.current_month_streak.year}
+              month={data.charts.current_month_streak.month}
+              monthLabel={data.charts.current_month_streak.month_label}
+              days={data.charts.current_month_streak.days}
+              todayIso={data.welcome.date}
             />
-          </div>
+          )}
         </div>
       </Card>
 

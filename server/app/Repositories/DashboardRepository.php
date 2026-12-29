@@ -285,5 +285,43 @@ final class DashboardRepository
             'habit_consistency' => $habitConsistency,
         ];
     }
+
+    /**
+     * Computes per-day task completion percentage over a date range [startDate, endDate] inclusive.
+     *
+     * @return array<string, array{date: string, completed: int, total: int, pct: int}>
+     */
+    public function getTaskCompletionByDateRange(int $userId, string $startDate, string $endDate): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT due_date AS day,
+                    COUNT(*) AS total,
+                    SUM(CASE WHEN is_completed = 1 THEN 1 ELSE 0 END) AS completed
+             FROM tasks
+             WHERE user_id = :uid AND due_date BETWEEN :start_dt AND :end_dt
+             GROUP BY due_date
+             ORDER BY due_date ASC'
+        );
+        $stmt->execute([
+            'uid' => $userId,
+            'start_dt' => $startDate,
+            'end_dt' => $endDate,
+        ]);
+
+        $map = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $date = (string) $row['day'];
+            $total = (int) $row['total'];
+            $completed = (int) $row['completed'];
+            $pct = $total > 0 ? min(100, (int) round(($completed / $total) * 100)) : 0;
+            $map[$date] = [
+                'date' => $date,
+                'completed' => $completed,
+                'total' => $total,
+                'pct' => $pct,
+            ];
+        }
+        return $map;
+    }
 }
 
