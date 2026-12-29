@@ -102,6 +102,7 @@ export function ProfilePage() {
   const [qrPngUrl, setQrPngUrl] = useState<string | null>(null);
   const [qrFormat, setQrFormat] = useState<QrFormat>('png');
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedUsername, setCopiedUsername] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
 
   const shareUrl =
@@ -190,6 +191,48 @@ export function ProfilePage() {
     }
   };
 
+  const handleCopyUsername = async () => {
+    if (!profile) return;
+    try {
+      await navigator.clipboard.writeText(profile.username);
+      setCopiedUsername(true);
+      window.setTimeout(() => setCopiedUsername(false), 1600);
+    } catch {
+      pushToast({ variant: 'info', title: 'Username', description: profile.username });
+    }
+  };
+
+  const buildCircularAvatarPng = (src: string): Promise<string | null> =>
+    new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const size = 256;
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(null);
+            return;
+          }
+          ctx.beginPath();
+          ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+          ctx.closePath();
+          ctx.clip();
+          // Slight zoom crops out any black JPEG edge outside circular avatar
+          const pad = -10;
+          ctx.drawImage(img, pad, pad, size - pad * 2, size - pad * 2);
+          resolve(canvas.toDataURL('image/png'));
+        } catch {
+          resolve(null);
+        }
+      };
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+
   const handleDownloadQr = async () => {
     if (!profile) return;
     const filename = `prepos_profile_${profile.username}_qr.${qrFormat}`;
@@ -232,13 +275,24 @@ export function ProfilePage() {
       // Header band
       doc.setFillColor(55, 48, 163);
       doc.rect(0, 0, w, 72, 'F');
+
+      // Circular PFP in header
+      let textLeft = 28;
+      if (profile.avatar_url) {
+        const circularAvatar = await buildCircularAvatarPng(profile.avatar_url);
+        if (circularAvatar) {
+          doc.addImage(circularAvatar, 'PNG', 26, 12, 48, 48);
+          textLeft = 86;
+        }
+      }
+
       doc.setTextColor(255, 255, 255);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(20);
-      doc.text('PrepOS Profile Card', 28, 36);
+      doc.text('PrepOS Profile Card', textLeft, 36);
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(10);
-      doc.text(`@${profile.username}  ·  ${profile.target_role}`, 28, 54);
+      doc.text(`@${profile.username}  ·  ${profile.target_role}`, textLeft, 54);
 
       // Body details
       doc.setTextColor(15, 23, 42);
@@ -306,214 +360,242 @@ export function ProfilePage() {
   }
 
   return (
-    <div data-testid="public-profile-page" className="max-w-6xl mx-auto px-3 sm:px-6 py-5 space-y-5">
-      {/* Top Codeforces-Inspired Profile Card */}
-      <Card className="p-5 sm:p-6 border-subtle">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          {/* Left: Identity, Dates, Stats, Share URL & QR Actions */}
-          <div className="lg:col-span-7 space-y-4">
-            <div className="space-y-1">
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#3730A3]/12 text-[#3730A3] dark:text-[#A5B4FC] text-xs font-bold">
-                {profile.target_role}
-              </span>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-main tracking-tight">
-                {profile.full_name}
-              </h1>
-              <p className="text-sm font-mono font-semibold text-[#3730A3] dark:text-[#818CF8]">
-                @{profile.username}
-              </p>
-            </div>
+    <div className="relative min-h-dvh lg:h-dvh lg:overflow-hidden bg-app text-main flex flex-col justify-center">
+      {/* Same theme-aware geometric background pattern as main workspace */}
+      <div
+        aria-hidden="true"
+        className="prepos-bg-pattern pointer-events-none fixed inset-0 z-0 gpu-smooth"
+        style={{ contain: 'strict' }}
+      />
 
-            {/* Key Metrics Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="px-3 py-2 rounded-xl bg-app/80 border border-subtle">
-                <p className="text-[11px] text-muted flex items-center gap-1">
-                  <PosCoinIcon className="w-3.5 h-3.5" /> POS Coins
-                </p>
-                <p className="text-base font-bold text-main tabular-nums mt-0.5">{profile.pos_coins}</p>
-              </div>
-              <div className="px-3 py-2 rounded-xl bg-app/80 border border-subtle">
-                <p className="text-[11px] text-muted flex items-center gap-1">
-                  <Flame className="w-3.5 h-3.5 text-[#3730A3] dark:text-[#818CF8]" /> Streak
-                </p>
-                <p className="text-base font-bold text-main tabular-nums mt-0.5">{profile.streak}d</p>
-              </div>
-              <div className="px-3 py-2 rounded-xl bg-app/80 border border-subtle">
-                <p className="text-[11px] text-muted flex items-center gap-1">
-                  <Award className="w-3.5 h-3.5 text-[#3730A3] dark:text-[#818CF8]" /> Best Streak
-                </p>
-                <p className="text-base font-bold text-main tabular-nums mt-0.5">{profile.longest_streak}d</p>
-              </div>
-              <div className="px-3 py-2 rounded-xl bg-app/80 border border-subtle">
-                <p className="text-[11px] text-muted flex items-center gap-1">
-                  <Activity className="w-3.5 h-3.5 text-[#3730A3] dark:text-[#818CF8]" /> DSA Solved
-                </p>
-                <p className="text-base font-bold text-main tabular-nums mt-0.5">
-                  {profile.dsa_summary.total_solved}/{profile.dsa_summary.total_questions}
-                </p>
-              </div>
-            </div>
-
-            {/* Joining Duration & Last Visited */}
-            <div className="space-y-1.5 text-sm">
-              <p className="flex items-center gap-2 text-main font-medium" data-testid="profile-member-since">
-                <Calendar className="w-4 h-4 text-[#3730A3] dark:text-[#818CF8] shrink-0" />
-                <span>{profile.member_since.label}</span>
-                <span className="text-xs text-muted">({profile.joined_date_formatted})</span>
-              </p>
-              <p className="flex items-center gap-2 text-muted text-xs sm:text-sm" data-testid="profile-last-visited">
-                <Clock className="w-4 h-4 text-[#3730A3] dark:text-[#818CF8] shrink-0" />
-                <span>Last visited: {profile.last_visited_label}</span>
-              </p>
-            </div>
-
-            {/* Shareable Link + Export Actions */}
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-app border border-subtle text-xs text-muted max-w-full">
-                <span className="truncate font-mono">{shareUrl}</span>
+      <div
+        data-testid="public-profile-page"
+        className="relative z-10 w-full max-w-6xl mx-auto px-3 sm:px-6 py-3 sm:py-4 space-y-3.5"
+      >
+        {/* Top Codeforces-Inspired Profile Card */}
+        <Card className="p-4 sm:p-5 border-subtle">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+            {/* Left: Identity, Dates, Stats, Share URL & PDF */}
+            <div className="lg:col-span-7 space-y-3">
+              <div className="space-y-0.5">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#3730A3]/12 text-[#3730A3] dark:text-[#A5B4FC] text-[11px] font-bold">
+                  {profile.target_role}
+                </span>
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-main tracking-tight">
+                  {profile.full_name}
+                </h1>
                 <button
                   type="button"
-                  onClick={() => void handleCopyShareLink()}
-                  aria-label="Copy profile link"
-                  className="text-[#3730A3] dark:text-[#818CF8] hover:opacity-80 shrink-0"
+                  onClick={() => void handleCopyUsername()}
+                  title="Click to copy username"
+                  aria-label="Copy username"
+                  className="group inline-flex items-center gap-1.5 text-sm font-mono font-semibold text-[#3730A3] dark:text-[#818CF8] hover:underline focus:outline-none"
                 >
-                  {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>@{profile.username}</span>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-sans font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+                    {copiedUsername ? (
+                      <>
+                        <Check className="w-3 h-3" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3 h-3" />
+                        <span>Copy</span>
+                      </>
+                    )}
+                  </span>
                 </button>
               </div>
 
-              <Button size="sm" onClick={() => void handleDownloadPdf()} loading={exportingPdf}>
-                <FileText className="w-3.5 h-3.5" />
-                <span>Download PDF</span>
-              </Button>
-            </div>
-          </div>
+              {/* Key Metrics Strip */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="px-3 py-1.5 rounded-xl bg-app/80 border border-subtle">
+                  <p className="text-[11px] text-muted flex items-center gap-1">
+                    <PosCoinIcon className="w-3.5 h-3.5" /> POS Coins
+                  </p>
+                  <p className="text-sm sm:text-base font-bold text-main tabular-nums mt-0.5">{profile.pos_coins}</p>
+                </div>
+                <div className="px-3 py-1.5 rounded-xl bg-app/80 border border-subtle">
+                  <p className="text-[11px] text-muted flex items-center gap-1">
+                    <Flame className="w-3.5 h-3.5 text-[#3730A3] dark:text-[#818CF8]" /> Streak
+                  </p>
+                  <p className="text-sm sm:text-base font-bold text-main tabular-nums mt-0.5">{profile.streak}d</p>
+                </div>
+                <div className="px-3 py-1.5 rounded-xl bg-app/80 border border-subtle">
+                  <p className="text-[11px] text-muted flex items-center gap-1">
+                    <Award className="w-3.5 h-3.5 text-[#3730A3] dark:text-[#818CF8]" /> Best Streak
+                  </p>
+                  <p className="text-sm sm:text-base font-bold text-main tabular-nums mt-0.5">{profile.longest_streak}d</p>
+                </div>
+                <div className="px-3 py-1.5 rounded-xl bg-app/80 border border-subtle">
+                  <p className="text-[11px] text-muted flex items-center gap-1">
+                    <Activity className="w-3.5 h-3.5 text-[#3730A3] dark:text-[#818CF8]" /> DSA Solved
+                  </p>
+                  <p className="text-sm sm:text-base font-bold text-main tabular-nums mt-0.5">
+                    {profile.dsa_summary.total_solved}/{profile.dsa_summary.total_questions}
+                  </p>
+                </div>
+              </div>
 
-          {/* Right: Expanded Profile Picture + Unique One-Time QR Code */}
-          <div className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-row items-center justify-end gap-4">
-            {/* Expanded Profile Picture Frame */}
-            <div className="p-2 rounded-2xl bg-app border border-subtle shadow-sm">
-              {profile.avatar_url ? (
-                <img
-                  src={profile.avatar_url}
-                  alt={profile.full_name}
-                  className="w-40 h-44 sm:w-44 sm:h-48 rounded-xl object-cover"
-                />
-              ) : (
-                <div className="w-40 h-44 sm:w-44 sm:h-48 rounded-xl flex items-center justify-center bg-card">
+              {/* Joining Duration & Last Visited */}
+              <div className="space-y-1 text-xs sm:text-sm">
+                <p className="flex items-center gap-2 text-main font-medium" data-testid="profile-member-since">
+                  <Calendar className="w-4 h-4 text-[#3730A3] dark:text-[#818CF8] shrink-0" />
+                  <span>{profile.member_since.label}</span>
+                  <span className="text-xs text-muted">({profile.joined_date_formatted})</span>
+                </p>
+                <p className="flex items-center gap-2 text-muted text-xs" data-testid="profile-last-visited">
+                  <Clock className="w-4 h-4 text-[#3730A3] dark:text-[#818CF8] shrink-0" />
+                  <span>Last visited: {profile.last_visited_label}</span>
+                </p>
+              </div>
+
+              {/* Shareable Link + Export PDF */}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-app border border-subtle text-xs text-muted max-w-full">
+                  <span className="truncate font-mono">{shareUrl}</span>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyShareLink()}
+                    aria-label="Copy profile link"
+                    className="text-[#3730A3] dark:text-[#818CF8] hover:opacity-80 shrink-0"
+                  >
+                    {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+
+                <Button size="sm" onClick={() => void handleDownloadPdf()} loading={exportingPdf}>
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Download PDF</span>
+                </Button>
+              </div>
+            </div>
+
+            {/* Right: Perfectly Fitted Circular PFP (zero black corners) + Unique QR */}
+            <div className="lg:col-span-5 flex flex-col sm:flex-row items-center justify-end gap-4">
+              <div className="w-36 h-36 sm:w-40 sm:h-40 rounded-full overflow-hidden border-2 border-[#3730A3]/25 bg-card shadow-md shrink-0 flex items-center justify-center">
+                {profile.avatar_url ? (
+                  <img
+                    src={profile.avatar_url}
+                    alt={profile.full_name}
+                    className="w-full h-full object-cover scale-[1.07]"
+                  />
+                ) : (
                   <UserAvatarIcon
                     avatarUrl={null}
                     gender={profile.gender}
                     alt={profile.full_name}
                     sizeClass="w-32 h-32"
                   />
-                </div>
-              )}
-            </div>
-
-            {/* Persistent One-Time Unique QR Card */}
-            <div className="flex flex-col items-center gap-2 p-3 rounded-2xl bg-app border border-subtle">
-              <div className="flex items-center gap-1 text-[11px] font-semibold text-main">
-                <QrCode className="w-3.5 h-3.5 text-[#3730A3] dark:text-[#818CF8]" />
-                <span>Profile QR</span>
-              </div>
-
-              <div
-                data-testid="profile-unique-qr"
-                className="w-28 h-28 rounded-xl bg-white p-1.5 border border-subtle flex items-center justify-center overflow-hidden"
-              >
-                {qrPngUrl ? (
-                  <img src={qrPngUrl} alt={`QR code for @${profile.username}`} className="w-full h-full object-contain" />
-                ) : (
-                  <span className="text-[10px] text-slate-500">Generating...</span>
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5">
-                <select
-                  aria-label="QR download format"
-                  value={qrFormat}
-                  onChange={(e) => setQrFormat(e.target.value as QrFormat)}
-                  className="h-7 px-2 rounded-lg bg-card border border-subtle text-[11px] font-semibold text-main uppercase focus:outline-none"
+              {/* Persistent One-Time Unique QR Card */}
+              <div className="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-app border border-subtle">
+                <div className="flex items-center gap-1 text-[11px] font-semibold text-main">
+                  <QrCode className="w-3.5 h-3.5 text-[#3730A3] dark:text-[#818CF8]" />
+                  <span>Profile QR</span>
+                </div>
+
+                <div
+                  data-testid="profile-unique-qr"
+                  className="w-24 h-24 rounded-xl bg-white p-1 border border-subtle flex items-center justify-center overflow-hidden"
                 >
-                  {QR_FORMATS.map((fmt) => (
-                    <option key={fmt} value={fmt}>
-                      {fmt.toUpperCase()}
-                    </option>
-                  ))}
-                </select>
-                <Button size="sm" onClick={() => void handleDownloadQr()} className="!h-7 !px-2.5 !text-[11px]">
-                  <Download className="w-3 h-3" />
-                  <span>QR</span>
-                </Button>
+                  {qrPngUrl ? (
+                    <img src={qrPngUrl} alt={`QR code for @${profile.username}`} className="w-full h-full object-contain" />
+                  ) : (
+                    <span className="text-[10px] text-slate-500">Generating...</span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <select
+                    aria-label="QR download format"
+                    value={qrFormat}
+                    onChange={(e) => setQrFormat(e.target.value as QrFormat)}
+                    className="h-7 px-1.5 rounded-lg bg-card border border-subtle text-[11px] font-semibold text-main uppercase focus:outline-none"
+                  >
+                    {QR_FORMATS.map((fmt) => (
+                      <option key={fmt} value={fmt}>
+                        {fmt.toUpperCase()}
+                      </option>
+                    ))}
+                  </select>
+                  <Button size="sm" onClick={() => void handleDownloadQr()} className="!h-7 !px-2.5 !text-[11px]">
+                    <Download className="w-3 h-3" />
+                    <span>QR</span>
+                  </Button>
+                </div>
               </div>
             </div>
           </div>
+        </Card>
+
+        {/* Bottom: Task Activity Graph (Day / Week / Month / Year) + DSA Progress */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <Card className="lg:col-span-7 p-4 sm:p-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 className="text-base font-semibold text-main">Task Activity Graph</h2>
+                <p className="text-xs text-muted">Number of tasks completed across selected timeframe</p>
+              </div>
+
+              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-app border border-subtle">
+                {RANGES.map((r) => (
+                  <button
+                    key={r.key}
+                    type="button"
+                    onClick={() => setRange(r.key)}
+                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                      range === r.key
+                        ? 'bg-[#3730A3] text-white shadow-sm'
+                        : 'text-muted hover:text-main'
+                    }`}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="h-44">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={profile.activity_graph}>
+                  <defs>
+                    <linearGradient id="profileActivityFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#3730A3" stopOpacity={0.45} />
+                      <stop offset="100%" stopColor="#3730A3" stopOpacity={0.04} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(139,155,184,0.16)" />
+                  <XAxis dataKey="label" stroke="#8B9BB8" fontSize={11} />
+                  <YAxis allowDecimals={false} stroke="#8B9BB8" fontSize={11} />
+                  <Tooltip />
+                  <Area
+                    type="monotone"
+                    dataKey="completed"
+                    name="Tasks Done"
+                    stroke="#3730A3"
+                    strokeWidth={2.5}
+                    fill="url(#profileActivityFill)"
+                    dot={{ r: 3.5, fill: '#3730A3', strokeWidth: 2, stroke: '#FFFFFF' }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </Card>
+
+          <Card className="lg:col-span-5 p-4 sm:p-5 flex flex-col justify-between">
+            <h2 className="text-base font-semibold text-main mb-2">DSA Progress</h2>
+            <LeetCodeDifficultyRing
+              distribution={profile.dsa_summary.difficulty_distribution}
+              totalSolved={profile.dsa_summary.total_solved}
+              totalQuestions={profile.dsa_summary.total_questions}
+              attempting={profile.dsa_summary.attempting}
+            />
+          </Card>
         </div>
-      </Card>
-
-      {/* Bottom: Task Activity Graph (Day / Week / Month / Year) + DSA Breakdown */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <Card className="lg:col-span-7 p-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-            <div>
-              <h2 className="text-base font-semibold text-main">Task Activity Graph</h2>
-              <p className="text-xs text-muted">Number of tasks completed across selected timeframe</p>
-            </div>
-
-            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-app border border-subtle">
-              {RANGES.map((r) => (
-                <button
-                  key={r.key}
-                  type="button"
-                  onClick={() => setRange(r.key)}
-                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
-                    range === r.key
-                      ? 'bg-[#3730A3] text-white shadow-sm'
-                      : 'text-muted hover:text-main'
-                  }`}
-                >
-                  {r.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="h-60">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={profile.activity_graph}>
-                <defs>
-                  <linearGradient id="profileActivityFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#3730A3" stopOpacity={0.45} />
-                    <stop offset="100%" stopColor="#3730A3" stopOpacity={0.04} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(139,155,184,0.16)" />
-                <XAxis dataKey="label" stroke="#8B9BB8" fontSize={11} />
-                <YAxis allowDecimals={false} stroke="#8B9BB8" fontSize={11} />
-                <Tooltip />
-                <Area
-                  type="monotone"
-                  dataKey="completed"
-                  name="Tasks Done"
-                  stroke="#3730A3"
-                  strokeWidth={2.5}
-                  fill="url(#profileActivityFill)"
-                  dot={{ r: 3.5, fill: '#3730A3', strokeWidth: 2, stroke: '#FFFFFF' }}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-
-        <Card className="lg:col-span-5 p-5 flex flex-col justify-between">
-          <h2 className="text-base font-semibold text-main mb-3">DSA Difficulty Breakdown</h2>
-          <LeetCodeDifficultyRing
-            distribution={profile.dsa_summary.difficulty_distribution}
-            totalSolved={profile.dsa_summary.total_solved}
-            totalQuestions={profile.dsa_summary.total_questions}
-            attempting={profile.dsa_summary.attempting}
-          />
-        </Card>
       </div>
     </div>
   );

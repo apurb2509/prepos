@@ -535,7 +535,7 @@ export function DashboardPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Card>
-              <h2 className="text-base font-semibold text-main mb-3">DSA Difficulty Breakdown</h2>
+              <h2 className="text-base font-semibold text-main mb-3">DSA Progress</h2>
               <LeetCodeDifficultyRing
                 distribution={data.charts.difficulty_distribution}
                 totalSolved={data.metrics.total_dsa_solved}
