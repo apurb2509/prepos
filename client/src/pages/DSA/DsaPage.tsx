@@ -34,6 +34,7 @@ import { Card } from '../../components/common/Card';
 import { EmptyState } from '../../components/common/EmptyState';
 import { Skeleton } from '../../components/common/Skeleton';
 import { SmoothSelect } from '../../components/common/SmoothSelect';
+import { Pagination } from '../../components/common/Pagination';
 import {
   CodeWorkbench,
 } from '../../components/dsa/CodeWorkbench';
@@ -805,29 +806,13 @@ export function DsaPage() {
                 </table>
               </div>
 
-              <div className="flex items-center justify-between pt-2 text-xs text-muted">
-                <span>
-                  Page {libPage} of {libTotalPages} ({libTotal} questions)
-                </span>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={libPage <= 1}
-                    onClick={() => void loadLibrary(libPage - 1)}
-                  >
-                    Previous
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={libPage >= libTotalPages}
-                    onClick={() => void loadLibrary(libPage + 1)}
-                  >
-                    Next
-                  </Button>
-                </div>
-              </div>
+              <Pagination
+                page={libPage}
+                totalPages={libTotalPages}
+                totalItems={libTotal}
+                itemLabel="questions"
+                onPageChange={(nextPage) => void loadLibrary(nextPage)}
+              />
             </>
           )}
         </Card>

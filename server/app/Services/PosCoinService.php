@@ -199,24 +199,45 @@ final class PosCoinService
     /**
      * @return array<string, mixed>
      */
-    public function getWalletSummary(int $userId, string $timezone = 'Asia/Kolkata'): array
-    {
+    public function getWalletSummary(
+        int $userId,
+        string $timezone = 'Asia/Kolkata',
+        int $page = 1,
+        int $limit = 10
+    ): array {
         $daily = $this->awardDailyLogin($userId, $timezone);
         $balance = $this->getBalance($userId);
+
+        $safeLimit = max(1, min(50, $limit));
+        $countStmt = $this->db->prepare('SELECT COUNT(*) FROM pos_coin_transactions WHERE user_id = :user_id');
+        $countStmt->execute(['user_id' => $userId]);
+        $total = (int) ($countStmt->fetchColumn() ?: 0);
+        $totalPages = max(1, (int) ceil($total / $safeLimit));
+        $safePage = max(1, min($totalPages, $page));
+        $offset = ($safePage - 1) * $safeLimit;
 
         $stmt = $this->db->prepare(
             'SELECT id, amount, category, reason, created_at
              FROM pos_coin_transactions
              WHERE user_id = :user_id
              ORDER BY created_at DESC, id DESC
-             LIMIT 40'
+             LIMIT :limit OFFSET :offset'
         );
-        $stmt->execute(['user_id' => $userId]);
+        $stmt->bindValue(':user_id', $userId, PDO::PARAM_INT);
+        $stmt->bindValue(':limit', $safeLimit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
         $transactions = $stmt->fetchAll() ?: [];
 
         return [
             'balance' => $balance,
             'newly_awarded' => $daily !== null ? [$daily] : [],
+            'pagination' => [
+                'page' => $safePage,
+                'limit' => $safeLimit,
+                'total' => $total,
+                'total_pages' => $totalPages,
+            ],
             'rules' => [
                 ['key' => 'daily_login', 'label' => 'Daily Login Bonus', 'amount' => self::REWARD_DAILY_LOGIN],
                 ['key' => 'dsa_easy', 'label' => 'Solve 1 Easy DSA Question', 'amount' => self::REWARD_DSA_EASY],

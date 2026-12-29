@@ -17,7 +17,11 @@ final class CoinController
         $prefs = (new SettingsRepository())->getProfileAndSettings($userId);
         $tz = (string) ($prefs['settings']['timezone'] ?? 'Asia/Kolkata');
 
-        $summary = (new PosCoinService())->getWalletSummary($userId, $tz);
+        $query = $request->query();
+        $page = isset($query['page']) && is_numeric($query['page']) ? (int) $query['page'] : 1;
+        $limit = isset($query['limit']) && is_numeric($query['limit']) ? (int) $query['limit'] : 10;
+
+        $summary = (new PosCoinService())->getWalletSummary($userId, $tz, $page, $limit);
         Response::json(true, $summary, 'POS Coins loaded.');
     }
 }
