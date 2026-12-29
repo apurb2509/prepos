@@ -95,12 +95,6 @@ export function NotFoundPage() {
     lastPointerRef.current = null;
   };
 
-  const vertexCornerClasses = [
-    'top-0 left-0 border-t-2 border-l-2',
-    'top-0 right-0 border-t-2 border-r-2',
-    'bottom-0 left-0 border-b-2 border-l-2',
-    'bottom-0 right-0 border-b-2 border-r-2',
-  ];
   const cubeVars = {
     '--cube-size': 'clamp(195px, 25vw, 310px)',
     '--cube-half': 'calc(var(--cube-size) / 2)',
@@ -111,37 +105,37 @@ export function NotFoundPage() {
       key: 'front',
       transform: 'translateZ(var(--cube-half))',
       surfaceClass:
-        'bg-white/[0.10] dark:bg-white/[0.06] border-slate-400/75 dark:border-white/65',
+        'bg-white/[0.10] dark:bg-white/[0.06] border-slate-400/60 dark:border-white/60',
     },
     {
       key: 'back',
       transform: 'rotateY(180deg) translateZ(var(--cube-half))',
       surfaceClass:
-        'bg-slate-200/[0.06] dark:bg-white/[0.03] border-slate-400/60 dark:border-white/45',
+        'bg-slate-200/[0.06] dark:bg-white/[0.03] border-slate-400/45 dark:border-white/45',
     },
     {
       key: 'right',
       transform: 'rotateY(90deg) translateZ(var(--cube-half))',
       surfaceClass:
-        'bg-slate-100/[0.08] dark:bg-white/[0.04] border-slate-400/70 dark:border-white/55',
+        'bg-slate-100/[0.08] dark:bg-white/[0.04] border-slate-400/55 dark:border-white/55',
     },
     {
       key: 'left',
       transform: 'rotateY(-90deg) translateZ(var(--cube-half))',
       surfaceClass:
-        'bg-slate-100/[0.08] dark:bg-white/[0.04] border-slate-400/70 dark:border-white/55',
+        'bg-slate-100/[0.08] dark:bg-white/[0.04] border-slate-400/55 dark:border-white/55',
     },
     {
       key: 'top',
       transform: 'rotateX(90deg) translateZ(var(--cube-half))',
       surfaceClass:
-        'bg-white/[0.16] dark:bg-white/[0.10] border-slate-300/85 dark:border-white/75',
+        'bg-white/[0.16] dark:bg-white/[0.10] border-slate-300/75 dark:border-white/70',
     },
     {
       key: 'bottom',
       transform: 'rotateX(-90deg) translateZ(var(--cube-half))',
       surfaceClass:
-        'bg-slate-300/[0.06] dark:bg-white/[0.03] border-slate-400/60 dark:border-white/40',
+        'bg-slate-300/[0.06] dark:bg-white/[0.03] border-slate-400/45 dark:border-white/40',
     },
   ];
 
@@ -195,27 +189,19 @@ export function NotFoundPage() {
                 {faces.map((face) => (
                   <div
                     key={face.key}
-                    className={`absolute inset-0 rounded-none border-[1.5px] backdrop-blur-[2px] ${face.surfaceClass}`}
+                    className={`absolute inset-0 rounded-none border backdrop-blur-[2px] ${face.surfaceClass}`}
                     style={{
                       transform: face.transform,
                       backfaceVisibility: 'visible',
                       boxShadow:
-                        'inset 0 0 0 1px rgba(255, 255, 255, 0.25), inset 0 0 22px rgba(255, 255, 255, 0.14), 0 12px 32px rgba(15, 23, 42, 0.12)',
+                        'inset 0 0 24px rgba(255, 255, 255, 0.24), 0 12px 32px rgba(15, 23, 42, 0.10)',
                     }}
                   >
-                    {/* Crisp edge-to-vertex ice specular sheen */}
+                    {/* Crisp uniform ice specular sheen */}
                     <div
                       aria-hidden="true"
                       className="absolute inset-0 rounded-none bg-gradient-to-br from-white/25 via-transparent to-slate-900/5 pointer-events-none"
                     />
-                    {/* Sharp vertex corner glints where cube edges intersect */}
-                    {vertexCornerClasses.map((posClass) => (
-                      <span
-                        key={posClass}
-                        aria-hidden="true"
-                        className={`pointer-events-none absolute w-2 h-2 border-slate-500/80 dark:border-white/95 ${posClass}`}
-                      />
-                    ))}
                   </div>
                 ))}
               </div>
