@@ -132,9 +132,25 @@ export function Cursor() {
       });
     };
 
+    const syncModeFromElement = (target: Element | null) => {
+      if (!target?.closest) return;
+      if (target.closest(NO_INVERT_SELECTOR)) {
+        if (hoverModeRef.current !== 'no-invert') setHoverMode('no-invert');
+      } else if (target.closest(SPOTLIGHT_SELECTOR)) {
+        if (hoverModeRef.current !== 'spotlight') setHoverMode('spotlight');
+      } else if (target.closest(ACCENT_SELECTOR)) {
+        if (hoverModeRef.current !== 'accent') setHoverMode('accent');
+      } else if (hoverModeRef.current !== 'default') {
+        setHoverMode('default');
+      }
+    };
+
     const onMouseMove = (e: MouseEvent) => {
       gsap.set([bigEl, dotEl], { opacity: 1 });
       moveTo(e.clientX, e.clientY);
+      if (typeof document.elementFromPoint === 'function') {
+        syncModeFromElement(document.elementFromPoint(e.clientX, e.clientY));
+      }
     };
 
     const setHoverMode = (mode: 'default' | 'spotlight' | 'accent' | 'no-invert') => {
@@ -143,6 +159,8 @@ export function Cursor() {
       bigEl.setAttribute('data-mode', mode);
 
       if (mode === 'no-invert') {
+        bigEl.style.backdropFilter = 'none';
+        (bigEl.style as CSSStyleDeclaration & { webkitBackdropFilter?: string }).webkitBackdropFilter = 'none';
         gsap.to(bigEl, {
           scale: 1.5,
           backgroundColor: 'transparent',
@@ -152,6 +170,8 @@ export function Cursor() {
           overwrite: 'auto',
         });
       } else if (mode === 'spotlight') {
+        bigEl.style.backdropFilter = '';
+        (bigEl.style as CSSStyleDeclaration & { webkitBackdropFilter?: string }).webkitBackdropFilter = '';
         gsap.to(bigEl, {
           scale: 1.85,
           backgroundColor: pal.ringBgSpotlight,
@@ -161,6 +181,8 @@ export function Cursor() {
           overwrite: 'auto',
         });
       } else if (mode === 'accent') {
+        bigEl.style.backdropFilter = '';
+        (bigEl.style as CSSStyleDeclaration & { webkitBackdropFilter?: string }).webkitBackdropFilter = '';
         gsap.to(bigEl, {
           scale: 1.35,
           backgroundColor: pal.ringBgAccent,
@@ -170,6 +192,8 @@ export function Cursor() {
           overwrite: 'auto',
         });
       } else {
+        bigEl.style.backdropFilter = '';
+        (bigEl.style as CSSStyleDeclaration & { webkitBackdropFilter?: string }).webkitBackdropFilter = '';
         gsap.to(bigEl, {
           scale: 1,
           backgroundColor: pal.ringBgDefault,
