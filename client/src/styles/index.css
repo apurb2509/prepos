@@ -185,19 +185,19 @@ body {
   animation: coinRewardPop 3400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* High-FPS GPU-tiled seamless organic topographic/labyrinth background pattern in ultra-thin pen indigo lines */
+/* High-FPS GPU-tiled seamless fine-stem organic topographic background pattern in light indigo */
 .prepos-bg-pattern {
-  background-color: rgba(99, 102, 241, 0.16);
-  -webkit-mask-image: url('/bg-topographic.svg');
-  mask-image: url('/bg-topographic.svg');
-  -webkit-mask-size: 230px 230px;
-  mask-size: 230px 230px;
+  background-color: rgba(99, 102, 241, 0.11);
+  -webkit-mask-image: url('/bg-topographic-thin.svg');
+  mask-image: url('/bg-topographic-thin.svg');
+  -webkit-mask-size: 180px 180px;
+  mask-size: 180px 180px;
   -webkit-mask-repeat: repeat;
   mask-repeat: repeat;
 }
 
 .dark .prepos-bg-pattern {
-  background-color: rgba(129, 140, 248, 0.20);
+  background-color: rgba(129, 140, 248, 0.14);
 }
 
 /* Smooth buttery scrolling & GPU layer stability */
