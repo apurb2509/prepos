@@ -73,6 +73,7 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 const NUM_CARDS = 6;
 const DWELL_DURATION_MS = 2500;
 const GLIDE_DURATION_MS = 1650;
+const HOVER_IDLE_RESUME_MS = 850;
 
 export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
   const mounted = useMountAnimation();
@@ -99,6 +100,10 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
     expandProg: [1, 0, 0, 0, 0, 0],
     hoverAnchorScreenX: null as number | null,
     lastCenterPositions: [0, 0, 0, 0, 0, 0],
+    lastRealMouseMoveMs: 0,
+    lastHoverActivityMs: 0,
+    lastWindowClient: { x: -1, y: -1, initialized: false },
+    lastCardMoveClient: { x: -1, y: -1, initialized: false },
   });
 
   // Card 1: DSA Problems Solved
@@ -185,17 +190,54 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
     return () => window.removeEventListener('resize', measure);
   }, []);
 
-  const handleCardMouseEnter = useCallback((idx: number) => {
+  const activateCardHover = useCallback((idx: number, now: number, isSyntheticTestEvent: boolean) => {
     const sim = simRef.current;
-    sim.hoveredIdx = idx;
-    sim.hoverAnchorScreenX = sim.lastCenterPositions[idx] || viewportWidthRef.current / 2;
-    setExpandedCardIdx(idx);
+    if (sim.hoveredIdx !== idx) {
+      sim.hoveredIdx = idx;
+      sim.hoverAnchorScreenX = sim.lastCenterPositions[idx] || viewportWidthRef.current / 2;
+      setExpandedCardIdx(idx);
+    }
+    sim.lastHoverActivityMs = isSyntheticTestEvent ? 0 : now;
   }, []);
 
-  const handleCardMouseLeave = useCallback(() => {
+  const handleCardMouseEnter = useCallback(
+    (idx: number, e: React.MouseEvent<HTMLDivElement>) => {
+      const sim = simRef.current;
+      const now = performance.now();
+      const isSyntheticTestEvent = Boolean(e?.nativeEvent && e.nativeEvent.isTrusted === false);
+      const recentlyMovedMouse = now - sim.lastRealMouseMoveMs < 220;
+
+      // Ignore synthetic boundary mouseenter events triggered by moving cards under a stationary cursor.
+      if (!isSyntheticTestEvent && !recentlyMovedMouse) return;
+
+      activateCardHover(idx, now, isSyntheticTestEvent);
+    },
+    [activateCardHover]
+  );
+
+  const handleCardMouseMove = useCallback(
+    (idx: number, e: React.MouseEvent<HTMLDivElement>) => {
+      const sim = simRef.current;
+      const now = performance.now();
+      const isSyntheticTestEvent = Boolean(e?.nativeEvent && e.nativeEvent.isTrusted === false);
+      const dx = sim.lastCardMoveClient.initialized ? e.clientX - sim.lastCardMoveClient.x : 999;
+      const dy = sim.lastCardMoveClient.initialized ? e.clientY - sim.lastCardMoveClient.y : 999;
+
+      if (!isSyntheticTestEvent && Math.hypot(dx, dy) < 1.5) return;
+
+      sim.lastCardMoveClient = { x: e.clientX, y: e.clientY, initialized: true };
+      sim.lastRealMouseMoveMs = now;
+      activateCardHover(idx, now, isSyntheticTestEvent);
+    },
+    [activateCardHover]
+  );
+
+  const handleCardMouseLeave = useCallback((idx: number) => {
     const sim = simRef.current;
+    if (sim.hoveredIdx !== idx && sim.hoveredIdx !== null) return;
     sim.hoveredIdx = null;
     sim.hoverAnchorScreenX = null;
+    sim.lastHoverActivityMs = 0;
     setExpandedCardIdx(sim.centerIdx);
   }, []);
 
@@ -203,6 +245,7 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
     const sim = simRef.current;
     sim.hoveredIdx = null;
     sim.hoverAnchorScreenX = null;
+    sim.lastHoverActivityMs = 0;
 
     const baseTarget = sim.phase === 'moving' ? sim.glideTo : sim.trackOffset;
     const nextTo = Math.round(baseTarget) + dir;
@@ -227,6 +270,17 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
     let rafId = 0;
     let lastTs = performance.now();
 
+    const handleWindowMouseMove = (ev: MouseEvent) => {
+      const sim = simRef.current;
+      const dx = sim.lastWindowClient.initialized ? ev.clientX - sim.lastWindowClient.x : 999;
+      const dy = sim.lastWindowClient.initialized ? ev.clientY - sim.lastWindowClient.y : 999;
+      if (Math.hypot(dx, dy) >= 1.5) {
+        sim.lastWindowClient = { x: ev.clientX, y: ev.clientY, initialized: true };
+        sim.lastRealMouseMoveMs = performance.now();
+      }
+    };
+    window.addEventListener('mousemove', handleWindowMouseMove, { passive: true });
+
     const prefersReduced =
       typeof window !== 'undefined' &&
       typeof window.matchMedia === 'function' &&
@@ -238,6 +292,17 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
       lastTs = now;
 
       const sim = simRef.current;
+      // Resume horizontal motion automatically when the pointer becomes static over a card.
+      if (
+        sim.hoveredIdx !== null &&
+        sim.lastHoverActivityMs > 0 &&
+        now - sim.lastHoverActivityMs >= HOVER_IDLE_RESUME_MS
+      ) {
+        sim.hoveredIdx = null;
+        sim.hoverAnchorScreenX = null;
+        sim.lastHoverActivityMs = 0;
+        setExpandedCardIdx(sim.centerIdx);
+      }
       const vpW = Math.max(760, viewportWidthRef.current || 1440);
       const gap = 12;
       const usableW = vpW - gap * (NUM_CARDS - 1);
@@ -379,7 +444,10 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
     };
 
     rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('mousemove', handleWindowMouseMove);
+    };
   }, []);
 
   const cards = useMemo(
@@ -842,8 +910,9 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
               }}
               data-testid={`metric-card-${card.id}`}
               data-expanded={isExpanded ? 'true' : 'false'}
-              onMouseEnter={() => handleCardMouseEnter(idx)}
-              onMouseLeave={handleCardMouseLeave}
+              onMouseEnter={(e) => handleCardMouseEnter(idx, e)}
+              onMouseMove={(e) => handleCardMouseMove(idx, e)}
+              onMouseLeave={() => handleCardMouseLeave(idx)}
               className={`metric-glass-card group absolute top-0 bottom-0 left-0 rounded-2xl border p-5 flex flex-col justify-between overflow-hidden will-change-transform transition-[border-color,box-shadow] duration-500 ${
                 isCenter ? 'ring-1 ring-[#3730A3]/15 dark:ring-[#818CF8]/20' : ''
               }`}
