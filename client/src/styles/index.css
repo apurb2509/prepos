@@ -185,16 +185,19 @@ body {
   animation: coinRewardPop 3400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* High-FPS GPU-tiled geometric isometric/circuit background pattern adapting to Light & Dark theme */
+/* High-FPS GPU-tiled seamless organic topographic/labyrinth background pattern in lighter indigo blue */
 .prepos-bg-pattern {
-  background-color: var(--bg-app);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%233730A3' stroke-opacity='0.08' stroke-width='1'%3E%3Cpath d='M32 0L64 16V48L32 64L0 48V16Z'/%3E%3Cpath d='M32 0V32M64 16L32 32M0 16L32 32M32 32V64' stroke-opacity='0.045'/%3E%3Ccircle cx='32' cy='32' r='2' fill='%233730A3' fill-opacity='0.09' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 64px 64px;
-  background-repeat: repeat;
+  background-color: rgba(99, 102, 241, 0.06);
+  -webkit-mask-image: url('/bg-topographic.svg');
+  mask-image: url('/bg-topographic.svg');
+  -webkit-mask-size: 270px 270px;
+  mask-size: 270px 270px;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
 }
 
 .dark .prepos-bg-pattern {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23818CF8' stroke-opacity='0.11' stroke-width='1'%3E%3Cpath d='M32 0L64 16V48L32 64L0 48V16Z'/%3E%3Cpath d='M32 0V32M64 16L32 32M0 16L32 32M32 32V64' stroke-opacity='0.06'/%3E%3Ccircle cx='32' cy='32' r='2' fill='%23818CF8' fill-opacity='0.16' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  background-color: rgba(129, 140, 248, 0.085);
 }
 
 /* Smooth buttery scrolling & GPU layer stability */
