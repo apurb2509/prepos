@@ -721,6 +721,18 @@ describe('PrepOS Auth & Design System', () => {
     Element.prototype.scrollIntoView = scrollIntoViewMock;
     fireEvent.click(scrollBtn);
     expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+
+    expect(screen.getByTestId('metric-carousel-container')).toBeInTheDocument();
+    expect(screen.getByTestId('metric-carousel-prev')).toBeInTheDocument();
+    expect(screen.getByTestId('metric-carousel-next')).toBeInTheDocument();
+    expect(screen.getByTestId('metric-card-dsa-solved')).toHaveAttribute('data-expanded', 'true');
+
+    fireEvent.mouseEnter(screen.getByTestId('metric-card-placement-readiness'));
+    expect(screen.getByTestId('metric-card-placement-readiness')).toHaveAttribute('data-expanded', 'true');
+    expect(screen.getByTestId('metric-card-dsa-solved')).toHaveAttribute('data-expanded', 'false');
+
+    fireEvent.click(screen.getByTestId('metric-carousel-next'));
+    expect(screen.getByTestId('metric-card-dsa-solved')).toHaveAttribute('data-expanded', 'false');
   });
 
   it('renders full-page interactive translucent ice-cube 404 page with mouse rotation', () => {
