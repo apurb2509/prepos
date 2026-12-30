@@ -179,12 +179,21 @@ export function CodeWorkbench({
     <div
       className={`${
         embedded
-          ? 'rounded-2xl bg-card border border-subtle overflow-hidden'
+          ? 'metric-glass-card group relative rounded-2xl overflow-hidden'
           : 'w-full max-w-6xl max-h-[92vh] rounded-3xl bg-card border border-subtle shadow-2xl overflow-hidden flex flex-col'
       }`}
     >
+      {embedded && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl"
+        >
+          <div className="metric-glass-grain" />
+          <div className="sparkle-card-sheen" />
+        </div>
+      )}
       {/* Top Workbench Toolbar */}
-      <div className="px-5 py-3.5 border-b border-subtle flex flex-wrap items-center justify-between gap-3 bg-app/50">
+      <div className="relative z-10 px-5 py-3.5 border-b border-subtle flex flex-wrap items-center justify-between gap-3 bg-white/30 dark:bg-white/[0.03]">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="p-2 rounded-xl bg-primary/15 text-primary shrink-0">
             <Code2 className="w-4 h-4" />
@@ -270,8 +279,8 @@ export function CodeWorkbench({
       )}
 
       {/* Split Pane: Problem / Redirects / Stdin on Left | Editor + Output on Right */}
-      <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] flex-1 min-h-0 overflow-y-auto">
-        <div className="p-4 border-b lg:border-b-0 lg:border-r border-subtle space-y-4 bg-app/30">
+      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-[320px_1fr] flex-1 min-h-0 overflow-y-auto">
+        <div className="p-4 border-b lg:border-b-0 lg:border-r border-subtle space-y-4 bg-white/20 dark:bg-white/[0.02]">
           {/* Single Direct Redirect Link from Excel */}
           {primaryLink && (
             <div className="space-y-2">

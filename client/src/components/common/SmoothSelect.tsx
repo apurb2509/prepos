@@ -4,6 +4,8 @@ import { ChevronDown } from 'lucide-react';
 export interface SmoothSelectOption {
   value: string;
   label: string;
+  dotClass?: string;
+  tagClass?: string;
 }
 
 interface SmoothSelectProps {
@@ -94,7 +96,15 @@ export function SmoothSelect({
           disabled ? 'opacity-65 cursor-not-allowed' : 'hover:border-primary/40 cursor-pointer'
         } ${buttonClassName}`}
       >
-        <span className="truncate">{selectedOption?.label ?? value}</span>
+        <span className="inline-flex items-center gap-2 min-w-0 truncate">
+          {selectedOption?.dotClass && (
+            <span
+              aria-hidden="true"
+              className={`w-2 h-2 rounded-full shrink-0 ${selectedOption.dotClass}`}
+            />
+          )}
+          <span className="truncate">{selectedOption?.label ?? value}</span>
+        </span>
         <ChevronDown
           className={`w-4 h-4 shrink-0 text-muted transition-transform duration-200 ${
             open ? 'rotate-180' : ''
@@ -107,7 +117,7 @@ export function SmoothSelect({
           role="listbox"
           aria-label={ariaLabel || label || 'Options'}
           onMouseLeave={() => setHoveredIdx(null)}
-          className={`absolute left-0 right-0 min-w-[160px] rounded-2xl bg-card border border-subtle shadow-2xl p-1.5 z-50 max-h-60 overflow-y-auto ${
+          className={`absolute left-0 right-0 min-w-[175px] rounded-2xl bg-card border border-subtle shadow-2xl p-1.5 z-50 max-h-64 overflow-y-auto ${
             placement === 'top' ? 'bottom-full mb-1.5 origin-bottom' : 'mt-1.5 origin-top'
           } ${menuClassName}`}
         >
@@ -139,13 +149,35 @@ export function SmoothSelect({
                     setHoveredIdx(null);
                   }}
                   style={{ height: `${OPTION_HEIGHT}px` }}
-                  className={`relative z-10 w-full flex items-center px-3 rounded-xl text-sm font-medium text-left transition-colors ${
+                  className={`relative z-10 w-full flex items-center px-2.5 rounded-xl text-sm font-medium text-left transition-colors ${
                     isSelected || isHighlighted
                       ? 'text-primary font-semibold'
                       : 'text-main/85 hover:text-primary'
                   }`}
                 >
-                  <span className="truncate">{opt.label}</span>
+                  {opt.tagClass ? (
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold truncate ${opt.tagClass}`}
+                    >
+                      {opt.dotClass && (
+                        <span
+                          aria-hidden="true"
+                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${opt.dotClass}`}
+                        />
+                      )}
+                      <span className="truncate">{opt.label}</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-2 min-w-0 truncate px-0.5">
+                      {opt.dotClass && (
+                        <span
+                          aria-hidden="true"
+                          className={`w-2 h-2 rounded-full shrink-0 ${opt.dotClass}`}
+                        />
+                      )}
+                      <span className="truncate">{opt.label}</span>
+                    </span>
+                  )}
                 </button>
               );
             })}

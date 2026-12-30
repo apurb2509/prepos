@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
@@ -7,20 +7,23 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Code2,
   ExternalLink,
   Filter,
   Flame,
   GraduationCap,
+  Lock,
   Play,
   Search,
-  Sparkles,
   Star,
   Terminal,
   Upload,
+  Zap,
 } from 'lucide-react';
 import { api, ensureCsrfToken } from '../../services/api';
 import { useToastStore } from '../../store/toastStore';
 import { useCoinStore } from '../../store/coinStore';
+import { QUESTION_STATUS_META, QUESTION_STATUS_OPTIONS } from '../../constants/dsaStatus';
 import type {
   CourseDayItem,
   DsaCourseOverview,
@@ -41,19 +44,12 @@ import {
 
 type DsaTab = 'today' | 'roadmap' | 'library' | 'compiler' | 'resources';
 
+const HOLD_REGISTER_MS = 1500;
+
 const DIFF_META: Record<QuestionDifficulty, { label: string; badge: 'success' | 'warning' | 'error' }> = {
   easy: { label: 'Easy', badge: 'success' },
   moderate: { label: 'Medium', badge: 'warning' },
   hard: { label: 'Hard', badge: 'error' },
-};
-
-const STATUS_LABEL: Record<QuestionStatus, string> = {
-  not_started: 'Not Started',
-  attempted: 'Attempted',
-  solved: 'Solved',
-  needs_revision: 'Needs Revision',
-  failed: 'Needs Retry',
-  skipped: 'Skipped',
 };
 
 function formatPhaseTitle(rawTitle: string | undefined, phaseNum: number): string {
@@ -72,6 +68,10 @@ export function DsaPage() {
   const [overview, setOverview] = useState<DsaCourseOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
+
+  const [registerHoldProgress, setRegisterHoldProgress] = useState(0);
+  const [isHoldingRegister, setIsHoldingRegister] = useState(false);
+  const registerHoldTimerRef = useRef<number | null>(null);
 
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [selectedPhase, setSelectedPhase] = useState<number | null>(null);
@@ -161,6 +161,11 @@ export function DsaPage() {
 
   useEffect(() => {
     void loadCourse();
+    return () => {
+      if (registerHoldTimerRef.current !== null) {
+        window.clearInterval(registerHoldTimerRef.current);
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -193,14 +198,48 @@ export function DsaPage() {
       setSelectedPhase(data.journey.active_week_number);
       pushToast({
         variant: 'success',
-        title: 'Day 1 started!',
-        description: 'Your 12-Phase DSA journey begins today. Good luck!',
+        title: 'Registered for DSA Bootcamp!',
+        description: 'Day 1 begins today. Your 12-Phase roadmap & offline arena are unlocked.',
       });
     } catch {
-      pushToast({ variant: 'error', title: 'Could not start journey' });
+      pushToast({ variant: 'error', title: 'Could not register for DSA Bootcamp' });
     } finally {
       setStarting(false);
     }
+  };
+
+  const cancelRegisterHold = () => {
+    if (registerHoldTimerRef.current !== null) {
+      window.clearInterval(registerHoldTimerRef.current);
+      registerHoldTimerRef.current = null;
+    }
+    setIsHoldingRegister(false);
+    setRegisterHoldProgress(0);
+  };
+
+  const startRegisterHold = () => {
+    if (starting) return;
+    if (registerHoldTimerRef.current !== null) {
+      window.clearInterval(registerHoldTimerRef.current);
+    }
+    const startAt = Date.now();
+    setIsHoldingRegister(true);
+    setRegisterHoldProgress(5);
+
+    registerHoldTimerRef.current = window.setInterval(() => {
+      const elapsed = Date.now() - startAt;
+      const pct = Math.min(100, Math.round((elapsed / HOLD_REGISTER_MS) * 100));
+      setRegisterHoldProgress(pct);
+      if (elapsed >= HOLD_REGISTER_MS) {
+        if (registerHoldTimerRef.current !== null) {
+          window.clearInterval(registerHoldTimerRef.current);
+          registerHoldTimerRef.current = null;
+        }
+        setIsHoldingRegister(false);
+        setRegisterHoldProgress(0);
+        void handleStartJourney();
+      }
+    }, 30);
   };
 
   const handleStatusChange = async (
@@ -278,16 +317,22 @@ export function DsaPage() {
   }
 
   const { track, journey, active_day, weeks: phases, active_week_days } = overview;
+  const displayCourseHeading = /12-(Week|Phase)/i.test(track.title)
+    ? '12-Phase DSA Mastery'
+    : track.title;
 
   return (
     <div className="space-y-6">
-      {/* Top 12-Phase Course Header & Journey Control */}
-      <Card className="relative overflow-hidden border-primary/20">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+      {/* Top DSA Bootcamp 12-Phase Course Header & Hold-to-Register Control */}
+      <Card glass sparkle className="relative z-20">
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="primary">
                 <GraduationCap className="w-3.5 h-3.5 mr-1" />
+                DSA Bootcamp
+              </Badge>
+              <Badge variant="default">
                 {track.total_weeks}-Phase Course
               </Badge>
               <Badge variant="default">
@@ -301,58 +346,89 @@ export function DsaPage() {
               )}
             </div>
             <h1 className="text-2xl font-bold text-main tracking-tight">
-              {track.title.replace(/12-Week/gi, '12-Phase')}
+              {displayCourseHeading}
             </h1>
             <p className="text-sm text-muted max-w-2xl">
               {journey.started
-                ? `Started on ${journey.started_date}. Each day gives up to 3 topic-wise problems (1 Easy, 1 Medium, 1 Hard approximated per phase).`
-                : 'Topic-wise 12-phase roadmap (5–10 days per phase) imported cleanly from your Excel sheet. Start whenever ready — that day becomes Day 1.'}
+                ? `DSA Bootcamp · Started on ${journey.started_date}. Each day gives up to 3 topic-wise problems (1 Easy, 1 Medium, 1 Hard approximated per phase).`
+                : 'Topic-wise 12-phase customized roadmap (5–10 days per phase). Start whenever ready — that day becomes Day 1.'}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             {!journey.started ? (
-              <Button onClick={handleStartJourney} loading={starting}>
-                <Play className="w-4 h-4 mr-1.5" />
-                Start 12-Phase Journey (Today = Day 1)
-              </Button>
-            ) : (
-              <div className="flex items-center gap-4">
-                <div className="text-right">
-                  <p className="text-xs text-muted">Course Completion</p>
-                  <p className="text-lg font-bold text-main">
-                    {journey.counts.solved}/{journey.counts.total}{' '}
-                    <span className="text-sm font-medium text-primary">({journey.progress_pct}%)</span>
-                  </p>
-                </div>
-                <Button variant="secondary" size="sm" onClick={handleStartJourney} loading={starting}>
-                  Restart from Day 1
-                </Button>
+              <div className="relative group/reg inline-flex">
+                <span
+                  role="tooltip"
+                  className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-1 rounded-lg bg-[#0F172A] text-white dark:bg-white dark:text-[#0F172A] text-[11px] font-semibold shadow-lg opacity-0 translate-y-1 group-hover/reg:opacity-100 group-hover/reg:translate-y-0 transition-all duration-200 z-30"
+                >
+                  Register for this bootcamp
+                </span>
+                <button
+                  type="button"
+                  title="Register for this bootcamp"
+                  aria-label="Register for DSA Bootcamp"
+                  disabled={starting}
+                  onPointerDown={startRegisterHold}
+                  onPointerUp={cancelRegisterHold}
+                  onPointerLeave={cancelRegisterHold}
+                  onPointerCancel={cancelRegisterHold}
+                  className="relative min-w-[168px] h-10 px-5 overflow-hidden rounded-xl bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white text-sm font-semibold shadow-sm inline-flex items-center justify-center gap-2 select-none transition-colors cursor-pointer disabled:opacity-65"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-y-0 left-0 bg-white/25 transition-all duration-75"
+                    style={{ width: `${registerHoldProgress}%` }}
+                  />
+                  <Play className="relative z-10 w-4 h-4 shrink-0" />
+                  <span className="relative z-10">
+                    {starting
+                      ? 'Registering...'
+                      : isHoldingRegister
+                        ? `Hold... ${registerHoldProgress}%`
+                        : 'Register'}
+                  </span>
+                </button>
               </div>
+            ) : (
+              <>
+                <div className="flex items-center gap-4">
+                  <div className="text-right">
+                    <p className="text-xs text-muted">Course Completion</p>
+                    <p className="text-lg font-bold text-main">
+                      {journey.counts.solved}/{journey.counts.total}{' '}
+                      <span className="text-sm font-medium text-primary">({journey.progress_pct}%)</span>
+                    </p>
+                  </div>
+                  <Button variant="secondary" size="sm" onClick={handleStartJourney} loading={starting}>
+                    Restart from Day 1
+                  </Button>
+                </div>
+
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => openLibraryWithFilters()}
+                >
+                  All {track.total_questions} Questions
+                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                </Button>
+
+                <Link to="/planner">
+                  <Button variant="ghost" size="sm">
+                    <Upload className="w-4 h-4 mr-1.5" />
+                    Upload / Add
+                  </Button>
+                </Link>
+              </>
             )}
-
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => openLibraryWithFilters()}
-            >
-              All {track.total_questions} Questions
-              <ArrowRight className="w-3.5 h-3.5 ml-1" />
-            </Button>
-
-            <Link to="/planner">
-              <Button variant="ghost" size="sm">
-                <Upload className="w-4 h-4 mr-1.5" />
-                Upload / Add
-              </Button>
-            </Link>
           </div>
         </div>
 
         {journey.started && (
-          <div className="mt-4 h-2 w-full rounded-full bg-app overflow-hidden">
+          <div className="relative z-10 mt-4 h-2 w-full rounded-full bg-white/40 dark:bg-white/10 overflow-hidden">
             <div
-              className="h-full bg-primary rounded-full transition-all duration-500"
+              className="h-full bg-[#3730A3] dark:bg-[#818CF8] rounded-full transition-all duration-500"
               style={{ width: `${Math.max(2, journey.progress_pct)}%` }}
             />
           </div>
@@ -362,7 +438,7 @@ export function DsaPage() {
       {/* Module View Switcher */}
       <div className="flex flex-wrap items-center gap-2 border-b border-subtle pb-3">
         {[
-          { id: 'today' as const, label: `Daily Engine (Day ${journey.active_day_number})`, icon: Sparkles },
+          { id: 'today' as const, label: `Daily Engine (Day ${journey.active_day_number})`, icon: Zap },
           { id: 'roadmap' as const, label: `${track.total_weeks}-Phase Topic Roadmap`, icon: CalendarDays },
           { id: 'library' as const, label: 'DSA Question Library', icon: Filter },
           { id: 'compiler' as const, label: 'Offline Compiler (Java / C++ / Python)', icon: Terminal },
@@ -375,7 +451,7 @@ export function DsaPage() {
             className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors ${
               tab === id
                 ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white shadow-sm'
-                : 'bg-card border border-subtle text-muted hover:text-main'
+                : 'metric-glass-card text-muted hover:text-main'
             }`}
           >
             <Icon className="w-4 h-4" />
@@ -383,6 +459,21 @@ export function DsaPage() {
           </button>
         ))}
       </div>
+
+      {/* LOCKABLE BOOTCAMP BODY ACROSS ALL 5 SUB-TABS */}
+      <div
+        className={`relative rounded-2xl ${
+          !journey.started ? 'min-h-[430px] overflow-hidden' : ''
+        }`}
+      >
+        <div
+          aria-hidden={!journey.started}
+          className={
+            !journey.started
+              ? 'pointer-events-none select-none blur-[7px] opacity-40 transition-all duration-300'
+              : 'transition-all duration-300'
+          }
+        >
 
       {/* TAB 1: DAILY 3-QUESTION ENGINE */}
       {tab === 'today' && active_day && (
@@ -455,16 +546,16 @@ export function DsaPage() {
           </div>
 
           {active_day.study_resources && active_day.study_resources.length > 0 && (
-            <Card>
-              <h3 className="text-sm font-semibold text-main mb-3 flex items-center gap-2">
+            <Card glass sparkle>
+              <h3 className="relative z-10 text-sm font-semibold text-main mb-3 flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-primary" />
                 Phase-{active_day.week_number} Study Playlists & Guidance
               </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-2.5">
                 {active_day.study_resources.map((res, idx) => (
                   <div
                     key={idx}
-                    className="p-3 rounded-xl bg-app border border-subtle flex items-start justify-between gap-3"
+                    className="p-3 rounded-xl bg-white/40 dark:bg-white/[0.04] border border-white/60 dark:border-white/10 flex items-start justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <p className="text-xs font-medium text-main break-words">{res.label}</p>
@@ -505,7 +596,7 @@ export function DsaPage() {
                     className={`px-3 py-2 rounded-xl text-left border transition-colors ${
                       active
                         ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white border-[#3730A3]'
-                        : 'bg-card text-main border-subtle hover:border-[#3730A3]/60'
+                        : 'metric-glass-card text-main border-transparent hover:border-[#3730A3]/60'
                     }`}
                   >
                     <p className="text-xs font-bold">
@@ -533,8 +624,8 @@ export function DsaPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {active_week_days.map((day) => (
-              <Card key={day.id} className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
+              <Card glass sparkle key={day.id} className="space-y-3">
+                <div className="relative z-10 flex items-center justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-bold text-main">
                       Day {day.day_number} · {day.topic_focus}
@@ -555,14 +646,14 @@ export function DsaPage() {
                   </Button>
                 </div>
 
-                <div className="space-y-2">
+                <div className="relative z-10 space-y-2">
                   {day.items.map((item) => {
                     const meta = DIFF_META[item.normalized_difficulty] ?? DIFF_META.moderate;
                     const solved = item.status === 'solved';
                     return (
                       <div
                         key={item.id}
-                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-app border border-subtle"
+                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/40 dark:bg-white/[0.04] border border-white/60 dark:border-white/10"
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <button
@@ -602,8 +693,8 @@ export function DsaPage() {
 
       {/* TAB 3: DSA QUESTION LIBRARY (ALWAYS POPULATED + NAME, TOPIC, DIFFICULTY, PHASE, STATUS FILTERS + DIRECT LINKS) */}
       {tab === 'library' && (
-        <Card className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <Card glass sparkle className="space-y-4">
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-main">DSA Question Library</h2>
               <p className="text-xs text-muted">
@@ -618,7 +709,7 @@ export function DsaPage() {
           </div>
 
           {/* Multi-filter grid: Name Search, Topic, Difficulty, Phase, Status, Sort */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+          <div className="relative z-20 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
             <div className="relative lg:col-span-2">
               <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -629,7 +720,7 @@ export function DsaPage() {
                   if (e.key === 'Enter') void loadLibrary(1);
                 }}
                 placeholder="Search any word (name, topic, leetcode, phase-3)..."
-                className="w-full pl-8 pr-3 py-2 text-xs rounded-xl bg-app border border-subtle text-main focus:outline-none focus:border-primary"
+                className="w-full pl-8 pr-3 py-2 text-xs rounded-xl bg-white/55 dark:bg-white/[0.06] border border-subtle text-main focus:outline-none focus:border-primary"
               />
             </div>
 
@@ -679,10 +770,9 @@ export function DsaPage() {
                 buttonClassName="!py-2 !px-2 !text-xs"
                 options={[
                   { value: '', label: 'All Status' },
-                  { value: 'not_started', label: 'Not Started' },
-                  { value: 'attempted', label: 'Attempted' },
-                  { value: 'solved', label: 'Solved' },
-                  { value: 'needs_revision', label: 'Revision' },
+                  ...QUESTION_STATUS_OPTIONS.filter((opt) =>
+                    ['not_started', 'attempted', 'solved', 'needs_revision'].includes(opt.value)
+                  ),
                 ]}
               />
 
@@ -710,8 +800,8 @@ export function DsaPage() {
               description="Try clearing or adjusting your topic, difficulty, phase, or name filters."
             />
           ) : (
-            <>
-              <div className="overflow-x-auto">
+            <div className="relative z-10 space-y-4">
+              <div className="overflow-x-auto lg:overflow-visible">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-subtle text-muted">
@@ -726,8 +816,9 @@ export function DsaPage() {
                   <tbody className="divide-y divide-subtle">
                     {libItems.map((q) => {
                       const meta = DIFF_META[q.difficulty] ?? DIFF_META.moderate;
+                      const statusMeta = QUESTION_STATUS_META[q.status];
                       return (
-                        <tr key={q.id} className="hover:bg-app/60">
+                        <tr key={q.id} className="hover:bg-white/35 dark:hover:bg-white/[0.04] transition-colors">
                           <td className="py-2.5 px-2 whitespace-nowrap font-mono text-muted">
                             {q.course_week_number && q.course_day_number
                               ? `Phase-${q.course_week_number} · D${q.course_day_number}`
@@ -762,17 +853,17 @@ export function DsaPage() {
                           </td>
                           <td className="py-2.5 px-2">
                             <SmoothSelect
+                              placement="top"
                               ariaLabel={`Library status for ${q.title}`}
                               value={q.status}
                               disabled={updatingQuestionId === q.id}
                               onChange={(val) =>
                                 void handleStatusChange(q.id, val as QuestionStatus)
                               }
-                              buttonClassName="!py-1 !px-2 !text-xs !rounded-lg min-w-[125px]"
-                              options={Object.entries(STATUS_LABEL).map(([val, lbl]) => ({
-                                value: val,
-                                label: lbl,
-                              }))}
+                              buttonClassName={`!py-1 !px-2 !text-xs !rounded-lg min-w-[140px] font-semibold ${
+                                statusMeta?.buttonClass || ''
+                              }`}
+                              options={QUESTION_STATUS_OPTIONS}
                             />
                           </td>
                           <td className="py-2.5 px-2 text-right whitespace-nowrap">
@@ -783,8 +874,8 @@ export function DsaPage() {
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white font-semibold transition-colors"
                               >
-                                <Terminal className="w-3 h-3" />
-                                Code
+                                <Code2 className="w-3 h-3" />
+                                Code in POS
                               </Link>
                               {q.external_url && (
                                 <a
@@ -813,7 +904,7 @@ export function DsaPage() {
                 itemLabel="questions"
                 onPageChange={(nextPage) => void loadLibrary(nextPage)}
               />
-            </>
+            </div>
           )}
         </Card>
       )}
@@ -824,13 +915,13 @@ export function DsaPage() {
       {/* TAB 5: PRE-REQUISITES & FREE LANGUAGE PLAYLISTS */}
       {tab === 'resources' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card className="space-y-3">
-            <h2 className="text-base font-bold text-main">Language & Data Structure Pre-Requisites</h2>
-            <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+          <Card glass sparkle className="space-y-3">
+            <h2 className="relative z-10 text-base font-bold text-main">Language & Data Structure Pre-Requisites</h2>
+            <div className="relative z-10 space-y-2 max-h-[420px] overflow-y-auto pr-1">
               {track.prerequisites.map((p, idx) => (
                 <div
                   key={idx}
-                  className="p-2.5 rounded-xl bg-app border border-subtle flex items-center justify-between gap-2 text-xs"
+                  className="p-2.5 rounded-xl bg-white/40 dark:bg-white/[0.04] border border-white/60 dark:border-white/10 flex items-center justify-between gap-2 text-xs"
                 >
                   <div className="min-w-0">
                     {p.url ? (
@@ -852,9 +943,9 @@ export function DsaPage() {
             </div>
           </Card>
 
-          <Card className="space-y-4">
-            <h2 className="text-base font-bold text-main">Free Study Playlists (C++, Java, Python, JS)</h2>
-            <div className="space-y-4 max-h-[420px] overflow-y-auto pr-1">
+          <Card glass sparkle className="space-y-4">
+            <h2 className="relative z-10 text-base font-bold text-main">Free Study Playlists (C++, Java, Python, JS)</h2>
+            <div className="relative z-10 space-y-4 max-h-[420px] overflow-y-auto pr-1">
               {Object.entries(track.resources).map(([lang, items]) => (
                 <div key={lang} className="space-y-1.5">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-primary">{lang}</h3>
@@ -864,7 +955,7 @@ export function DsaPage() {
                       href={r.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="block p-2.5 rounded-xl bg-app border border-subtle hover:border-primary/40 text-xs"
+                      className="block p-2.5 rounded-xl bg-white/40 dark:bg-white/[0.04] border border-white/60 dark:border-white/10 hover:border-primary/40 text-xs"
                     >
                       <p className="font-medium text-main">{r.label}</p>
                       <p className="text-[11px] text-primary truncate mt-0.5">{r.url}</p>
@@ -876,6 +967,24 @@ export function DsaPage() {
           </Card>
         </div>
       )}
+        </div>
+
+        {!journey.started && (
+          <div
+            data-testid="dsa-bootcamp-lock-overlay"
+            title="Register for DSA Bootcamp to unlock"
+            aria-label="Register for DSA Bootcamp to unlock"
+            className="group/lock absolute inset-0 z-20 flex flex-col items-center justify-center p-6 rounded-2xl bg-white/25 dark:bg-[#0B1120]/35 backdrop-blur-md border border-white/60 dark:border-white/15 cursor-not-allowed"
+          >
+            <div className="metric-glass-card w-16 h-16 rounded-2xl flex items-center justify-center shadow-lg transition-transform duration-300 group-hover/lock:scale-105">
+              <Lock className="w-7 h-7 text-[#3730A3] dark:text-[#818CF8]" />
+            </div>
+            <div className="mt-3 px-4 py-1.5 rounded-full bg-white/85 dark:bg-[#0F172A]/90 border border-[#3730A3]/25 dark:border-[#818CF8]/30 text-xs font-semibold text-[#3730A3] dark:text-[#C7D2FE] shadow-md opacity-0 translate-y-1.5 group-hover/lock:opacity-100 group-hover/lock:translate-y-0 transition-all duration-200 pointer-events-none">
+              Register for DSA Bootcamp to unlock
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -904,11 +1013,12 @@ function DailyQuestionCard({
   onStatusChange,
 }: DailyQuestionCardProps) {
   const diffMeta = DIFF_META[item.normalized_difficulty] ?? DIFF_META.moderate;
+  const statusMeta = QUESTION_STATUS_META[item.status];
   const isSolved = item.status === 'solved';
 
   return (
-    <Card className={`flex flex-col justify-between gap-4 ${isSolved ? 'border-success/50' : ''}`}>
-      <div className="space-y-3">
+    <Card glass sparkle className={`flex flex-col justify-between gap-4 ${isSolved ? '!border-emerald-500/45' : ''}`}>
+      <div className="relative z-10 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <Badge variant={diffMeta.badge}>{diffMeta.label}</Badge>
@@ -929,14 +1039,14 @@ function DailyQuestionCard({
           </p>
           <h3 className="text-base font-bold text-main mt-0.5 leading-snug">{item.title}</h3>
           {item.mentor_notes && (
-            <p className="text-xs text-muted mt-1.5 bg-app px-2.5 py-1.5 rounded-lg border border-subtle">
+            <p className="text-xs text-muted mt-1.5 bg-white/40 dark:bg-white/[0.04] px-2.5 py-1.5 rounded-lg border border-white/60 dark:border-white/10">
               Tip: {item.mentor_notes}
             </p>
           )}
         </div>
       </div>
 
-      <div className="space-y-3 pt-2 border-t border-subtle">
+      <div className="relative z-20 space-y-3 pt-2 border-t border-subtle">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             {item.question_id ? (
@@ -946,8 +1056,8 @@ function DailyQuestionCard({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white text-xs font-semibold shadow-sm transition-colors"
               >
-                <Terminal className="w-3.5 h-3.5" />
-                Code Offline
+                <Code2 className="w-3.5 h-3.5" />
+                Code in POS
               </Link>
             ) : null}
             <a
@@ -962,19 +1072,15 @@ function DailyQuestionCard({
           </div>
 
           <SmoothSelect
+            placement="top"
             ariaLabel={`Status for ${item.title}`}
             value={item.status}
             disabled={busy}
             onChange={(val) => onStatusChange(val as QuestionStatus)}
-            buttonClassName={`!py-1 !px-2.5 !text-xs font-semibold min-w-[130px] ${
-              isSolved
-                ? '!bg-success/15 !text-success !border-success/40'
-                : ''
+            buttonClassName={`!py-1 !px-2.5 !text-xs font-semibold min-w-[140px] ${
+              statusMeta?.buttonClass || ''
             }`}
-            options={Object.entries(STATUS_LABEL).map(([val, lbl]) => ({
-              value: val,
-              label: lbl,
-            }))}
+            options={QUESTION_STATUS_OPTIONS}
           />
         </div>
 
@@ -985,7 +1091,7 @@ function DailyQuestionCard({
               value={noteDraft}
               onChange={(e) => onChangeNoteDraft(e.target.value)}
               placeholder="Write your approach, edge cases, or time complexity..."
-              className="w-full px-2.5 py-1.5 text-xs rounded-xl bg-app border border-subtle text-main focus:outline-none focus:border-primary"
+              className="w-full px-2.5 py-1.5 text-xs rounded-xl bg-white/55 dark:bg-white/[0.06] border border-subtle text-main focus:outline-none focus:border-primary"
             />
             <div className="flex justify-end gap-2">
               <Button size="sm" variant="ghost" onClick={onCancelEditNotes}>

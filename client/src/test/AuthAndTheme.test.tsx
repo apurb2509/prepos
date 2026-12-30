@@ -378,7 +378,7 @@ describe('PrepOS Auth & Design System', () => {
     fireEvent.click(screen.getByRole('button', { name: /^core$/i }));
     expect(screen.getByTestId('nav-vertical-pill-core')).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: /dashboard/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: /dsa library/i })).toHaveAttribute('href', '/dsa');
+    expect(screen.getByRole('menuitem', { name: /dsa arena/i })).toHaveAttribute('href', '/dsa');
     expect(screen.queryByRole('menuitem', { name: /cp contests/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /^preparation$/i }));

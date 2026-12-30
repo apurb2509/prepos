@@ -25,10 +25,11 @@ import { api, ensureCsrfToken } from '../../services/api';
 import { useToastStore } from '../../store/toastStore';
 import { useCoinStore } from '../../store/coinStore';
 import type { QuestionDifficulty, QuestionStatus } from '../../types';
+import { SmoothSelect } from '../../components/common/SmoothSelect';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { Skeleton } from '../../components/common/Skeleton';
-import { SmoothSelect } from '../../components/common/SmoothSelect';
+import { QUESTION_STATUS_META, QUESTION_STATUS_OPTIONS } from '../../constants/dsaStatus';
 
 type CompilerLang = 'python' | 'java' | 'cpp';
 
@@ -152,15 +153,6 @@ const DIFF_META: Record<QuestionDifficulty, { label: string; badge: 'success' | 
   easy: { label: 'Easy', badge: 'success' },
   moderate: { label: 'Medium', badge: 'warning' },
   hard: { label: 'Hard', badge: 'error' },
-};
-
-const STATUS_LABEL: Record<QuestionStatus, string> = {
-  not_started: 'Not Started',
-  attempted: 'Attempted',
-  solved: 'Solved',
-  needs_revision: 'Needs Revision',
-  failed: 'Needs Retry',
-  skipped: 'Skipped',
 };
 
 const STARTER_CODE: Record<CompilerLang, (q: QuestionDetail) => string> = {
@@ -430,7 +422,7 @@ export function SolveQuestionPage() {
         pushToast({
           variant: 'success',
           title: `Accepted! ${data.passed_count}/${data.total_count} cases passed.`,
-          description: 'Marked Solved across your Daily Engine & DSA Library.',
+          description: 'Marked Solved across your Daily Engine & DSA Arena.',
         });
       } else {
         pushToast({
@@ -653,7 +645,7 @@ export function SolveQuestionPage() {
       <div className="h-dvh w-screen bg-app flex flex-col items-center justify-center gap-4 p-6 text-main">
         <p className="text-lg font-bold">Question not found</p>
         <Link to="/dsa">
-          <Button>Back to DSA Library</Button>
+          <Button>Back to DSA Arena</Button>
         </Link>
       </div>
     );
@@ -756,15 +748,10 @@ export function SolveQuestionPage() {
             ariaLabel="Solve status"
             value={question.status}
             onChange={(val) => void handleStatusUpdate(val as QuestionStatus)}
-            buttonClassName={`!py-1.5 !px-2.5 !text-xs font-semibold min-w-[130px] ${
-              question.status === 'solved'
-                ? '!bg-success/15 !text-success !border-success/40'
-                : ''
+            buttonClassName={`!py-1.5 !px-2.5 !text-xs font-semibold min-w-[140px] ${
+              QUESTION_STATUS_META[question.status]?.buttonClass || ''
             }`}
-            options={Object.entries(STATUS_LABEL).map(([val, lbl]) => ({
-              value: val,
-              label: lbl,
-            }))}
+            options={QUESTION_STATUS_OPTIONS}
           />
 
           {/* Smooth Extended Tab-Pill Language Guide */}

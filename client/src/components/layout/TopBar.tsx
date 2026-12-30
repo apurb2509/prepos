@@ -63,7 +63,7 @@ export const NAVBAR_GROUPS: NavGroupDef[] = [
     key: 'core',
     label: 'Core',
     items: [
-      { to: '/dsa', label: 'DSA Library', icon: Code2 },
+      { to: '/dsa', label: 'DSA Arena', icon: Code2 },
       { to: '/planner', label: 'Question Planner', icon: ListTodo },
       { to: '/exams', label: '3-Day Exams', icon: ClipboardCheck },
     ],

@@ -202,18 +202,32 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/12-phase placement dsa mastery/i)).toBeInTheDocument();
-      expect(screen.getByText(/addition of two numbers/i)).toBeInTheDocument();
+      expect(screen.getByText(/12-phase dsa mastery/i)).toBeInTheDocument();
+      expect(screen.getByText(/^dsa bootcamp$/i)).toBeInTheDocument();
+      expect(screen.getByTestId('dsa-bootcamp-lock-overlay')).toBeInTheDocument();
+      expect(screen.getByText(/register for dsa bootcamp to unlock/i)).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /start 12-phase journey/i }));
+    // All 5 sub-tabs stay locked behind the transparent lock overlay until Register is held for 1.5s
+    fireEvent.click(screen.getByRole('button', { name: /dsa question library/i }));
+    expect(screen.getByTestId('dsa-bootcamp-lock-overlay')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /daily engine/i }));
+
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const registerBtn = screen.getByRole('button', { name: /register for dsa bootcamp/i });
+    fireEvent.pointerDown(registerBtn);
+    await vi.advanceTimersByTimeAsync(1600);
+    vi.useRealTimers();
 
     await waitFor(() => {
       expect(postSpy).toHaveBeenCalledWith('/dsa/course/start');
       expect(screen.getByText(/day 1 active/i)).toBeInTheDocument();
+      expect(screen.queryByTestId('dsa-bootcamp-lock-overlay')).not.toBeInTheDocument();
     });
 
+    expect(screen.getAllByRole('link', { name: /code in pos/i })[0]).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /status for addition of two numbers/i }));
+    expect(screen.getByRole('listbox')).toHaveClass('bottom-full');
     fireEvent.click(screen.getByRole('option', { name: /^solved$/i }));
 
     await waitFor(() => {
@@ -243,7 +257,7 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
           params: expect.objectContaining({ topic: 'Math', sort: 'name_asc' }),
         })
       );
-      expect(screen.getByRole('link', { name: /^code$/i })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: /^code in pos$/i })).toHaveAttribute(
         'target',
         '_blank'
       );
