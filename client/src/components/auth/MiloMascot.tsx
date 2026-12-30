@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export type MiloMood = 'greeting' | 'watching' | 'hiding_eyes' | 'sad' | 'cheering';
 
@@ -30,6 +30,27 @@ export function MiloMascot({
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const [isBlinking, setIsBlinking] = useState(false);
+
+  useEffect(() => {
+    if (isHiding || isCheering) {
+      setIsBlinking(false);
+      return;
+    }
+    let closeTimeoutId: number | undefined;
+    const intervalId = window.setInterval(() => {
+      setIsBlinking(true);
+      closeTimeoutId = window.setTimeout(() => {
+        setIsBlinking(false);
+      }, 150);
+    }, 2100);
+    return () => {
+      window.clearInterval(intervalId);
+      if (closeTimeoutId !== undefined) {
+        window.clearTimeout(closeTimeoutId);
+      }
+    };
+  }, [isHiding, isCheering]);
 
   const shouldWave = hoverWaveOnly ? isHovered && !isCheering && !isSad : isGreeting;
   const showHoverBubble = hoverWaveOnly && (isHovered || isCheering || isSad);
@@ -359,23 +380,34 @@ export function MiloMascot({
                     </g>
                   )}
 
-                  {/* Left Eye Socket */}
-                  <ellipse cx="96" cy="87" rx="14" ry={isSad ? 12 : 15} fill="url(#miloIrisGrad)" />
-                  {/* Right Eye Socket */}
-                  <ellipse cx="144" cy="87" rx="14" ry={isSad ? 12 : 15} fill="url(#miloIrisGrad)" />
-
-                  {/* Directional Pupils & Specular Catchlights looking toward login box */}
+                  {/* Left + Right Eye Sockets & Pupils (blink naturally every ~2s) */}
                   <g
+                    data-testid="milo-eyes-group"
+                    data-blinking={isBlinking ? 'true' : 'false'}
                     style={{
-                      transform: `translate(${gazeX.toFixed(1)}px, ${(isSad ? 3 : gazeY).toFixed(1)}px)`,
-                      transition: 'transform 180ms ease-out',
+                      transformOrigin: '120px 87px',
+                      transform: isBlinking ? 'scaleY(0.08)' : 'scaleY(1)',
+                      transition: 'transform 85ms ease-in-out',
                     }}
                   >
-                    <circle cx="96" cy="87" r="6.2" fill="#0B0E3B" />
-                    <circle cx="93.5" cy="83.5" r="2.6" fill="#FFFFFF" />
+                    {/* Left Eye Socket */}
+                    <ellipse cx="96" cy="87" rx="14" ry={isSad ? 12 : 15} fill="url(#miloIrisGrad)" />
+                    {/* Right Eye Socket */}
+                    <ellipse cx="144" cy="87" rx="14" ry={isSad ? 12 : 15} fill="url(#miloIrisGrad)" />
 
-                    <circle cx="144" cy="87" r="6.2" fill="#0B0E3B" />
-                    <circle cx="141.5" cy="83.5" r="2.6" fill="#FFFFFF" />
+                    {/* Directional Pupils & Specular Catchlights looking toward login box */}
+                    <g
+                      style={{
+                        transform: `translate(${gazeX.toFixed(1)}px, ${(isSad ? 3 : gazeY).toFixed(1)}px)`,
+                        transition: 'transform 180ms ease-out',
+                      }}
+                    >
+                      <circle cx="96" cy="87" r="6.2" fill="#0B0E3B" />
+                      <circle cx="93.5" cy="83.5" r="2.6" fill="#FFFFFF" />
+
+                      <circle cx="144" cy="87" r="6.2" fill="#0B0E3B" />
+                      <circle cx="141.5" cy="83.5" r="2.6" fill="#FFFFFF" />
+                    </g>
                   </g>
                 </g>
               )}

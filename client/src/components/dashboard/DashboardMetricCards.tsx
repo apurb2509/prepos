@@ -849,7 +849,7 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
               data-expanded={isExpanded ? 'true' : 'false'}
               onMouseEnter={() => handleCardMouseEnter(idx)}
               onMouseLeave={handleCardMouseLeave}
-              className={`group absolute top-0 bottom-0 left-0 rounded-2xl border p-5 flex flex-col justify-between overflow-hidden bg-surface will-change-transform transition-[border-color,box-shadow] duration-500 ${
+              className={`group absolute top-0 bottom-0 left-0 rounded-2xl border p-5 flex flex-col justify-between overflow-hidden bg-white/80 dark:bg-[#151F30]/80 backdrop-blur-md will-change-transform transition-[border-color,box-shadow] duration-500 ${
                 isExpanded || isHovered
                   ? 'border-[#3730A3]/60 dark:border-[#818CF8]/60 shadow-2xl shadow-[#3730A3]/15 dark:shadow-[#6366F1]/20'
                   : isCenter
