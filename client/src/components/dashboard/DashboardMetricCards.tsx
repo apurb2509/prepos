@@ -849,12 +849,12 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
               data-expanded={isExpanded ? 'true' : 'false'}
               onMouseEnter={() => handleCardMouseEnter(idx)}
               onMouseLeave={handleCardMouseLeave}
-              className={`group absolute top-0 bottom-0 left-0 rounded-2xl border p-5 flex flex-col justify-between overflow-hidden bg-white/80 dark:bg-[#151F30]/80 backdrop-blur-md will-change-transform transition-[border-color,box-shadow] duration-500 ${
+              className={`group absolute top-0 bottom-0 left-0 rounded-2xl border p-5 flex flex-col justify-between overflow-hidden bg-white/60 dark:bg-[#151F30]/58 backdrop-blur-md backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] will-change-transform transition-[border-color,box-shadow] duration-500 ${
                 isExpanded || isHovered
-                  ? 'border-[#3730A3]/60 dark:border-[#818CF8]/60 shadow-2xl shadow-[#3730A3]/15 dark:shadow-[#6366F1]/20'
+                  ? 'border-[#3730A3]/50 dark:border-[#818CF8]/55 shadow-2xl shadow-[#3730A3]/15 dark:shadow-[#6366F1]/20'
                   : isCenter
-                    ? 'border-[#3730A3]/35 dark:border-[#818CF8]/35 shadow-md'
-                    : 'border-subtle shadow-sm hover:border-[#3730A3]/45 dark:hover:border-[#818CF8]/45'
+                    ? 'border-[#3730A3]/30 dark:border-[#818CF8]/30 shadow-md'
+                    : 'border-white/60 dark:border-white/10 shadow-sm hover:border-[#3730A3]/45 dark:hover:border-[#818CF8]/45'
               }`}
             >
               <div aria-hidden="true" className="sparkle-card-sheen" />
