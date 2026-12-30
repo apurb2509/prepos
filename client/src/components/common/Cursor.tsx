@@ -313,7 +313,7 @@ export function Cursor() {
         data-testid="custom-cursor-ring"
         data-mode="default"
         aria-hidden="true"
-        className="prepos-cursor-ring hidden md:inline-block fixed top-0 left-0 w-[40px] h-[40px] rounded-full border pointer-events-none z-[9999] will-change-transform"
+        className="prepos-cursor-ring hidden md:inline-block fixed top-0 left-0 w-[30px] h-[30px] rounded-full border pointer-events-none z-[9999] will-change-transform"
         style={{
           backgroundColor: 'transparent',
           transform: 'translate(-50%, -50%) scale(1)',
@@ -323,7 +323,7 @@ export function Cursor() {
         ref={dotRef}
         data-testid="custom-cursor-dot"
         aria-hidden="true"
-        className="hidden md:inline-block fixed top-0 left-0 w-[7px] h-[7px] rounded-full pointer-events-none z-[10000] will-change-transform"
+        className="hidden md:inline-block fixed top-0 left-0 w-[5px] h-[5px] rounded-full pointer-events-none z-[10000] will-change-transform"
         style={{
           transform: 'translate(-50%, -50%)',
         }}
