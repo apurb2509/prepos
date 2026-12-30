@@ -15,6 +15,8 @@ export const KNOWN_APP_ROUTES = [
   '/settings',
   '/dsa',
   '/dsa/solve/:questionId',
+  '/dsabootcampcourse/rules',
+  '/terms-and-conditions',
   '/planner',
   '/exams',
   '/contests',

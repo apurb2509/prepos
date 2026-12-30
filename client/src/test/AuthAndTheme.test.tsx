@@ -445,6 +445,9 @@ describe('PrepOS Auth & Design System', () => {
     });
     expect(screen.queryByTestId('navbar-unread-notifs')).not.toBeInTheDocument();
 
+    // Open PFP dropdown & verify Terms & Conditions item sits in account menu
+    expect(screen.getByRole('menuitem', { name: /terms & conditions/i })).toHaveAttribute('href', '/terms-and-conditions');
+
     // Open Streak Graph modal -> shows 12 months, locks scroll, outside click doesn't close, cross returns to open menu
     fireEvent.click(screen.getByRole('menuitem', { name: /streak graph/i }));
     expect(screen.getByRole('dialog', { name: /yearly streak graph/i })).toBeInTheDocument();

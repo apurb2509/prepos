@@ -15,8 +15,10 @@ import { LoginPage } from './pages/auth/LoginPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { DashboardPage } from './pages/Dashboard/DashboardPage';
 import { DsaPage } from './pages/DSA/DsaPage';
+import { DsaBootcampRulesPage } from './pages/DSA/DsaBootcampRulesPage';
 import { QuestionPlannerPage } from './pages/DSA/QuestionPlannerPage';
 import { SolveQuestionPage } from './pages/DSA/SolveQuestionPage';
+import { TermsAndConditionsPage } from './pages/Legal/TermsAndConditionsPage';
 import { SettingsPage } from './pages/Settings/SettingsPage';
 import { ContestsPage } from './pages/Contests/ContestsPage';
 import { NotificationsPage } from './pages/Notifications/NotificationsPage';
@@ -112,6 +114,8 @@ export function App() {
             <Route path="/coins" element={<CoinsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/dsa" element={<DsaPage />} />
+            <Route path="/dsabootcampcourse/rules" element={<DsaBootcampRulesPage />} />
+            <Route path="/terms-and-conditions" element={<TermsAndConditionsPage />} />
             <Route path="/planner" element={<QuestionPlannerPage />} />
             <Route
               path="/exams"

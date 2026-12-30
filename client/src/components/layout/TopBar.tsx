@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ClipboardCheck,
   Code2,
+  FileText,
   Flame,
   LayoutDashboard,
   Library,
@@ -96,6 +97,7 @@ export const STANDALONE_NAV_ITEMS: NavItemDef[] = [
 const ACCOUNT_NAV_ITEMS: NavItemDef[] = [
   { to: '/settings', label: 'Settings', icon: Settings },
   { to: '/notifications', label: 'Notifications', icon: Bell },
+  { to: '/terms-and-conditions', label: 'Terms & Conditions', icon: FileText },
 ];
 
 const DROPDOWN_ITEM_H = 40;

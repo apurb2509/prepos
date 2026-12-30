@@ -2,8 +2,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DsaPage } from '../pages/DSA/DsaPage';
+import { DsaBootcampRulesPage } from '../pages/DSA/DsaBootcampRulesPage';
 import { QuestionPlannerPage } from '../pages/DSA/QuestionPlannerPage';
 import { SolveQuestionPage } from '../pages/DSA/SolveQuestionPage';
+import { TermsAndConditionsPage } from '../pages/Legal/TermsAndConditionsPage';
 import { CodeWorkbench } from '../components/dsa/CodeWorkbench';
 import { api } from '../services/api';
 
@@ -221,13 +223,24 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
     expect(registerBtnBefore).toHaveAttribute('data-locked', 'true');
     expect(screen.getByText(/tick all the options to continue registering/i)).toBeInTheDocument();
 
+    // Underlined links + small Rules button beside Register point to new tabs cleanly
+    const rulesLinks = screen.getAllByRole('link', { name: /^rules$/i });
+    const termsLink = screen.getByRole('link', { name: /^terms and conditions$/i });
+    expect(rulesLinks).toHaveLength(2);
+    for (const link of rulesLinks) {
+      expect(link).toHaveAttribute('href', '/dsabootcampcourse/rules');
+      expect(link).toHaveAttribute('target', '_blank');
+    }
+    expect(termsLink).toHaveAttribute('href', '/terms-and-conditions');
+    expect(termsLink).toHaveAttribute('target', '_blank');
+
     fireEvent.click(screen.getByLabelText(/87-day timer starts automatically/i));
-    fireEvent.click(screen.getByLabelText(/understood the rules of this dsa bootcamp course/i));
+    fireEvent.click(screen.getByRole('checkbox', { name: /understood the rules/i }));
     expect(screen.getByRole('button', { name: /register for dsa bootcamp course/i })).toHaveAttribute('data-locked', 'true');
 
-    fireEvent.click(screen.getByLabelText(/abide to the terms and conditions of prepos/i));
+    fireEvent.click(screen.getByRole('checkbox', { name: /abide to the terms and conditions/i }));
     expect(screen.getByRole('button', { name: /register for dsa bootcamp course/i })).toHaveAttribute('data-locked', 'false');
-    expect(screen.queryByText(/register for this bootcamp/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/^Hold to Register$/i);
     expect(screen.queryByText(/ready — hold 1\.5s/i)).not.toBeInTheDocument();
 
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -593,6 +606,20 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
     fireEvent.click(screen.getByRole('button', { name: /notes & runs/i }));
     expect(screen.getByText(/34\/34 cases passed/i)).toBeInTheDocument();
     expect(screen.getByText(/timer: 02:05/i)).toBeInTheDocument();
+  });
+
+  it('renders DsaBootcampRulesPage and TermsAndConditionsPage with category rules & POS coin policies', () => {
+    render(
+      <MemoryRouter>
+        <DsaBootcampRulesPage />
+        <TermsAndConditionsPage />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('heading', { name: /official rules & pos coin policy/i })).toBeInTheDocument();
+    expect(screen.getByText(/pos coins gain rules/i)).toBeInTheDocument();
+    expect(screen.getByText(/pos coins loss & penalty rules/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /terms & conditions/i })).toBeInTheDocument();
   });
 });
 

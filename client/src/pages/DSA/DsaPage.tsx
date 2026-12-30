@@ -598,7 +598,19 @@ export function DsaPage() {
                           }`}
                       />
                     </span>
-                    <span>I have understood the rules of this DSA Bootcamp Course.</span>
+                    <span>
+                      I have understood the{' '}
+                      <a
+                        href="/dsabootcampcourse/rules"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="underline decoration-indigo-200 underline-offset-2 font-semibold text-white hover:text-indigo-200"
+                      >
+                        rules
+                      </a>{' '}
+                      of this DSA Bootcamp Course.
+                    </span>
                   </label>
 
                   <label
@@ -625,24 +637,51 @@ export function DsaPage() {
                           }`}
                       />
                     </span>
-                    <span>I abide to the Terms and Conditions of PrepOS.</span>
+                    <span>
+                      I abide to the{' '}
+                      <a
+                        href="/terms-and-conditions"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="underline decoration-indigo-200 underline-offset-2 font-semibold text-white hover:text-indigo-200"
+                      >
+                        Terms and Conditions
+                      </a>{' '}
+                      of PrepOS.
+                    </span>
                   </label>
                 </div>
 
-                <div className="flex items-center justify-end pt-2 border-t border-white/15">
+                <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-white/15">
+                  <a
+                    href="/dsabootcampcourse/rules"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl bg-white/12 hover:bg-white/22 border border-white/25 text-xs font-semibold text-white transition-colors"
+                  >
+                    <BookOpen className="w-3.5 h-3.5" />
+                    Rules
+                  </a>
+
                   <div className="relative group/reg inline-flex">
-                    {!allAgreementsChecked && (
-                      <span
-                        role="tooltip"
-                        className="pointer-events-none absolute -top-9 right-0 whitespace-nowrap px-2.5 py-1 rounded-lg bg-[#0F172A] text-white dark:bg-white dark:text-[#0F172A] text-[11px] font-semibold shadow-lg opacity-0 translate-y-1 group-hover/reg:opacity-100 group-hover/reg:translate-y-0 transition-all duration-200 z-30"
-                      >
-                        Tick all the options to continue registering
-                      </span>
-                    )}
+                    <span
+                      role="tooltip"
+                      className="pointer-events-none absolute -top-9 right-0 whitespace-nowrap px-2.5 py-1 rounded-lg bg-[#0F172A] text-white dark:bg-white dark:text-[#0F172A] text-[11px] font-semibold shadow-lg opacity-0 translate-y-1 group-hover/reg:opacity-100 group-hover/reg:translate-y-0 transition-all duration-200 z-30"
+                    >
+                      {allAgreementsChecked
+                        ? 'Hold to Register'
+                        : 'Tick all the options to continue registering'}
+                    </span>
                     <button
                       key={jitterTick}
                       type="button"
                       data-locked={!allAgreementsChecked ? 'true' : 'false'}
+                      title={
+                        allAgreementsChecked
+                          ? 'Hold to Register'
+                          : 'Tick all the options to continue registering'
+                      }
                       aria-label="Register for DSA Bootcamp Course"
                       aria-disabled={!allAgreementsChecked}
                       disabled={starting}
@@ -651,7 +690,7 @@ export function DsaPage() {
                       onPointerLeave={cancelRegisterHold}
                       onPointerCancel={cancelRegisterHold}
                       className={`relative min-w-[152px] h-10 px-5 overflow-hidden rounded-xl bg-[#3730A3] text-white text-sm font-semibold shadow-md border border-white/25 inline-flex items-center justify-center gap-2 select-none transition-all ${allAgreementsChecked
-                        ? 'active:bg-[#1E1B4B] cursor-pointer'
+                        ? 'hover:bg-[#312E81] active:bg-[#1E1B4B] cursor-pointer'
                         : `opacity-75 cursor-not-allowed register-locked-jitter ${jitterTick > 0 ? 'animate-register-jitter' : ''
                         }`
                         } disabled:opacity-65`}
