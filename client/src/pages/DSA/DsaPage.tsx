@@ -77,6 +77,13 @@ export function DsaPage() {
   const [isHoldingRegister, setIsHoldingRegister] = useState(false);
   const registerHoldTimerRef = useRef<number | null>(null);
 
+  // Registration checklist acknowledgements (all 3 required before Register unlocks)
+  const [agreeTimerRule, setAgreeTimerRule] = useState(false);
+  const [agreeCourseRules, setAgreeCourseRules] = useState(false);
+  const [agreeTerms, setAgreeTerms] = useState(false);
+  const [jitterTick, setJitterTick] = useState(0);
+  const allAgreementsChecked = agreeTimerRule && agreeCourseRules && agreeTerms;
+
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [selectedPhase, setSelectedPhase] = useState<number | null>(null);
   const [editingNoteId, setEditingNoteId] = useState<number | null>(null);
@@ -231,6 +238,9 @@ export function DsaPage() {
       setSelectedDay(1);
       setSelectedPhase(1);
       setTab('today');
+      setAgreeTimerRule(false);
+      setAgreeCourseRules(false);
+      setAgreeTerms(false);
       setDeregisterModalOpen(false);
       syncNotifCount(data?.unread_notifications);
       pushToast({
@@ -256,6 +266,10 @@ export function DsaPage() {
 
   const startRegisterHold = () => {
     if (starting) return;
+    if (!allAgreementsChecked) {
+      setJitterTick((t) => t + 1);
+      return;
+    }
     if (registerHoldTimerRef.current !== null) {
       window.clearInterval(registerHoldTimerRef.current);
     }
@@ -398,43 +412,93 @@ export function DsaPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0 lg:mb-0.5">
+          <div className="flex flex-col items-stretch lg:items-end gap-3 shrink-0 lg:mb-0.5">
             {!journey.started ? (
-              <div className="relative group/reg inline-flex">
-                <span
-                  role="tooltip"
-                  className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-1 rounded-lg bg-[#0F172A] text-white dark:bg-white dark:text-[#0F172A] text-[11px] font-semibold shadow-lg opacity-0 translate-y-1 group-hover/reg:opacity-100 group-hover/reg:translate-y-0 transition-all duration-200 z-30"
-                >
-                  Register for this bootcamp
-                </span>
-                <button
-                  type="button"
-                  title="Register for this bootcamp"
-                  aria-label="Register for DSA Bootcamp Course"
-                  disabled={starting}
-                  onPointerDown={startRegisterHold}
-                  onPointerUp={cancelRegisterHold}
-                  onPointerLeave={cancelRegisterHold}
-                  onPointerCancel={cancelRegisterHold}
-                  className="relative min-w-[168px] h-10 px-5 overflow-hidden rounded-xl bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white text-sm font-semibold shadow-sm inline-flex items-center justify-center gap-2 select-none transition-colors cursor-pointer disabled:opacity-65"
-                >
+              <div className="flex flex-col items-stretch lg:items-end gap-2.5">
+                {/* 3 Vertical Acknowledgement Checkboxes (small font) */}
+                <div className="flex flex-col gap-1.5 max-w-md text-[11px] leading-snug text-muted">
+                  <label className="flex items-start gap-2 cursor-pointer select-none hover:text-main transition-colors">
+                    <input
+                      type="checkbox"
+                      checked={agreeTimerRule}
+                      onChange={(e) => setAgreeTimerRule(e.target.checked)}
+                      className="mt-0.5 w-3.5 h-3.5 rounded accent-[#3730A3] dark:accent-[#818CF8] shrink-0 cursor-pointer"
+                    />
+                    <span>
+                      After registering, the {track.total_days}-day timer starts automatically and can&apos;t be paused. If you decide to deregister, you need to start all over again.
+                    </span>
+                  </label>
+                  <label className="flex items-start gap-2 cursor-pointer select-none hover:text-main transition-colors">
+                    <input
+                      type="checkbox"
+                      checked={agreeCourseRules}
+                      onChange={(e) => setAgreeCourseRules(e.target.checked)}
+                      className="mt-0.5 w-3.5 h-3.5 rounded accent-[#3730A3] dark:accent-[#818CF8] shrink-0 cursor-pointer"
+                    />
+                    <span>I have understood the rules of this DSA Bootcamp Course.</span>
+                  </label>
+                  <label className="flex items-start gap-2 cursor-pointer select-none hover:text-main transition-colors">
+                    <input
+                      type="checkbox"
+                      checked={agreeTerms}
+                      onChange={(e) => setAgreeTerms(e.target.checked)}
+                      className="mt-0.5 w-3.5 h-3.5 rounded accent-[#3730A3] dark:accent-[#818CF8] shrink-0 cursor-pointer"
+                    />
+                    <span>I abide to the Terms and Conditions of PrepOS.</span>
+                  </label>
+                </div>
+
+                <div className="relative group/reg inline-flex self-start lg:self-end">
                   <span
-                    aria-hidden="true"
-                    className="absolute inset-y-0 left-0 bg-white/25 transition-all duration-75"
-                    style={{ width: `${registerHoldProgress}%` }}
-                  />
-                  <Play className="relative z-10 w-4 h-4 shrink-0" />
-                  <span className="relative z-10">
-                    {starting
-                      ? 'Registering...'
-                      : isHoldingRegister
-                        ? `Hold... ${registerHoldProgress}%`
-                        : 'Register'}
+                    role="tooltip"
+                    className="pointer-events-none absolute -top-9 right-0 lg:left-1/2 lg:right-auto lg:-translate-x-1/2 whitespace-nowrap px-2.5 py-1 rounded-lg bg-[#0F172A] text-white dark:bg-white dark:text-[#0F172A] text-[11px] font-semibold shadow-lg opacity-0 translate-y-1 group-hover/reg:opacity-100 group-hover/reg:translate-y-0 transition-all duration-200 z-30"
+                  >
+                    {allAgreementsChecked
+                      ? 'Register for this bootcamp'
+                      : 'Tick all the options to continue registering'}
                   </span>
-                </button>
+                  <button
+                    key={jitterTick}
+                    type="button"
+                    data-locked={!allAgreementsChecked ? 'true' : 'false'}
+                    title={
+                      allAgreementsChecked
+                        ? 'Register for this bootcamp'
+                        : 'Tick all the options to continue registering'
+                    }
+                    aria-label="Register for DSA Bootcamp Course"
+                    aria-disabled={!allAgreementsChecked}
+                    disabled={starting}
+                    onPointerDown={startRegisterHold}
+                    onPointerUp={cancelRegisterHold}
+                    onPointerLeave={cancelRegisterHold}
+                    onPointerCancel={cancelRegisterHold}
+                    className={`relative min-w-[168px] h-10 px-5 overflow-hidden rounded-xl bg-[#3730A3] text-white text-sm font-semibold shadow-sm inline-flex items-center justify-center gap-2 select-none transition-all ${
+                      allAgreementsChecked
+                        ? 'hover:bg-[#312E81] active:bg-[#1E1B4B] cursor-pointer'
+                        : `opacity-70 cursor-not-allowed register-locked-jitter ${
+                            jitterTick > 0 ? 'animate-register-jitter' : ''
+                          }`
+                    } disabled:opacity-65`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-y-0 left-0 bg-white/25 transition-all duration-75"
+                      style={{ width: `${registerHoldProgress}%` }}
+                    />
+                    <Play className="relative z-10 w-4 h-4 shrink-0" />
+                    <span className="relative z-10">
+                      {starting
+                        ? 'Registering...'
+                        : isHoldingRegister
+                          ? `Hold... ${registerHoldProgress}%`
+                          : 'Register'}
+                    </span>
+                  </button>
+                </div>
               </div>
             ) : (
-              <>
+              <div className="flex flex-wrap items-center gap-2.5">
                 <div className="flex items-center gap-4">
                   <div className="text-right">
                     <p className="text-xs text-muted">Course Completion</p>
@@ -469,7 +533,7 @@ export function DsaPage() {
                   <UserMinus className="w-3.5 h-3.5" />
                   Deregister
                 </button>
-              </>
+              </div>
             )}
           </div>
         </div>

@@ -386,3 +386,30 @@ html.dark .prepos-cursor-ring[data-mode='no-invert'] {
   transition: none !important;
 }
 
+@keyframes registerJitter {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  18% {
+    transform: translate3d(-4px, 0, 0);
+  }
+  36% {
+    transform: translate3d(4px, 0, 0);
+  }
+  54% {
+    transform: translate3d(-3px, 0, 0);
+  }
+  72% {
+    transform: translate3d(3px, 0, 0);
+  }
+  88% {
+    transform: translate3d(-1.5px, 0, 0);
+  }
+}
+
+.animate-register-jitter,
+.group\/reg:hover .register-locked-jitter {
+  animation: registerJitter 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+

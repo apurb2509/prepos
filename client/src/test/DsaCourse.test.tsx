@@ -216,6 +216,18 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
     expect(screen.getByTestId('dsa-bootcamp-lock-overlay')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /daily engine/i }));
 
+    // Register remains locked & shows caution until all 3 checkboxes are ticked
+    const registerBtnBefore = screen.getByRole('button', { name: /register for dsa bootcamp course/i });
+    expect(registerBtnBefore).toHaveAttribute('data-locked', 'true');
+    expect(screen.getByText(/tick all the options to continue registering/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText(/87-day timer starts automatically/i));
+    fireEvent.click(screen.getByLabelText(/understood the rules of this dsa bootcamp course/i));
+    expect(screen.getByRole('button', { name: /register for dsa bootcamp course/i })).toHaveAttribute('data-locked', 'true');
+
+    fireEvent.click(screen.getByLabelText(/abide to the terms and conditions of prepos/i));
+    expect(screen.getByRole('button', { name: /register for dsa bootcamp course/i })).toHaveAttribute('data-locked', 'false');
+
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const registerBtn = screen.getByRole('button', { name: /register for dsa bootcamp course/i });
     fireEvent.pointerDown(registerBtn);
