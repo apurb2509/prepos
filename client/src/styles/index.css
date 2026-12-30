@@ -187,11 +187,11 @@ body {
 
 /* High-FPS GPU-tiled seamless organic topographic/labyrinth background pattern in lighter indigo blue */
 .prepos-bg-pattern {
-  background-color: rgba(99, 102, 241, 0.06);
+  background-color: rgba(99, 102, 241, 0.065);
   -webkit-mask-image: url('/bg-topographic.svg');
   mask-image: url('/bg-topographic.svg');
-  -webkit-mask-size: 270px 270px;
-  mask-size: 270px 270px;
+  -webkit-mask-size: 210px 210px;
+  mask-size: 210px 210px;
   -webkit-mask-repeat: repeat;
   mask-repeat: repeat;
 }
