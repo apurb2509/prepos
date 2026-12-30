@@ -212,11 +212,11 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
     });
 
     // All 5 sub-tabs stay locked behind the transparent lock overlay until Register is held for 1.5s
-    fireEvent.click(screen.getByRole('button', { name: /dsa question library/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /dsa question library/i }));
     expect(screen.getByTestId('dsa-bootcamp-lock-overlay')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /daily engine/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /daily engine/i }));
 
-    // Register remains locked & shows caution until all 3 checkboxes are ticked
+    // Register remains locked & shows caution until all 3 circular radio options are ticked
     const registerBtnBefore = screen.getByRole('button', { name: /register for dsa bootcamp course/i });
     expect(registerBtnBefore).toHaveAttribute('data-locked', 'true');
     expect(screen.getByText(/tick all the options to continue registering/i)).toBeInTheDocument();
@@ -227,6 +227,8 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
 
     fireEvent.click(screen.getByLabelText(/abide to the terms and conditions of prepos/i));
     expect(screen.getByRole('button', { name: /register for dsa bootcamp course/i })).toHaveAttribute('data-locked', 'false');
+    expect(screen.queryByText(/register for this bootcamp/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ready — hold 1\.5s/i)).not.toBeInTheDocument();
 
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const registerBtn = screen.getByRole('button', { name: /register for dsa bootcamp course/i });
@@ -249,7 +251,7 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
       expect(patchSpy).toHaveBeenCalledWith('/dsa/questions/100', { status: 'solved' });
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /dsa question library/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /dsa question library/i }));
 
     await waitFor(() => {
       expect(screen.getByLabelText(/filter by topic/i)).toBeInTheDocument();

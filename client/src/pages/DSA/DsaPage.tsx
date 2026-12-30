@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -6,6 +6,7 @@ import {
   BookOpen,
   Brain,
   CalendarDays,
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -68,6 +69,22 @@ export function DsaPage() {
   const [tab, setTab] = useState<DsaTab>(
     ['today', 'roadmap', 'library', 'compiler', 'resources'].includes(initialTab) ? initialTab : 'today'
   );
+  const [hoveredTab, setHoveredTab] = useState<DsaTab | null>(null);
+  const tabBtnRefs = useRef<Partial<Record<DsaTab, HTMLButtonElement | null>>>({});
+  const [activePillRect, setActivePillRect] = useState({
+    left: 0,
+    top: 0,
+    width: 0,
+    height: 0,
+    visible: false,
+  });
+  const [hoverPillRect, setHoverPillRect] = useState({
+    left: 0,
+    top: 0,
+    width: 0,
+    height: 0,
+    visible: false,
+  });
   const [overview, setOverview] = useState<DsaCourseOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
@@ -198,6 +215,36 @@ export function DsaPage() {
     }, 180);
     return () => window.clearTimeout(timer);
   }, [tab, libSearch, libDifficulty, libStatus, libPhase, libTopic, libSort]);
+
+  useLayoutEffect(() => {
+    const measureTabs = () => {
+      const activeEl = tabBtnRefs.current[tab];
+      if (activeEl && activeEl.offsetWidth > 0) {
+        setActivePillRect({
+          left: activeEl.offsetLeft,
+          top: activeEl.offsetTop,
+          width: activeEl.offsetWidth,
+          height: activeEl.offsetHeight,
+          visible: true,
+        });
+      }
+      const hoverEl = hoveredTab ? tabBtnRefs.current[hoveredTab] : null;
+      if (hoverEl && hoverEl.offsetWidth > 0) {
+        setHoverPillRect({
+          left: hoverEl.offsetLeft,
+          top: hoverEl.offsetTop,
+          width: hoverEl.offsetWidth,
+          height: hoverEl.offsetHeight,
+          visible: true,
+        });
+      } else {
+        setHoverPillRect((prev) => ({ ...prev, visible: false }));
+      }
+    };
+    measureTabs();
+    window.addEventListener('resize', measureTabs);
+    return () => window.removeEventListener('resize', measureTabs);
+  }, [tab, hoveredTab, overview?.journey.active_day_number, overview?.track.total_weeks]);
 
   const syncNotifCount = (unread: unknown) => {
     if (typeof unread === 'number') {
@@ -388,13 +435,13 @@ export function DsaPage() {
   return (
     <div className="space-y-6">
       {/* Top DSA Bootcamp Course Hero Banner with Custom Background Image & Interactive Enrollment Panel */}
-      <div className="group relative z-20 rounded-3xl overflow-hidden shadow-xl border border-[#3730A3]/30 dark:border-indigo-400/25 text-white p-5 sm:p-6 lg:p-7">
-        {/* Background artwork + smooth contrast scrim + subtle glass grain & hover sheen */}
+      <div className="relative z-20 rounded-3xl overflow-hidden shadow-xl border border-[#3730A3]/30 dark:border-indigo-400/25 text-white p-5 sm:p-6 lg:p-7">
+        {/* Background artwork + smooth contrast scrim + subtle glass grain */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
           <img
             src={dsaBootcampHeroBg}
             alt=""
-            className="w-full h-full object-cover object-center scale-[1.03] transition-transform duration-700 group-hover:scale-[1.06]"
+            className="w-full h-full object-cover object-center"
           />
           <div
             className="absolute inset-0"
@@ -404,7 +451,6 @@ export function DsaPage() {
             }}
           />
           <div className="metric-glass-grain" />
-          <div className="sparkle-card-sheen" />
         </div>
 
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-6 lg:gap-8 items-center">
@@ -432,7 +478,7 @@ export function DsaPage() {
             <p className="text-sm text-indigo-100/85 max-w-xl leading-relaxed">
               {journey.started
                 ? `Started on ${journey.started_date}. Each day gives up to 3 topic-wise problems (1 Easy, 1 Medium, 1 Hard approximated per phase).`
-                : 'Topic-wise 12-phase customized roadmap (5–10 days per phase). Start whenever ready — that day becomes Day 1.'}
+                : 'Topic-wise 12-phase customized roadmap (5–10 days per phase). Start whenever ready & that day becomes Day 1.'}
             </p>
 
             {/* Quick interactive highlight chips */}
@@ -459,7 +505,7 @@ export function DsaPage() {
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-medium text-indigo-50 transition-colors cursor-pointer"
               >
                 <CalendarDays className="w-3.5 h-3.5 text-indigo-200" />
-                30+ Cases &amp; Timer
+                30+ Test Cases &amp; Timer
               </button>
             </div>
           </div>
@@ -473,11 +519,10 @@ export function DsaPage() {
                     Enrollment Checklist
                   </span>
                   <span
-                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border transition-colors ${
-                      allAgreementsChecked
-                        ? 'bg-emerald-500/25 border-emerald-300/45 text-emerald-100'
-                        : 'bg-white/10 border-white/20 text-indigo-100/85'
-                    }`}
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border transition-colors ${allAgreementsChecked
+                      ? 'bg-emerald-500/25 border-emerald-300/45 text-emerald-100'
+                      : 'bg-white/10 border-white/20 text-indigo-100/85'
+                      }`}
                   >
                     {checkedAgreementsCount}/3 Confirmed
                   </span>
@@ -491,92 +536,113 @@ export function DsaPage() {
                       className="h-1 rounded-full bg-white/15 overflow-hidden"
                     >
                       <div
-                        className={`h-full rounded-full transition-all duration-300 ${
-                          checked ? 'w-full bg-emerald-400' : 'w-0 bg-indigo-300'
-                        }`}
+                        className={`h-full rounded-full transition-all duration-300 ${checked ? 'w-full bg-emerald-400' : 'w-0 bg-indigo-300'
+                          }`}
                       />
                     </div>
                   ))}
                 </div>
 
-                {/* 3 Vertical Acknowledgement Checkboxes (small font) */}
+                {/* 3 Vertical Acknowledgement Circular Radio-to-Tick Controls (small font) */}
                 <div className="flex flex-col gap-1.5 text-[11px] leading-snug text-indigo-50/90">
                   <label
-                    className={`flex items-start gap-2 rounded-xl px-2.5 py-1.5 border cursor-pointer select-none transition-colors ${
-                      agreeTimerRule
-                        ? 'bg-emerald-400/15 border-emerald-300/40 text-white'
-                        : 'bg-white/5 border-white/10 hover:bg-white/10'
-                    }`}
+                    className={`group/opt flex items-start gap-2.5 rounded-xl px-2.5 py-2 border cursor-pointer select-none transition-colors ${agreeTimerRule
+                      ? 'bg-emerald-400/15 border-emerald-300/40 text-white'
+                      : 'bg-white/5 border-white/10 hover:bg-white/10'
+                      }`}
                   >
                     <input
                       type="checkbox"
                       checked={agreeTimerRule}
                       onChange={(e) => setAgreeTimerRule(e.target.checked)}
-                      className="mt-0.5 w-3.5 h-3.5 rounded accent-[#3730A3] shrink-0 cursor-pointer"
+                      className="sr-only"
                     />
+                    <span
+                      aria-hidden="true"
+                      className={`mt-0.5 w-[18px] h-[18px] rounded-full border-2 flex items-center justify-center shrink-0 transition-all duration-300 ease-out ${agreeTimerRule
+                        ? 'bg-emerald-500 border-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.5)]'
+                        : 'bg-white/5 border-white/55 group-hover/opt:border-white/90'
+                        }`}
+                    >
+                      <Check
+                        className={`w-3 h-3 text-white stroke-[3] transition-all duration-200 ease-out ${agreeTimerRule ? 'scale-100 opacity-100' : 'scale-0 opacity-0'
+                          }`}
+                      />
+                    </span>
                     <span>
                       After registering, the {track.total_days}-day timer starts automatically and can&apos;t be paused. If you decide to deregister, you need to start all over again.
                     </span>
                   </label>
 
                   <label
-                    className={`flex items-start gap-2 rounded-xl px-2.5 py-1.5 border cursor-pointer select-none transition-colors ${
-                      agreeCourseRules
-                        ? 'bg-emerald-400/15 border-emerald-300/40 text-white'
-                        : 'bg-white/5 border-white/10 hover:bg-white/10'
-                    }`}
+                    className={`group/opt flex items-start gap-2.5 rounded-xl px-2.5 py-2 border cursor-pointer select-none transition-colors ${agreeCourseRules
+                      ? 'bg-emerald-400/15 border-emerald-300/40 text-white'
+                      : 'bg-white/5 border-white/10 hover:bg-white/10'
+                      }`}
                   >
                     <input
                       type="checkbox"
                       checked={agreeCourseRules}
                       onChange={(e) => setAgreeCourseRules(e.target.checked)}
-                      className="mt-0.5 w-3.5 h-3.5 rounded accent-[#3730A3] shrink-0 cursor-pointer"
+                      className="sr-only"
                     />
+                    <span
+                      aria-hidden="true"
+                      className={`mt-0.5 w-[18px] h-[18px] rounded-full border-2 flex items-center justify-center shrink-0 transition-all duration-300 ease-out ${agreeCourseRules
+                        ? 'bg-emerald-500 border-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.5)]'
+                        : 'bg-white/5 border-white/55 group-hover/opt:border-white/90'
+                        }`}
+                    >
+                      <Check
+                        className={`w-3 h-3 text-white stroke-[3] transition-all duration-200 ease-out ${agreeCourseRules ? 'scale-100 opacity-100' : 'scale-0 opacity-0'
+                          }`}
+                      />
+                    </span>
                     <span>I have understood the rules of this DSA Bootcamp Course.</span>
                   </label>
 
                   <label
-                    className={`flex items-start gap-2 rounded-xl px-2.5 py-1.5 border cursor-pointer select-none transition-colors ${
-                      agreeTerms
-                        ? 'bg-emerald-400/15 border-emerald-300/40 text-white'
-                        : 'bg-white/5 border-white/10 hover:bg-white/10'
-                    }`}
+                    className={`group/opt flex items-start gap-2.5 rounded-xl px-2.5 py-2 border cursor-pointer select-none transition-colors ${agreeTerms
+                      ? 'bg-emerald-400/15 border-emerald-300/40 text-white'
+                      : 'bg-white/5 border-white/10 hover:bg-white/10'
+                      }`}
                   >
                     <input
                       type="checkbox"
                       checked={agreeTerms}
                       onChange={(e) => setAgreeTerms(e.target.checked)}
-                      className="mt-0.5 w-3.5 h-3.5 rounded accent-[#3730A3] shrink-0 cursor-pointer"
+                      className="sr-only"
                     />
+                    <span
+                      aria-hidden="true"
+                      className={`mt-0.5 w-[18px] h-[18px] rounded-full border-2 flex items-center justify-center shrink-0 transition-all duration-300 ease-out ${agreeTerms
+                        ? 'bg-emerald-500 border-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.5)]'
+                        : 'bg-white/5 border-white/55 group-hover/opt:border-white/90'
+                        }`}
+                    >
+                      <Check
+                        className={`w-3 h-3 text-white stroke-[3] transition-all duration-200 ease-out ${agreeTerms ? 'scale-100 opacity-100' : 'scale-0 opacity-0'
+                          }`}
+                      />
+                    </span>
                     <span>I abide to the Terms and Conditions of PrepOS.</span>
                   </label>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/15">
-                  <span className="text-[11px] font-medium text-indigo-100/80">
-                    {allAgreementsChecked
-                      ? 'Ready — hold 1.5s to start Day 1'
-                      : 'Tick all 3 boxes above to unlock'}
-                  </span>
-
+                <div className="flex items-center justify-end pt-2 border-t border-white/15">
                   <div className="relative group/reg inline-flex">
-                    <span
-                      role="tooltip"
-                      className="pointer-events-none absolute -top-9 right-0 lg:left-1/2 lg:right-auto lg:-translate-x-1/2 whitespace-nowrap px-2.5 py-1 rounded-lg bg-[#0F172A] text-white dark:bg-white dark:text-[#0F172A] text-[11px] font-semibold shadow-lg opacity-0 translate-y-1 group-hover/reg:opacity-100 group-hover/reg:translate-y-0 transition-all duration-200 z-30"
-                    >
-                      {allAgreementsChecked
-                        ? 'Register for this bootcamp'
-                        : 'Tick all the options to continue registering'}
-                    </span>
+                    {!allAgreementsChecked && (
+                      <span
+                        role="tooltip"
+                        className="pointer-events-none absolute -top-9 right-0 whitespace-nowrap px-2.5 py-1 rounded-lg bg-[#0F172A] text-white dark:bg-white dark:text-[#0F172A] text-[11px] font-semibold shadow-lg opacity-0 translate-y-1 group-hover/reg:opacity-100 group-hover/reg:translate-y-0 transition-all duration-200 z-30"
+                      >
+                        Tick all the options to continue registering
+                      </span>
+                    )}
                     <button
                       key={jitterTick}
                       type="button"
                       data-locked={!allAgreementsChecked ? 'true' : 'false'}
-                      title={
-                        allAgreementsChecked
-                          ? 'Register for this bootcamp'
-                          : 'Tick all the options to continue registering'
-                      }
                       aria-label="Register for DSA Bootcamp Course"
                       aria-disabled={!allAgreementsChecked}
                       disabled={starting}
@@ -584,13 +650,11 @@ export function DsaPage() {
                       onPointerUp={cancelRegisterHold}
                       onPointerLeave={cancelRegisterHold}
                       onPointerCancel={cancelRegisterHold}
-                      className={`relative min-w-[152px] h-10 px-5 overflow-hidden rounded-xl bg-[#3730A3] text-white text-sm font-semibold shadow-md border border-white/25 inline-flex items-center justify-center gap-2 select-none transition-all ${
-                        allAgreementsChecked
-                          ? 'hover:bg-[#312E81] active:bg-[#1E1B4B] cursor-pointer'
-                          : `opacity-75 cursor-not-allowed register-locked-jitter ${
-                              jitterTick > 0 ? 'animate-register-jitter' : ''
-                            }`
-                      } disabled:opacity-65`}
+                      className={`relative min-w-[152px] h-10 px-5 overflow-hidden rounded-xl bg-[#3730A3] text-white text-sm font-semibold shadow-md border border-white/25 inline-flex items-center justify-center gap-2 select-none transition-all ${allAgreementsChecked
+                        ? 'active:bg-[#1E1B4B] cursor-pointer'
+                        : `opacity-75 cursor-not-allowed register-locked-jitter ${jitterTick > 0 ? 'animate-register-jitter' : ''
+                        }`
+                        } disabled:opacity-65`}
                     >
                       <span
                         aria-hidden="true"
@@ -674,36 +738,73 @@ export function DsaPage() {
         </div>
       </div>
 
-      {/* Module View Switcher */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-subtle pb-3">
+      {/* Smooth Buttery Tab Pill Guide Switcher */}
+      <div
+        role="tablist"
+        aria-label="DSA Bootcamp sections"
+        onMouseLeave={() => setHoveredTab(null)}
+        className="relative flex flex-wrap items-center gap-1 p-1.5 rounded-2xl metric-glass-card w-full overflow-x-auto"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 left-0 rounded-xl bg-[#3730A3]/10 dark:bg-white/10 will-change-transform transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          style={{
+            width: `${hoverPillRect.width}px`,
+            height: `${hoverPillRect.height}px`,
+            transform: `translate3d(${hoverPillRect.left}px, ${hoverPillRect.top}px, 0)`,
+            opacity: hoverPillRect.visible && hoveredTab !== tab ? 1 : 0,
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 left-0 rounded-xl bg-[#3730A3] shadow-md will-change-transform transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          style={{
+            width: `${activePillRect.width}px`,
+            height: `${activePillRect.height}px`,
+            transform: `translate3d(${activePillRect.left}px, ${activePillRect.top}px, 0)`,
+            opacity: activePillRect.visible ? 1 : 0,
+          }}
+        />
+
         {[
           { id: 'today' as const, label: `Daily Engine (Day ${journey.active_day_number})`, icon: Brain },
           { id: 'roadmap' as const, label: `${track.total_weeks}-Phase Topic Roadmap`, icon: CalendarDays },
           { id: 'library' as const, label: 'DSA Question Library', icon: Filter },
           { id: 'compiler' as const, label: 'Offline Compiler (Java / C++ / Python)', icon: Code2 },
           { id: 'resources' as const, label: 'Pre-Requisites & Videos', icon: BookOpen },
-        ].map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => switchTab(id)}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors ${
-              tab === id
-                ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white shadow-sm'
-                : 'metric-glass-card text-muted hover:text-main'
-            }`}
-          >
-            <Icon className="w-4 h-4" />
-            {label}
-          </button>
-        ))}
+        ].map(({ id, label, icon: Icon }) => {
+          const isActive = tab === id;
+          return (
+            <button
+              key={id}
+              ref={(el) => {
+                tabBtnRefs.current[id] = el;
+              }}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onMouseEnter={() => setHoveredTab(id)}
+              onFocus={() => setHoveredTab(id)}
+              onClick={() => switchTab(id)}
+              className={`relative z-10 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors duration-200 cursor-pointer ${
+                isActive
+                  ? activePillRect.visible
+                    ? 'text-white'
+                    : 'bg-[#3730A3] text-white shadow-sm'
+                  : 'text-muted hover:text-main'
+              }`}
+            >
+              <Icon className="w-4 h-4 shrink-0" />
+              {label}
+            </button>
+          );
+        })}
       </div>
 
       {/* LOCKABLE BOOTCAMP BODY ACROSS ALL 5 SUB-TABS */}
       <div
-        className={`relative rounded-2xl ${
-          !journey.started ? 'min-h-[430px] overflow-hidden' : ''
-        }`}
+        className={`relative rounded-2xl ${!journey.started ? 'min-h-[430px] overflow-hidden' : ''
+          }`}
       >
         <div
           aria-hidden={!journey.started}
@@ -714,498 +815,495 @@ export function DsaPage() {
           }
         >
 
-      {/* TAB 1: DAILY 3-QUESTION ENGINE */}
-      {tab === 'today' && active_day && (
-        <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                {formatPhaseTitle(active_day.week_title, active_day.week_number)}
-              </p>
-              <h2 className="text-xl font-bold text-main">
-                Day {active_day.day_number} · {active_day.topic_focus}
-              </h2>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={active_day.day_number <= 1 || loading}
-                onClick={() => void loadCourse(null, active_day.day_number - 1)}
-              >
-                <ChevronLeft className="w-4 h-4 mr-1" />
-                Prev Day
-              </Button>
-              {journey.started && active_day.day_number !== journey.current_day_number && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => void loadCourse(null, journey.current_day_number)}
-                >
-                  Jump to Today (Day {journey.current_day_number})
-                </Button>
-              )}
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={active_day.day_number >= track.total_days || loading}
-                onClick={() => void loadCourse(null, active_day.day_number + 1)}
-              >
-                Next Day
-                <ChevronRight className="w-4 h-4 ml-1" />
-              </Button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            {active_day.items.map((item) => (
-              <DailyQuestionCard
-                key={item.id}
-                item={item}
-                busy={updatingQuestionId === item.question_id}
-                editingNotes={editingNoteId === item.id}
-                noteDraft={noteDraft}
-                onStartEditNotes={() => {
-                  setEditingNoteId(item.id);
-                  setNoteDraft(item.personal_notes || '');
-                }}
-                onCancelEditNotes={() => setEditingNoteId(null)}
-                onChangeNoteDraft={setNoteDraft}
-                onSaveNotes={() =>
-                  void handleStatusChange(
-                    item.question_id,
-                    item.status === 'not_started' ? 'attempted' : item.status,
-                    noteDraft
-                  )
-                }
-                onStatusChange={(nextStatus) => void handleStatusChange(item.question_id, nextStatus)}
-              />
-            ))}
-          </div>
-
-          {active_day.study_resources && active_day.study_resources.length > 0 && (
-            <Card glass sparkle>
-              <h3 className="relative z-10 text-sm font-semibold text-main mb-3 flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-primary" />
-                Phase-{active_day.week_number} Study Playlists & Guidance
-              </h3>
-              <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                {active_day.study_resources.map((res, idx) => (
-                  <div
-                    key={idx}
-                    className="p-3 rounded-xl bg-white/40 dark:bg-white/[0.04] border border-white/60 dark:border-white/10 flex items-start justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-xs font-medium text-main break-words">{res.label}</p>
-                      {res.notes && <p className="text-xs text-muted mt-0.5">{res.notes}</p>}
-                    </div>
-                    {res.url && (
-                      <a
-                        href={res.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="shrink-0 text-primary hover:underline text-xs font-semibold inline-flex items-center gap-1"
-                      >
-                        Open
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </Card>
-          )}
-        </div>
-      )}
-
-      {/* TAB 2: 12-PHASE TOPIC ROADMAP */}
-      {tab === 'roadmap' && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2">
-              {phases.map((p) => {
-                const active = p.week_number === selectedPhase;
-                const phaseDaysCount = Math.max(1, p.end_day_number - p.start_day_number + 1);
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => void loadCourse(p.week_number, selectedDay)}
-                    className={`px-3 py-2 rounded-xl text-left border transition-colors ${
-                      active
-                        ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white border-[#3730A3]'
-                        : 'metric-glass-card text-main border-transparent hover:border-[#3730A3]/60'
-                    }`}
-                  >
-                    <p className="text-xs font-bold">
-                      Phase-{p.week_number} ({p.solved_count}/{p.question_count}) · {phaseDaysCount}d
-                    </p>
-                    <p className={`text-[11px] truncate max-w-[165px] ${active ? 'text-white/85' : 'text-muted'}`}>
-                      {p.topic_label}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-
-            {selectedPhase && (
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => openLibraryWithFilters({ phase: String(selectedPhase) })}
-              >
-                View Phase-{selectedPhase} in Library
-                <ArrowRight className="w-3.5 h-3.5 ml-1" />
-              </Button>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {active_week_days.map((day) => (
-              <Card glass sparkle key={day.id} className="space-y-3">
-                <div className="relative z-10 flex items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-sm font-bold text-main">
-                      Day {day.day_number} · {day.topic_focus}
-                    </h3>
-                    <p className="text-xs text-muted">
-                      Phase-{day.week_number}, Day {day.day_in_week}
-                    </p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      switchTab('today');
-                      void loadCourse(day.week_number, day.day_number);
-                    }}
-                  >
-                    Open Day
-                  </Button>
+          {/* TAB 1: DAILY 3-QUESTION ENGINE */}
+          {tab === 'today' && active_day && (
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                    {formatPhaseTitle(active_day.week_title, active_day.week_number)}
+                  </p>
+                  <h2 className="text-xl font-bold text-main">
+                    Day {active_day.day_number} · {active_day.topic_focus}
+                  </h2>
                 </div>
 
-                <div className="relative z-10 space-y-2">
-                  {day.items.map((item) => {
-                    const meta = DIFF_META[item.normalized_difficulty] ?? DIFF_META.moderate;
-                    const solved = item.status === 'solved';
-                    return (
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={active_day.day_number <= 1 || loading}
+                    onClick={() => void loadCourse(null, active_day.day_number - 1)}
+                  >
+                    <ChevronLeft className="w-4 h-4 mr-1" />
+                    Prev Day
+                  </Button>
+                  {journey.started && active_day.day_number !== journey.current_day_number && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void loadCourse(null, journey.current_day_number)}
+                    >
+                      Jump to Today (Day {journey.current_day_number})
+                    </Button>
+                  )}
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={active_day.day_number >= track.total_days || loading}
+                    onClick={() => void loadCourse(null, active_day.day_number + 1)}
+                  >
+                    Next Day
+                    <ChevronRight className="w-4 h-4 ml-1" />
+                  </Button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                {active_day.items.map((item) => (
+                  <DailyQuestionCard
+                    key={item.id}
+                    item={item}
+                    busy={updatingQuestionId === item.question_id}
+                    editingNotes={editingNoteId === item.id}
+                    noteDraft={noteDraft}
+                    onStartEditNotes={() => {
+                      setEditingNoteId(item.id);
+                      setNoteDraft(item.personal_notes || '');
+                    }}
+                    onCancelEditNotes={() => setEditingNoteId(null)}
+                    onChangeNoteDraft={setNoteDraft}
+                    onSaveNotes={() =>
+                      void handleStatusChange(
+                        item.question_id,
+                        item.status === 'not_started' ? 'attempted' : item.status,
+                        noteDraft
+                      )
+                    }
+                    onStatusChange={(nextStatus) => void handleStatusChange(item.question_id, nextStatus)}
+                  />
+                ))}
+              </div>
+
+              {active_day.study_resources && active_day.study_resources.length > 0 && (
+                <Card glass>
+                  <h3 className="relative z-10 text-sm font-semibold text-main mb-3 flex items-center gap-2">
+                    <BookOpen className="w-4 h-4 text-primary" />
+                    Phase-{active_day.week_number} Study Playlists & Guidance
+                  </h3>
+                  <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    {active_day.study_resources.map((res, idx) => (
                       <div
-                        key={item.id}
-                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/40 dark:bg-white/[0.04] border border-white/60 dark:border-white/10"
+                        key={idx}
+                        className="p-3 rounded-xl bg-white/40 dark:bg-white/[0.04] border border-white/60 dark:border-white/10 flex items-start justify-between gap-3"
                       >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void handleStatusChange(
-                                item.question_id,
-                                solved ? 'not_started' : 'solved'
-                              )
-                            }
-                            aria-label={`Toggle solved for ${item.title}`}
-                            className={`shrink-0 ${solved ? 'text-success' : 'text-muted hover:text-primary'}`}
-                          >
-                            <CheckCircle2 className="w-4 h-4" />
-                          </button>
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium text-main break-words">{res.label}</p>
+                          {res.notes && <p className="text-xs text-muted mt-0.5">{res.notes}</p>}
+                        </div>
+                        {res.url && (
                           <a
-                            href={item.external_url}
+                            href={res.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className={`text-xs font-medium truncate hover:underline ${
-                              solved ? 'line-through text-muted' : 'text-main'
-                            }`}
+                            className="shrink-0 text-primary hover:underline text-xs font-semibold inline-flex items-center gap-1"
                           >
-                            {item.title}
+                            Open
+                            <ExternalLink className="w-3.5 h-3.5" />
                           </a>
-                        </div>
-                        <Badge variant={meta.badge}>{meta.label}</Badge>
+                        )}
                       </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
+            </div>
+          )}
+
+          {/* TAB 2: 12-PHASE TOPIC ROADMAP */}
+          {tab === 'roadmap' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap gap-2">
+                  {phases.map((p) => {
+                    const active = p.week_number === selectedPhase;
+                    const phaseDaysCount = Math.max(1, p.end_day_number - p.start_day_number + 1);
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => void loadCourse(p.week_number, selectedDay)}
+                        className={`px-3 py-2 rounded-xl text-left border transition-colors ${active
+                          ? 'bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white border-[#3730A3]'
+                          : 'metric-glass-card text-main border-transparent hover:border-[#3730A3]/60'
+                          }`}
+                      >
+                        <p className="text-xs font-bold">
+                          Phase-{p.week_number} ({p.solved_count}/{p.question_count}) · {phaseDaysCount}d
+                        </p>
+                        <p className={`text-[11px] truncate max-w-[165px] ${active ? 'text-white/85' : 'text-muted'}`}>
+                          {p.topic_label}
+                        </p>
+                      </button>
                     );
                   })}
                 </div>
-              </Card>
-            ))}
-          </div>
-        </div>
-      )}
 
-      {/* TAB 3: DSA QUESTION LIBRARY (ALWAYS POPULATED + NAME, TOPIC, DIFFICULTY, PHASE, STATUS FILTERS + DIRECT LINKS) */}
-      {tab === 'library' && (
-        <Card glass sparkle className="space-y-4">
-          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold text-main">DSA Question Library</h2>
-              <p className="text-xs text-muted">
-                {libTotal} problem(s) across Phases 1–{track.total_weeks}. Click any question title or &quot;Open&quot; to jump directly to the problem.
-              </p>
-            </div>
-            {hasActiveLibraryFilters && (
-              <Button size="sm" variant="ghost" onClick={clearLibraryFilters}>
-                Clear Filters
-              </Button>
-            )}
-          </div>
-
-          {/* Multi-filter grid: Name Search, Topic, Difficulty, Phase, Status, Sort */}
-          <div className="relative z-20 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
-            <div className="relative lg:col-span-2">
-              <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                aria-label="Search by question name"
-                value={libSearch}
-                onChange={(e) => setLibSearch(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') void loadLibrary(1);
-                }}
-                placeholder="Search any word (name, topic, leetcode, phase-3)..."
-                className="w-full pl-8 pr-3 py-2 text-xs rounded-xl bg-white/55 dark:bg-white/[0.06] border border-subtle text-main focus:outline-none focus:border-primary"
-              />
-            </div>
-
-            <SmoothSelect
-              ariaLabel="Filter by topic"
-              value={libTopic}
-              onChange={(val) => setLibTopic(val)}
-              buttonClassName="!py-2 !px-2.5 !text-xs"
-              options={[
-                { value: '', label: 'All Topics' },
-                ...libTopics.map((topicName) => ({ value: topicName, label: topicName })),
-              ]}
-            />
-
-            <SmoothSelect
-              ariaLabel="Filter by difficulty"
-              value={libDifficulty}
-              onChange={(val) => setLibDifficulty(val)}
-              buttonClassName="!py-2 !px-2.5 !text-xs"
-              options={[
-                { value: '', label: 'All Difficulties' },
-                { value: 'easy', label: 'Easy' },
-                { value: 'moderate', label: 'Medium' },
-                { value: 'hard', label: 'Hard' },
-              ]}
-            />
-
-            <SmoothSelect
-              ariaLabel="Filter by phase"
-              value={libPhase}
-              onChange={(val) => setLibPhase(val)}
-              buttonClassName="!py-2 !px-2.5 !text-xs"
-              options={[
-                { value: '', label: 'All Phases' },
-                ...phases.map((p) => ({
-                  value: String(p.week_number),
-                  label: `Phase-${p.week_number}: ${p.topic_label}`,
-                })),
-              ]}
-            />
-
-            <div className="grid grid-cols-2 gap-2">
-              <SmoothSelect
-                ariaLabel="Filter by status"
-                value={libStatus}
-                onChange={(val) => setLibStatus(val)}
-                buttonClassName="!py-2 !px-2 !text-xs"
-                options={[
-                  { value: '', label: 'All Status' },
-                  ...QUESTION_STATUS_OPTIONS.filter((opt) =>
-                    ['not_started', 'attempted', 'solved', 'needs_revision'].includes(opt.value)
-                  ),
-                ]}
-              />
-
-              <SmoothSelect
-                ariaLabel="Sort questions"
-                value={libSort}
-                onChange={(val) => setLibSort(val)}
-                buttonClassName="!py-2 !px-2 !text-xs"
-                options={[
-                  { value: 'day_asc', label: 'Phase Order' },
-                  { value: 'name_asc', label: 'Name (A-Z)' },
-                  { value: 'name_desc', label: 'Name (Z-A)' },
-                  { value: 'difficulty_asc', label: 'Difficulty' },
-                ]}
-              />
-            </div>
-          </div>
-
-          {libLoading ? (
-            <Skeleton className="h-64 w-full" />
-          ) : libItems.length === 0 ? (
-            <EmptyState
-              icon={<Search className="w-8 h-8" />}
-              title="No matching questions found"
-              description="Try clearing or adjusting your topic, difficulty, phase, or name filters."
-            />
-          ) : (
-            <div className="relative z-10 space-y-4">
-              <div className="overflow-x-auto lg:overflow-visible">
-                <table className="w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr className="border-b border-subtle text-muted">
-                      <th className="py-2.5 px-2">Phase / Day</th>
-                      <th className="py-2.5 px-2">Question Name</th>
-                      <th className="py-2.5 px-2">Topic</th>
-                      <th className="py-2.5 px-2">Difficulty</th>
-                      <th className="py-2.5 px-2">Status</th>
-                      <th className="py-2.5 px-2 text-right">Compiler &amp; Redirects</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-subtle">
-                    {libItems.map((q) => {
-                      const meta = DIFF_META[q.difficulty] ?? DIFF_META.moderate;
-                      const statusMeta = QUESTION_STATUS_META[q.status];
-                      return (
-                        <tr key={q.id} className="hover:bg-white/35 dark:hover:bg-white/[0.04] transition-colors">
-                          <td className="py-2.5 px-2 whitespace-nowrap font-mono text-muted">
-                            {q.course_week_number && q.course_day_number
-                              ? `Phase-${q.course_week_number} · D${q.course_day_number}`
-                              : q.question_code}
-                          </td>
-                          <td className="py-2.5 px-2">
-                            {q.external_url ? (
-                              <a
-                                href={q.external_url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="font-semibold text-main hover:text-primary hover:underline"
-                              >
-                                {q.title}
-                              </a>
-                            ) : (
-                              <span className="font-semibold text-main">{q.title}</span>
-                            )}
-                            <span className="ml-2 text-[11px] text-muted">{q.source_platform}</span>
-                          </td>
-                          <td className="py-2.5 px-2">
-                            <button
-                              type="button"
-                              onClick={() => setLibTopic(q.topic_name || '')}
-                              className="text-muted hover:text-primary hover:underline text-left"
-                            >
-                              {q.topic_name || 'General'}
-                            </button>
-                          </td>
-                          <td className="py-2.5 px-2">
-                            <Badge variant={meta.badge}>{meta.label}</Badge>
-                          </td>
-                          <td className="py-2.5 px-2">
-                            <SmoothSelect
-                              placement="top"
-                              ariaLabel={`Library status for ${q.title}`}
-                              value={q.status}
-                              disabled={updatingQuestionId === q.id}
-                              onChange={(val) =>
-                                void handleStatusChange(q.id, val as QuestionStatus)
-                              }
-                              buttonClassName={`!py-1 !px-2 !text-xs !rounded-lg min-w-[140px] font-semibold ${
-                                statusMeta?.buttonClass || ''
-                              }`}
-                              options={QUESTION_STATUS_OPTIONS}
-                            />
-                          </td>
-                          <td className="py-2.5 px-2 text-right whitespace-nowrap">
-                            <div className="inline-flex items-center justify-end gap-1.5">
-                              <Link
-                                to={`/dsa/solve/${q.id}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white font-semibold transition-colors"
-                              >
-                                <Code2 className="w-3 h-3" />
-                                Code in POS
-                              </Link>
-                              {q.external_url && (
-                                <a
-                                  href={q.external_url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white font-semibold transition-colors"
-                                >
-                                  Open
-                                  <ExternalLink className="w-3 h-3" />
-                                </a>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                {selectedPhase && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => openLibraryWithFilters({ phase: String(selectedPhase) })}
+                  >
+                    View Phase-{selectedPhase} in Library
+                    <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                  </Button>
+                )}
               </div>
 
-              <Pagination
-                page={libPage}
-                totalPages={libTotalPages}
-                totalItems={libTotal}
-                itemLabel="questions"
-                onPageChange={(nextPage) => void loadLibrary(nextPage)}
-              />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {active_week_days.map((day) => (
+                  <Card glass key={day.id} className="space-y-3">
+                    <div className="relative z-10 flex items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-bold text-main">
+                          Day {day.day_number} · {day.topic_focus}
+                        </h3>
+                        <p className="text-xs text-muted">
+                          Phase-{day.week_number}, Day {day.day_in_week}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          switchTab('today');
+                          void loadCourse(day.week_number, day.day_number);
+                        }}
+                      >
+                        Open Day
+                      </Button>
+                    </div>
+
+                    <div className="relative z-10 space-y-2">
+                      {day.items.map((item) => {
+                        const meta = DIFF_META[item.normalized_difficulty] ?? DIFF_META.moderate;
+                        const solved = item.status === 'solved';
+                        return (
+                          <div
+                            key={item.id}
+                            className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/40 dark:bg-white/[0.04] border border-white/60 dark:border-white/10"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleStatusChange(
+                                    item.question_id,
+                                    solved ? 'not_started' : 'solved'
+                                  )
+                                }
+                                aria-label={`Toggle solved for ${item.title}`}
+                                className={`shrink-0 ${solved ? 'text-success' : 'text-muted hover:text-primary'}`}
+                              >
+                                <CheckCircle2 className="w-4 h-4" />
+                              </button>
+                              <a
+                                href={item.external_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={`text-xs font-medium truncate hover:underline ${solved ? 'line-through text-muted' : 'text-main'
+                                  }`}
+                              >
+                                {item.title}
+                              </a>
+                            </div>
+                            <Badge variant={meta.badge}>{meta.label}</Badge>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </Card>
+                ))}
+              </div>
             </div>
           )}
-        </Card>
-      )}
 
-      {/* TAB 4: STANDALONE OFFLINE COMPILER PLAYGROUND */}
-      {tab === 'compiler' && <CodeWorkbench embedded />}
-
-      {/* TAB 5: PRE-REQUISITES & FREE LANGUAGE PLAYLISTS */}
-      {tab === 'resources' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card glass sparkle className="space-y-3">
-            <h2 className="relative z-10 text-base font-bold text-main">Language & Data Structure Pre-Requisites</h2>
-            <div className="relative z-10 space-y-2 max-h-[420px] overflow-y-auto pr-1">
-              {track.prerequisites.map((p, idx) => (
-                <div
-                  key={idx}
-                  className="p-2.5 rounded-xl bg-white/40 dark:bg-white/[0.04] border border-white/60 dark:border-white/10 flex items-center justify-between gap-2 text-xs"
-                >
-                  <div className="min-w-0">
-                    {p.url ? (
-                      <a
-                        href={p.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="font-semibold text-primary hover:underline break-all"
-                      >
-                        {p.title}
-                      </a>
-                    ) : (
-                      <span className="text-main">{p.title}</span>
-                    )}
-                  </div>
-                  {p.estimate && <Badge variant="default">{p.estimate}</Badge>}
+          {/* TAB 3: DSA QUESTION LIBRARY (ALWAYS POPULATED + NAME, TOPIC, DIFFICULTY, PHASE, STATUS FILTERS + DIRECT LINKS) */}
+          {tab === 'library' && (
+            <Card glass className="space-y-4">
+              <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold text-main">DSA Question Library</h2>
+                  <p className="text-xs text-muted">
+                    {libTotal} problem(s) across Phases 1–{track.total_weeks}. Click any question title or &quot;Open&quot; to jump directly to the problem.
+                  </p>
                 </div>
-              ))}
-            </div>
-          </Card>
+                {hasActiveLibraryFilters && (
+                  <Button size="sm" variant="ghost" onClick={clearLibraryFilters}>
+                    Clear Filters
+                  </Button>
+                )}
+              </div>
 
-          <Card glass sparkle className="space-y-4">
-            <h2 className="relative z-10 text-base font-bold text-main">Free Study Playlists (C++, Java, Python, JS)</h2>
-            <div className="relative z-10 space-y-4 max-h-[420px] overflow-y-auto pr-1">
-              {Object.entries(track.resources).map(([lang, items]) => (
-                <div key={lang} className="space-y-1.5">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-primary">{lang}</h3>
-                  {items.map((r, i) => (
-                    <a
-                      key={i}
-                      href={r.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block p-2.5 rounded-xl bg-white/40 dark:bg-white/[0.04] border border-white/60 dark:border-white/10 hover:border-primary/40 text-xs"
+              {/* Multi-filter grid: Name Search, Topic, Difficulty, Phase, Status, Sort */}
+              <div className="relative z-20 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+                <div className="relative lg:col-span-2">
+                  <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    aria-label="Search by question name"
+                    value={libSearch}
+                    onChange={(e) => setLibSearch(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') void loadLibrary(1);
+                    }}
+                    placeholder="Search any word (name, topic, leetcode, phase-3)..."
+                    className="w-full pl-8 pr-3 py-2 text-xs rounded-xl bg-white/55 dark:bg-white/[0.06] border border-subtle text-main focus:outline-none focus:border-primary"
+                  />
+                </div>
+
+                <SmoothSelect
+                  ariaLabel="Filter by topic"
+                  value={libTopic}
+                  onChange={(val) => setLibTopic(val)}
+                  buttonClassName="!py-2 !px-2.5 !text-xs"
+                  options={[
+                    { value: '', label: 'All Topics' },
+                    ...libTopics.map((topicName) => ({ value: topicName, label: topicName })),
+                  ]}
+                />
+
+                <SmoothSelect
+                  ariaLabel="Filter by difficulty"
+                  value={libDifficulty}
+                  onChange={(val) => setLibDifficulty(val)}
+                  buttonClassName="!py-2 !px-2.5 !text-xs"
+                  options={[
+                    { value: '', label: 'All Difficulties' },
+                    { value: 'easy', label: 'Easy' },
+                    { value: 'moderate', label: 'Medium' },
+                    { value: 'hard', label: 'Hard' },
+                  ]}
+                />
+
+                <SmoothSelect
+                  ariaLabel="Filter by phase"
+                  value={libPhase}
+                  onChange={(val) => setLibPhase(val)}
+                  buttonClassName="!py-2 !px-2.5 !text-xs"
+                  options={[
+                    { value: '', label: 'All Phases' },
+                    ...phases.map((p) => ({
+                      value: String(p.week_number),
+                      label: `Phase-${p.week_number}: ${p.topic_label}`,
+                    })),
+                  ]}
+                />
+
+                <div className="grid grid-cols-2 gap-2">
+                  <SmoothSelect
+                    ariaLabel="Filter by status"
+                    value={libStatus}
+                    onChange={(val) => setLibStatus(val)}
+                    buttonClassName="!py-2 !px-2 !text-xs"
+                    options={[
+                      { value: '', label: 'All Status' },
+                      ...QUESTION_STATUS_OPTIONS.filter((opt) =>
+                        ['not_started', 'attempted', 'solved', 'needs_revision'].includes(opt.value)
+                      ),
+                    ]}
+                  />
+
+                  <SmoothSelect
+                    ariaLabel="Sort questions"
+                    value={libSort}
+                    onChange={(val) => setLibSort(val)}
+                    buttonClassName="!py-2 !px-2 !text-xs"
+                    options={[
+                      { value: 'day_asc', label: 'Phase Order' },
+                      { value: 'name_asc', label: 'Name (A-Z)' },
+                      { value: 'name_desc', label: 'Name (Z-A)' },
+                      { value: 'difficulty_asc', label: 'Difficulty' },
+                    ]}
+                  />
+                </div>
+              </div>
+
+              {libLoading ? (
+                <Skeleton className="h-64 w-full" />
+              ) : libItems.length === 0 ? (
+                <EmptyState
+                  icon={<Search className="w-8 h-8" />}
+                  title="No matching questions found"
+                  description="Try clearing or adjusting your topic, difficulty, phase, or name filters."
+                />
+              ) : (
+                <div className="relative z-10 space-y-4">
+                  <div className="overflow-x-auto lg:overflow-visible">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="border-b border-subtle text-muted">
+                          <th className="py-2.5 px-2">Phase / Day</th>
+                          <th className="py-2.5 px-2">Question Name</th>
+                          <th className="py-2.5 px-2">Topic</th>
+                          <th className="py-2.5 px-2">Difficulty</th>
+                          <th className="py-2.5 px-2">Status</th>
+                          <th className="py-2.5 px-2 text-right">Compiler &amp; Redirects</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-subtle">
+                        {libItems.map((q) => {
+                          const meta = DIFF_META[q.difficulty] ?? DIFF_META.moderate;
+                          const statusMeta = QUESTION_STATUS_META[q.status];
+                          return (
+                            <tr key={q.id} className="hover:bg-white/35 dark:hover:bg-white/[0.04] transition-colors">
+                              <td className="py-2.5 px-2 whitespace-nowrap font-mono text-muted">
+                                {q.course_week_number && q.course_day_number
+                                  ? `Phase-${q.course_week_number} · D${q.course_day_number}`
+                                  : q.question_code}
+                              </td>
+                              <td className="py-2.5 px-2">
+                                {q.external_url ? (
+                                  <a
+                                    href={q.external_url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="font-semibold text-main hover:text-primary hover:underline"
+                                  >
+                                    {q.title}
+                                  </a>
+                                ) : (
+                                  <span className="font-semibold text-main">{q.title}</span>
+                                )}
+                                <span className="ml-2 text-[11px] text-muted">{q.source_platform}</span>
+                              </td>
+                              <td className="py-2.5 px-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setLibTopic(q.topic_name || '')}
+                                  className="text-muted hover:text-primary hover:underline text-left"
+                                >
+                                  {q.topic_name || 'General'}
+                                </button>
+                              </td>
+                              <td className="py-2.5 px-2">
+                                <Badge variant={meta.badge}>{meta.label}</Badge>
+                              </td>
+                              <td className="py-2.5 px-2">
+                                <SmoothSelect
+                                  placement="top"
+                                  ariaLabel={`Library status for ${q.title}`}
+                                  value={q.status}
+                                  disabled={updatingQuestionId === q.id}
+                                  onChange={(val) =>
+                                    void handleStatusChange(q.id, val as QuestionStatus)
+                                  }
+                                  buttonClassName={`!py-1 !px-2 !text-xs !rounded-lg min-w-[140px] font-semibold ${statusMeta?.buttonClass || ''
+                                    }`}
+                                  options={QUESTION_STATUS_OPTIONS}
+                                />
+                              </td>
+                              <td className="py-2.5 px-2 text-right whitespace-nowrap">
+                                <div className="inline-flex items-center justify-end gap-1.5">
+                                  <Link
+                                    to={`/dsa/solve/${q.id}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white font-semibold transition-colors"
+                                  >
+                                    <Code2 className="w-3 h-3" />
+                                    Code in POS
+                                  </Link>
+                                  {q.external_url && (
+                                    <a
+                                      href={q.external_url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#3730A3] hover:bg-[#312E81] active:bg-[#1E1B4B] text-white font-semibold transition-colors"
+                                    >
+                                      Open
+                                      <ExternalLink className="w-3 h-3" />
+                                    </a>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <Pagination
+                    page={libPage}
+                    totalPages={libTotalPages}
+                    totalItems={libTotal}
+                    itemLabel="questions"
+                    onPageChange={(nextPage) => void loadLibrary(nextPage)}
+                  />
+                </div>
+              )}
+            </Card>
+          )}
+
+          {/* TAB 4: STANDALONE OFFLINE COMPILER PLAYGROUND */}
+          {tab === 'compiler' && <CodeWorkbench embedded />}
+
+          {/* TAB 5: PRE-REQUISITES & FREE LANGUAGE PLAYLISTS */}
+          {tab === 'resources' && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card glass className="space-y-3">
+                <h2 className="relative z-10 text-base font-bold text-main">Language & Data Structure Pre-Requisites</h2>
+                <div className="relative z-10 space-y-2 max-h-[420px] overflow-y-auto pr-1">
+                  {track.prerequisites.map((p, idx) => (
+                    <div
+                      key={idx}
+                      className="p-2.5 rounded-xl bg-white/40 dark:bg-white/[0.04] border border-white/60 dark:border-white/10 flex items-center justify-between gap-2 text-xs"
                     >
-                      <p className="font-medium text-main">{r.label}</p>
-                      <p className="text-[11px] text-primary truncate mt-0.5">{r.url}</p>
-                    </a>
+                      <div className="min-w-0">
+                        {p.url ? (
+                          <a
+                            href={p.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-semibold text-primary hover:underline break-all"
+                          >
+                            {p.title}
+                          </a>
+                        ) : (
+                          <span className="text-main">{p.title}</span>
+                        )}
+                      </div>
+                      {p.estimate && <Badge variant="default">{p.estimate}</Badge>}
+                    </div>
                   ))}
                 </div>
-              ))}
+              </Card>
+
+              <Card glass className="space-y-4">
+                <h2 className="relative z-10 text-base font-bold text-main">Free Study Playlists (C++, Java, Python, JS)</h2>
+                <div className="relative z-10 space-y-4 max-h-[420px] overflow-y-auto pr-1">
+                  {Object.entries(track.resources).map(([lang, items]) => (
+                    <div key={lang} className="space-y-1.5">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-primary">{lang}</h3>
+                      {items.map((r, i) => (
+                        <a
+                          key={i}
+                          href={r.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block p-2.5 rounded-xl bg-white/40 dark:bg-white/[0.04] border border-white/60 dark:border-white/10 hover:border-primary/40 text-xs"
+                        >
+                          <p className="font-medium text-main">{r.label}</p>
+                          <p className="text-[11px] text-primary truncate mt-0.5">{r.url}</p>
+                        </a>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </Card>
             </div>
-          </Card>
-        </div>
-      )}
+          )}
         </div>
 
         {!journey.started && (
@@ -1314,7 +1412,7 @@ function DailyQuestionCard({
   const isSolved = item.status === 'solved';
 
   return (
-    <Card glass sparkle className={`flex flex-col justify-between gap-4 ${isSolved ? '!border-emerald-500/45' : ''}`}>
+    <Card glass className={`flex flex-col justify-between gap-4 ${isSolved ? '!border-emerald-500/45' : ''}`}>
       <div className="relative z-10 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
@@ -1374,9 +1472,8 @@ function DailyQuestionCard({
             value={item.status}
             disabled={busy}
             onChange={(val) => onStatusChange(val as QuestionStatus)}
-            buttonClassName={`!py-1 !px-2.5 !text-xs font-semibold min-w-[140px] ${
-              statusMeta?.buttonClass || ''
-            }`}
+            buttonClassName={`!py-1 !px-2.5 !text-xs font-semibold min-w-[140px] ${statusMeta?.buttonClass || ''
+              }`}
             options={QUESTION_STATUS_OPTIONS}
           />
         </div>

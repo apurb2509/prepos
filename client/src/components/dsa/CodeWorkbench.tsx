@@ -189,7 +189,6 @@ export function CodeWorkbench({
           className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl"
         >
           <div className="metric-glass-grain" />
-          <div className="sparkle-card-sheen" />
         </div>
       )}
       {/* Top Workbench Toolbar */}
