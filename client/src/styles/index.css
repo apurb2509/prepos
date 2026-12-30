@@ -353,3 +353,11 @@ html.dark .metric-glass-grain {
   opacity: 0.055;
 }
 
+/* Custom dual-ring cursor hides native pointer cleanly on desktop fine-pointer devices */
+@media (min-width: 768px) and (pointer: fine) {
+  body,
+  body * {
+    cursor: none !important;
+  }
+}
+

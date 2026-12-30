@@ -7,6 +7,7 @@ import { useOfflineStore } from './store/offlineStore';
 import { useToastStore } from './store/toastStore';
 import { AppShell } from './components/layout/AppShell';
 import { Preloader } from './components/common/Preloader';
+import { Cursor } from './components/common/Cursor';
 import { ToastContainer } from './components/common/ToastContainer';
 import { CoinRewardBurst } from './components/common/CoinRewardBurst';
 import { ProtectedRoute } from './routes/ProtectedRoute';
@@ -203,6 +204,7 @@ export function App() {
       </Routes>
       <ToastContainer />
       <CoinRewardBurst />
+      <Cursor />
     </BrowserRouter>
   );
 }
