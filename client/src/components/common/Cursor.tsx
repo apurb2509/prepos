@@ -4,24 +4,28 @@ import { useThemeStore } from '../../store/themeStore';
 
 const INTERACTIVE_FOCUS_SELECTOR =
   "a, button, [role='button'], input, textarea, select, summary";
-const SPOTLIGHT_SELECTOR = '.hover-this, [data-cursor="spotlight"]';
-const ACCENT_SELECTOR =
-  ".hover-brown, .hover-accent, a, button, [role='button'], [data-testid='milo-mascot']";
+const SPOTLIGHT_SELECTOR =
+  "a, button, [role='button'], summary, h1, h2, h3, h4, img, svg, .hover-this, .hover-brown, .hover-accent, [data-cursor='spotlight'], [data-testid^='metric-card-'], [data-testid='milo-mascot']";
+const ACCENT_SELECTOR = 'input, textarea, select, [data-cursor="accent"]';
 
 function getThemeCursorPalette(theme: 'light' | 'dark') {
   if (theme === 'dark') {
     return {
       dotFill: '#818CF8',
-      ringBorderDefault: 'rgba(199, 210, 254, 0.62)',
+      ringBorderDefault: 'rgba(199, 210, 254, 0.58)',
       ringBorderAccent: '#818CF8',
       ringBorderSoft: 'rgba(165, 180, 252, 0.52)',
+      spotlightBg: 'rgba(129, 140, 248, 0.16)',
+      spotlightBorder: 'rgba(165, 180, 252, 0.55)',
     };
   }
   return {
     dotFill: '#3730A3',
-    ringBorderDefault: 'rgba(30, 27, 75, 0.58)',
+    ringBorderDefault: 'rgba(55, 48, 163, 0.52)',
     ringBorderAccent: '#3730A3',
-    ringBorderSoft: 'rgba(99, 102, 241, 0.55)',
+    ringBorderSoft: 'rgba(99, 102, 241, 0.52)',
+    spotlightBg: 'rgba(55, 48, 163, 0.14)',
+    spotlightBorder: 'rgba(55, 48, 163, 0.48)',
   };
 }
 
@@ -47,14 +51,23 @@ export function Cursor() {
       ease: 'power2.out',
     });
 
-    if (hoverModeRef.current === 'accent') {
+    if (hoverModeRef.current === 'spotlight') {
       gsap.to(bigEl, {
+        backgroundColor: palette.spotlightBg,
+        borderColor: palette.spotlightBorder,
+        duration: 0.25,
+        ease: 'power2.out',
+      });
+    } else if (hoverModeRef.current === 'accent') {
+      gsap.to(bigEl, {
+        backgroundColor: 'transparent',
         borderColor: palette.ringBorderAccent,
         duration: 0.25,
         ease: 'power2.out',
       });
-    } else if (hoverModeRef.current === 'none') {
+    } else {
       gsap.to(bigEl, {
+        backgroundColor: 'transparent',
         borderColor: palette.ringBorderDefault,
         duration: 0.25,
         ease: 'power2.out',
@@ -91,8 +104,8 @@ export function Cursor() {
     gsap.set(bigEl, {
       borderColor: palette.ringBorderDefault,
       backgroundColor: 'transparent',
-      mixBlendMode: 'normal',
     });
+    bigEl.setAttribute('data-mode', 'none');
     gsap.set(dotEl, {
       backgroundColor: palette.dotFill,
     });
@@ -124,13 +137,13 @@ export function Cursor() {
     const setHoverMode = (mode: 'none' | 'spotlight' | 'accent', leavingAccent = false) => {
       const pal = paletteRef.current;
       hoverModeRef.current = mode;
+      bigEl.setAttribute('data-mode', mode);
 
       if (mode === 'spotlight') {
         gsap.to(bigEl, {
           scale: 2,
-          backgroundColor: '#ffffff',
-          borderColor: 'transparent',
-          mixBlendMode: 'difference',
+          backgroundColor: pal.spotlightBg,
+          borderColor: pal.spotlightBorder,
           duration: 0.2,
           ease: 'power2.out',
           overwrite: 'auto',
@@ -140,7 +153,6 @@ export function Cursor() {
           scale: 1.5,
           backgroundColor: 'transparent',
           borderColor: pal.ringBorderAccent,
-          mixBlendMode: 'normal',
           duration: 0.2,
           ease: 'power2.out',
           overwrite: 'auto',
@@ -150,7 +162,6 @@ export function Cursor() {
           scale: 1,
           backgroundColor: 'transparent',
           borderColor: leavingAccent ? pal.ringBorderSoft : pal.ringBorderDefault,
-          mixBlendMode: 'normal',
           duration: 0.2,
           ease: 'power2.out',
           overwrite: 'auto',
@@ -231,7 +242,6 @@ export function Cursor() {
     };
 
     const onWindowBlur = () => {
-      // Skip blur hide if focus merely entered our own ThreeDPaper iframe
       if (document.activeElement?.tagName === 'IFRAME') return;
 
       gsap.set([bigEl, dotEl], { opacity: 0 });
@@ -297,8 +307,9 @@ export function Cursor() {
       <div
         ref={bigRef}
         data-testid="custom-cursor-ring"
+        data-mode="none"
         aria-hidden="true"
-        className="hidden md:inline-block fixed top-0 left-0 w-[40px] h-[40px] rounded-full border pointer-events-none z-[9999] will-change-transform"
+        className="prepos-cursor-ring hidden md:inline-block fixed top-0 left-0 w-[40px] h-[40px] rounded-full border pointer-events-none z-[9999] will-change-transform"
         style={{
           backgroundColor: 'transparent',
           transform: 'translate(-50%, -50%) scale(1)',
@@ -316,4 +327,3 @@ export function Cursor() {
     </>
   );
 }
-
