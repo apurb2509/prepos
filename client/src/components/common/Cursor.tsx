@@ -132,11 +132,41 @@ export function Cursor() {
       });
     };
 
-    const syncModeFromElement = (target: Element | null) => {
-      if (!target?.closest) return;
-      if (target.closest(NO_INVERT_SELECTOR)) {
+    const isOverNoInvert = (
+      clientX: number | null,
+      clientY: number | null,
+      target: Element | null
+    ): boolean => {
+      if (target?.closest?.(NO_INVERT_SELECTOR)) return true;
+      if (clientX === null || clientY === null) return false;
+      const nodes = document.querySelectorAll('[data-pfp-no-invert]');
+      const pad = 18;
+      for (let i = 0; i < nodes.length; i++) {
+        const rect = nodes[i].getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) continue;
+        if (
+          clientX >= rect.left - pad &&
+          clientX <= rect.right + pad &&
+          clientY >= rect.top - pad &&
+          clientY <= rect.bottom + pad
+        ) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    const syncModeFromElement = (
+      target: Element | null,
+      clientX: number | null = null,
+      clientY: number | null = null
+    ) => {
+      if (isOverNoInvert(clientX, clientY, target)) {
         if (hoverModeRef.current !== 'no-invert') setHoverMode('no-invert');
-      } else if (target.closest(SPOTLIGHT_SELECTOR)) {
+        return;
+      }
+      if (!target?.closest) return;
+      if (target.closest(SPOTLIGHT_SELECTOR)) {
         if (hoverModeRef.current !== 'spotlight') setHoverMode('spotlight');
       } else if (target.closest(ACCENT_SELECTOR)) {
         if (hoverModeRef.current !== 'accent') setHoverMode('accent');
@@ -148,9 +178,11 @@ export function Cursor() {
     const onMouseMove = (e: MouseEvent) => {
       gsap.set([bigEl, dotEl], { opacity: 1 });
       moveTo(e.clientX, e.clientY);
-      if (typeof document.elementFromPoint === 'function') {
-        syncModeFromElement(document.elementFromPoint(e.clientX, e.clientY));
-      }
+      const under =
+        typeof document.elementFromPoint === 'function'
+          ? document.elementFromPoint(e.clientX, e.clientY)
+          : (e.target as Element | null);
+      syncModeFromElement(under, e.clientX, e.clientY);
     };
 
     const setHoverMode = (mode: 'default' | 'spotlight' | 'accent' | 'no-invert') => {
@@ -207,11 +239,13 @@ export function Cursor() {
 
     const onPointerOver = (e: PointerEvent) => {
       const target = e.target as Element | null;
+      if (isOverNoInvert(e.clientX, e.clientY, target)) {
+        setHoverMode('no-invert');
+        return;
+      }
       if (!target?.closest) return;
 
-      if (target.closest(NO_INVERT_SELECTOR)) {
-        setHoverMode('no-invert');
-      } else if (target.closest(SPOTLIGHT_SELECTOR)) {
+      if (target.closest(SPOTLIGHT_SELECTOR)) {
         setHoverMode('spotlight');
       } else if (target.closest(ACCENT_SELECTOR)) {
         setHoverMode('accent');
@@ -223,6 +257,10 @@ export function Cursor() {
     const onPointerOut = (e: PointerEvent) => {
       const target = e.target as Element | null;
       const related = e.relatedTarget as Element | null;
+      if (isOverNoInvert(e.clientX, e.clientY, related)) {
+        setHoverMode('no-invert');
+        return;
+      }
       if (!target?.closest) return;
 
       const leftNoInvert = target.closest(NO_INVERT_SELECTOR);

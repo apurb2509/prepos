@@ -474,7 +474,11 @@ export function ProfilePage() {
 
             {/* Right: Perfectly Fitted Circular PFP (zero black corners) + Unique QR */}
             <div className="lg:col-span-5 flex flex-col sm:flex-row items-center justify-end gap-4">
-              <div className="w-36 h-36 sm:w-40 sm:h-40 rounded-full overflow-hidden border-2 border-[#3730A3]/25 bg-card shadow-md shrink-0 flex items-center justify-center">
+              <div
+                data-cursor="no-invert"
+                data-pfp-no-invert="true"
+                className="w-36 h-36 sm:w-40 sm:h-40 rounded-full overflow-hidden border-2 border-[#3730A3]/25 bg-card shadow-md shrink-0 flex items-center justify-center"
+              >
                 {profile.avatar_url ? (
                   <img
                     src={profile.avatar_url}

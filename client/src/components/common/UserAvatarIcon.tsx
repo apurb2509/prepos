@@ -17,6 +17,8 @@ export function UserAvatarIcon({
   if (avatarUrl) {
     return (
       <div
+        data-cursor="no-invert"
+        data-pfp-no-invert="true"
         className={`${sizeClass} rounded-full overflow-hidden border-2 border-primary/40 bg-primary/10 shrink-0`}
         data-avatar-type="image"
       >
@@ -27,6 +29,8 @@ export function UserAvatarIcon({
 
   return (
     <div
+      data-cursor="no-invert"
+      data-pfp-no-invert="true"
       className={`${sizeClass} rounded-full overflow-hidden border-2 border-primary/40 bg-primary/15 text-primary flex items-center justify-center shrink-0`}
       data-avatar-type="gender-head"
       data-avatar-gender={variant}

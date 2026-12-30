@@ -403,7 +403,7 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div data-cursor="no-invert" className="space-y-6">
       <div>
         <h1 className="text-xl font-bold text-main">Settings</h1>
         <p className="text-sm text-muted">
@@ -420,7 +420,10 @@ export function SettingsPage() {
           </div>
           <form onSubmit={saveProfile} className="space-y-3.5">
             {/* Circular Profile Picture Control with Upload Loader */}
-            <div className="p-3.5 rounded-2xl bg-app/70 border border-subtle flex flex-wrap items-center justify-between gap-3">
+            <div
+              data-cursor="no-invert"
+              className="p-3.5 rounded-2xl bg-app/70 border border-subtle flex flex-wrap items-center justify-between gap-3"
+            >
               <div className="flex items-center gap-3">
                 <button
                   type="button"
@@ -878,9 +881,15 @@ export function SettingsPage() {
           aria-label="Confirm profile picture change"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4"
         >
-          <div className="w-full max-w-xs rounded-3xl bg-card border border-subtle shadow-2xl p-5 text-center space-y-4 animate-card-pop">
+          <div
+            data-cursor="no-invert"
+            className="w-full max-w-xs rounded-3xl bg-card border border-subtle shadow-2xl p-5 text-center space-y-4 animate-card-pop"
+          >
             {pendingAvatarAction.dataUrl && (
-              <div className="mx-auto w-24 h-24 rounded-full overflow-hidden border-2 border-primary/40 shadow-md">
+              <div
+                data-pfp-no-invert="true"
+                className="mx-auto w-24 h-24 rounded-full overflow-hidden border-2 border-primary/40 shadow-md"
+              >
                 <img
                   src={pendingAvatarAction.dataUrl}
                   alt="New profile preview"

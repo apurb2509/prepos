@@ -21,7 +21,10 @@ export function AvatarPreviewModal({
       aria-label="Profile picture preview"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
     >
-      <div className="w-full max-w-xs rounded-3xl bg-white border border-slate-200 shadow-2xl p-5 space-y-4 text-[#12165c]">
+      <div
+        data-cursor="no-invert"
+        className="w-full max-w-xs rounded-3xl bg-white dark:bg-[#151F30] border border-slate-200 dark:border-white/10 shadow-2xl p-5 space-y-4 text-[#12165c] dark:text-main"
+      >
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold">Profile Picture</h3>
           <button

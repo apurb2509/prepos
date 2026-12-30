@@ -672,6 +672,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                 aria-expanded={openMenu === 'account'}
                 aria-haspopup="menu"
                 data-cursor="no-invert"
+                data-pfp-no-invert="true"
                 onClick={() => toggleGroupMenu('account')}
                 className="inline-flex items-center justify-center rounded-full hover:scale-105 transition-transform focus:outline-none focus:ring-2 focus:ring-primary/40"
               >
@@ -708,6 +709,8 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                   <div className="flex items-center gap-3 p-2 rounded-xl bg-app/70 border border-subtle">
                     <button
                       type="button"
+                      data-cursor="no-invert"
+                      data-pfp-no-invert="true"
                       onClick={() => setPfpModalOpen(true)}
                       aria-label="View profile picture"
                       title="Click to view profile picture"
@@ -917,6 +920,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
         >
           <div
+            data-cursor="no-invert"
             onClick={(e) => e.stopPropagation()}
             className="relative w-full max-w-xs rounded-3xl bg-card border border-subtle shadow-2xl p-6 flex flex-col items-center gap-4 text-center"
           >
