@@ -79,7 +79,6 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
   const { metrics, charts } = data;
   const [hoveredDayIdx, setHoveredDayIdx] = useState<number | null>(null);
   const [centerCardIdx, setCenterCardIdx] = useState(0);
-  const [hoveredCardIdx, setHoveredCardIdx] = useState<number | null>(null);
   const [expandedCardIdx, setExpandedCardIdx] = useState<number | null>(0);
 
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -190,7 +189,6 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
     const sim = simRef.current;
     sim.hoveredIdx = idx;
     sim.hoverAnchorScreenX = sim.lastCenterPositions[idx] || viewportWidthRef.current / 2;
-    setHoveredCardIdx(idx);
     setExpandedCardIdx(idx);
   }, []);
 
@@ -198,7 +196,6 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
     const sim = simRef.current;
     sim.hoveredIdx = null;
     sim.hoverAnchorScreenX = null;
-    setHoveredCardIdx(null);
     setExpandedCardIdx(sim.centerIdx);
   }, []);
 
@@ -206,7 +203,6 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
     const sim = simRef.current;
     sim.hoveredIdx = null;
     sim.hoverAnchorScreenX = null;
-    setHoveredCardIdx(null);
 
     const baseTarget = sim.phase === 'moving' ? sim.glideTo : sim.trackOffset;
     const nextTo = Math.round(baseTarget) + dir;
@@ -837,7 +833,6 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
           const Icon = card.icon;
           const isExpanded = expandedCardIdx === idx;
           const isCenter = centerCardIdx === idx;
-          const isHovered = hoveredCardIdx === idx;
 
           return (
             <div
@@ -849,14 +844,11 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
               data-expanded={isExpanded ? 'true' : 'false'}
               onMouseEnter={() => handleCardMouseEnter(idx)}
               onMouseLeave={handleCardMouseLeave}
-              className={`group absolute top-0 bottom-0 left-0 rounded-2xl border p-5 flex flex-col justify-between overflow-hidden bg-white/60 dark:bg-[#151F30]/58 backdrop-blur-md backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] will-change-transform transition-[border-color,box-shadow] duration-500 ${
-                isExpanded || isHovered
-                  ? 'border-[#3730A3]/50 dark:border-[#818CF8]/55 shadow-2xl shadow-[#3730A3]/15 dark:shadow-[#6366F1]/20'
-                  : isCenter
-                    ? 'border-[#3730A3]/30 dark:border-[#818CF8]/30 shadow-md'
-                    : 'border-white/60 dark:border-white/10 shadow-sm hover:border-[#3730A3]/45 dark:hover:border-[#818CF8]/45'
+              className={`metric-glass-card group absolute top-0 bottom-0 left-0 rounded-2xl border p-5 flex flex-col justify-between overflow-hidden will-change-transform transition-[border-color,box-shadow] duration-500 ${
+                isCenter ? 'ring-1 ring-[#3730A3]/15 dark:ring-[#818CF8]/20' : ''
               }`}
             >
+              <div aria-hidden="true" className="metric-glass-grain" />
               <div aria-hidden="true" className="sparkle-card-sheen" />
 
               {/* Top: Icon + Title stacked cleanly vertically */}
