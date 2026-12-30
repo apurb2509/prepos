@@ -24,6 +24,7 @@ import {
 import { api, ensureCsrfToken } from '../../services/api';
 import { useToastStore } from '../../store/toastStore';
 import { useCoinStore } from '../../store/coinStore';
+import { useNotificationStore } from '../../store/notificationStore';
 import type { QuestionDifficulty, QuestionStatus } from '../../types';
 import { SmoothSelect } from '../../components/common/SmoothSelect';
 import { Badge } from '../../components/common/Badge';
@@ -480,12 +481,25 @@ export function SolveQuestionPage() {
         ...(overrideNotes !== undefined ? { personal_notes: overrideNotes } : {}),
       });
       useCoinStore.getState().syncFromPayload(res.data?.data?.pos_coins);
+      const unread = res.data?.data?.unread_notifications;
+      if (typeof unread === 'number') {
+        useNotificationStore.getState().setUnreadCount(unread);
+      } else {
+        void useNotificationStore.getState().fetchUnreadCount();
+      }
       setQuestion({
         ...question,
         status: nextStatus,
         personal_notes: overrideNotes !== undefined ? overrideNotes : question.personal_notes,
       });
-      pushToast({ variant: 'success', title: 'Progress saved' });
+      pushToast({
+        variant: nextStatus === 'skipped' ? 'warning' : 'success',
+        title: nextStatus === 'skipped' ? 'Exercise skipped' : 'Progress saved',
+        description:
+          nextStatus === 'skipped'
+            ? 'Marked skipped — a minimal POS Coin penalty may apply and is logged in Notifications.'
+            : undefined,
+      });
     } catch {
       pushToast({ variant: 'error', title: 'Could not update status' });
     } finally {

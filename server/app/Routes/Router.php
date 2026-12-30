@@ -209,6 +209,11 @@ final class Router
                 return;
             }
 
+            if ($method === 'POST' && $path === '/api/dsa/course/deregister') {
+                (new DsaController())->deregisterCourse($request);
+                return;
+            }
+
             if ($method === 'GET' && $path === '/api/dsa/course/day') {
                 (new DsaController())->courseDay($request);
                 return;

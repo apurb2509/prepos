@@ -21,10 +21,19 @@ final class DashboardController
         $overview = $service->getOverview($userId, (string) $user['full_name']);
 
         $coinSvc = new PosCoinService();
-        $dailyAward = $coinSvc->awardDailyLogin($userId, (string) ($overview['welcome']['timezone'] ?? 'Asia/Kolkata'));
+        $tz = (string) ($overview['welcome']['timezone'] ?? 'Asia/Kolkata');
+        $dailyAward = $coinSvc->awardDailyLogin($userId, $tz);
+        $penalties = $coinSvc->reconcileDailyExercisePenalties($userId, $tz);
+        $newlyAwarded = [];
+        if ($dailyAward !== null) {
+            $newlyAwarded[] = $dailyAward;
+        }
+        foreach ($penalties as $pen) {
+            $newlyAwarded[] = $pen;
+        }
         $overview['pos_coins'] = [
             'balance' => $coinSvc->getBalance($userId),
-            'newly_awarded' => $dailyAward !== null ? [$dailyAward] : [],
+            'newly_awarded' => $newlyAwarded,
         ];
 
         Response::json(true, $overview);

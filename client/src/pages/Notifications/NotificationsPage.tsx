@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Bell, CheckCheck, ExternalLink } from 'lucide-react';
 import { api, ensureCsrfToken } from '../../services/api';
 import { useNotificationStore } from '../../store/notificationStore';
@@ -76,7 +77,7 @@ export function NotificationsPage() {
             {unreadCount > 0 && <Badge variant="primary">{unreadCount} unread</Badge>}
           </h1>
           <p className="text-sm text-muted">
-            Automatic 1-day reminders for LeetCode, CodeChef, Codeforces &amp; AtCoder contests appear here.
+            DSA Bootcamp updates, POS Coin activity penalties, and 1-day CP contest reminders appear here.
           </p>
         </div>
 
@@ -98,7 +99,7 @@ export function NotificationsPage() {
           <EmptyState
             icon={<Bell className="w-6 h-6" />}
             title="You're all caught up"
-            description="When a CP contest is within 24 hours, its reminder notification will show up here automatically."
+            description="Notifications for DSA Bootcamp progress, POS Coin penalties, and upcoming CP contests will show up here."
           />
         </Card>
       ) : (
@@ -119,6 +120,15 @@ export function NotificationsPage() {
                   {item.type === 'contest_reminder' && (
                     <Badge variant="primary">CP Contest Reminder</Badge>
                   )}
+                  {item.type === 'dsa_registered' && (
+                    <Badge variant="success">DSA Bootcamp</Badge>
+                  )}
+                  {item.type === 'dsa_deregistered' && (
+                    <Badge variant="warning">Course Reset</Badge>
+                  )}
+                  {item.type === 'coin_penalty' && (
+                    <Badge variant="error">POS Coin Penalty</Badge>
+                  )}
                 </div>
                 <p className="text-xs text-muted">{item.body}</p>
               </div>
@@ -134,14 +144,19 @@ export function NotificationsPage() {
                   </button>
                 )}
 
-                {item.link_url && (
-                  <a href={item.link_url} target="_blank" rel="noopener noreferrer">
-                    <Button size="sm">
-                      <span>Open Contest</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </Button>
-                  </a>
-                )}
+                {item.link_url &&
+                  (item.link_url.startsWith('/') ? (
+                    <Link to={item.link_url}>
+                      <Button size="sm">Open</Button>
+                    </Link>
+                  ) : (
+                    <a href={item.link_url} target="_blank" rel="noopener noreferrer">
+                      <Button size="sm">
+                        <span>Open Contest</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </Button>
+                    </a>
+                  ))}
               </div>
             </Card>
           ))}

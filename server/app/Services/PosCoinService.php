@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use PDO;
 use PrepOS\Helpers\Database;
+use PrepOS\Repositories\NotificationRepository;
 
 final class PosCoinService
 {
@@ -17,6 +18,8 @@ final class PosCoinService
     public const REWARD_DSA_HARD = 60;
     public const REWARD_DAILY_TASK = 5;
     public const REWARD_ALL_TASKS_BONUS = 20;
+    public const PENALTY_EXERCISE_SKIP = 2;
+    public const PENALTY_MAX_DAILY_INCOMPLETE = 5;
 
     public function __construct(private ?PDO $db = null)
     {
@@ -149,6 +152,158 @@ final class PosCoinService
             sprintf('Solved %s DSA: %s', $diffLabel, $title),
             'dsa_solved:' . $questionId
         );
+    }
+
+    /**
+     * Deducts a minimal POS Coin penalty when a user marks an exercise as skipped,
+     * and emits a matching in-app notification row.
+     *
+     * @return array{amount: int, category: string, reason: string, balance: int}|null
+     */
+    public function penalizeExerciseSkipped(
+        int $userId,
+        int $questionId,
+        string $timezone = 'Asia/Kolkata'
+    ): ?array {
+        if ($userId <= 0 || $questionId <= 0) {
+            return null;
+        }
+
+        $balance = $this->getBalance($userId);
+        $deduct = min($balance, self::PENALTY_EXERCISE_SKIP);
+        if ($deduct <= 0) {
+            return null;
+        }
+
+        $stmt = $this->db->prepare('SELECT title FROM questions WHERE id = :id AND user_id = :uid LIMIT 1');
+        $stmt->execute(['id' => $questionId, 'uid' => $userId]);
+        $title = (string) ($stmt->fetchColumn() ?: ('Exercise #' . $questionId));
+
+        $tz = $this->safeTimezone($timezone);
+        $today = (new DateTimeImmutable('now', $tz))->format('Y-m-d');
+        $dedupeKey = sprintf('dsa_skip:%d:%s', $questionId, $today);
+        $reason = sprintf('Skipped DSA exercise: %s (-%d POS Coins)', $title, $deduct);
+
+        $res = $this->recordAdjustment($userId, -$deduct, 'exercise_skip_penalty', $reason, $dedupeKey);
+        if ($res !== null) {
+            (new NotificationRepository($this->db))->createUnique(
+                $userId,
+                sprintf('-%d POS Coins · Exercise Skipped', $deduct),
+                sprintf('You marked "%s" as Skipped on %s, deducting %d POS Coins.', $title, $today, $deduct),
+                'coin_penalty',
+                '/coins',
+                'notif_skip_' . $questionId . '_' . $today
+            );
+        }
+
+        return $res;
+    }
+
+    /**
+     * Checks up to the past 7 closed days for incomplete daily tasks / DSA exercises,
+     * deducting a proportional minimal penalty (1-5 coins based on missed completion %)
+     * and emitting one idempotent in-app notification per date.
+     *
+     * @return array<int, array{amount: int, category: string, reason: string, balance: int}>
+     */
+    public function reconcileDailyExercisePenalties(int $userId, string $timezone = 'Asia/Kolkata'): array
+    {
+        if ($userId <= 0) {
+            return [];
+        }
+
+        $tz = $this->safeTimezone($timezone);
+        $todayDt = new DateTimeImmutable('today', $tz);
+        $today = $todayDt->format('Y-m-d');
+
+        $uStmt = $this->db->prepare('SELECT DATE(created_at) FROM users WHERE id = :id LIMIT 1');
+        $uStmt->execute(['id' => $userId]);
+        $createdDate = (string) ($uStmt->fetchColumn() ?: $today);
+
+        $awarded = [];
+        $notifRepo = new NotificationRepository($this->db);
+
+        for ($offset = 1; $offset <= 7; $offset++) {
+            $targetDate = $todayDt->modify("-{$offset} days")->format('Y-m-d');
+            if ($targetDate < $createdDate) {
+                break;
+            }
+
+            $dedupeKey = 'daily_skip_penalty:' . $targetDate;
+            $existsStmt = $this->db->prepare(
+                'SELECT 1 FROM pos_coin_transactions WHERE user_id = :uid AND dedupe_key = :dk LIMIT 1'
+            );
+            $existsStmt->execute(['uid' => $userId, 'dk' => $dedupeKey]);
+            if ($existsStmt->fetchColumn() !== false) {
+                continue;
+            }
+
+            $taskStmt = $this->db->prepare(
+                'SELECT COUNT(*) AS total, SUM(CASE WHEN is_completed = 1 THEN 1 ELSE 0 END) AS done
+                 FROM tasks
+                 WHERE user_id = :uid AND due_date = :dt'
+            );
+            $taskStmt->execute(['uid' => $userId, 'dt' => $targetDate]);
+            $tRow = $taskStmt->fetch() ?: [];
+
+            $dsaStmt = $this->db->prepare(
+                'SELECT COUNT(dqi.id) AS total, SUM(CASE WHEN dqi.is_completed = 1 THEN 1 ELSE 0 END) AS done
+                 FROM daily_question_sets dqs
+                 INNER JOIN daily_question_items dqi ON dqi.daily_set_id = dqs.id
+                 WHERE dqs.user_id = :uid AND dqs.delivery_date = :dt'
+            );
+            $dsaStmt->execute(['uid' => $userId, 'dt' => $targetDate]);
+            $dRow = $dsaStmt->fetch() ?: [];
+
+            $total = (int) ($tRow['total'] ?? 0) + (int) ($dRow['total'] ?? 0);
+            $done = (int) ($tRow['done'] ?? 0) + (int) ($dRow['done'] ?? 0);
+
+            if ($total <= 0) {
+                continue;
+            }
+
+            $pct = (int) round(($done / $total) * 100);
+            if ($pct >= 100) {
+                continue;
+            }
+
+            $rawPenalty = max(1, min(self::PENALTY_MAX_DAILY_INCOMPLETE, (int) round((100 - $pct) / 20)));
+            $balance = $this->getBalance($userId);
+            $deduct = min($balance, $rawPenalty);
+            if ($deduct <= 0) {
+                continue;
+            }
+
+            $reason = sprintf(
+                'Completed %d%% (%d/%d exercises on %s) — minimal skip penalty',
+                $pct,
+                $done,
+                $total,
+                $targetDate
+            );
+
+            $res = $this->recordAdjustment($userId, -$deduct, 'daily_skip_penalty', $reason, $dedupeKey);
+            if ($res !== null) {
+                $awarded[] = $res;
+                $notifRepo->createUnique(
+                    $userId,
+                    sprintf('-%d POS Coin(s) · Daily Skip Penalty (%s)', $deduct, $targetDate),
+                    sprintf(
+                        'You completed %d%% (%d/%d) of daily tasks/exercises on %s. %d POS Coin(s) were deducted.',
+                        $pct,
+                        $done,
+                        $total,
+                        $targetDate,
+                        $deduct
+                    ),
+                    'coin_penalty',
+                    '/coins',
+                    'notif_daily_penalty_' . $targetDate
+                );
+            }
+        }
+
+        return $awarded;
     }
 
     /**
@@ -344,7 +499,15 @@ final class PosCoinService
         int $limit = 10
     ): array {
         $daily = $this->awardDailyLogin($userId, $timezone);
+        $penalties = $this->reconcileDailyExercisePenalties($userId, $timezone);
         $balance = $this->getBalance($userId);
+        $newlyAwarded = [];
+        if ($daily !== null) {
+            $newlyAwarded[] = $daily;
+        }
+        foreach ($penalties as $pen) {
+            $newlyAwarded[] = $pen;
+        }
 
         $safeLimit = max(1, min(50, $limit));
         $countStmt = $this->db->prepare('SELECT COUNT(*) FROM pos_coin_transactions WHERE user_id = :user_id');
@@ -369,7 +532,7 @@ final class PosCoinService
 
         return [
             'balance' => $balance,
-            'newly_awarded' => $daily !== null ? [$daily] : [],
+            'newly_awarded' => $newlyAwarded,
             'pagination' => [
                 'page' => $safePage,
                 'limit' => $safeLimit,
@@ -383,6 +546,7 @@ final class PosCoinService
                 ['key' => 'dsa_hard', 'label' => 'Solve 1 Hard DSA Question', 'amount' => self::REWARD_DSA_HARD],
                 ['key' => 'daily_task', 'label' => 'Complete 1 Daily Task', 'amount' => self::REWARD_DAILY_TASK],
                 ['key' => 'daily_all_tasks', 'label' => 'Complete All Daily Tasks (Bonus)', 'amount' => self::REWARD_ALL_TASKS_BONUS],
+                ['key' => 'daily_skip_penalty', 'label' => 'Skipping / Incomplete Daily Exercises', 'amount' => -self::PENALTY_EXERCISE_SKIP],
             ],
             'transactions' => array_map(static fn (array $t): array => [
                 'id' => (int) $t['id'],

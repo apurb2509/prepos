@@ -120,6 +120,73 @@ HTML;
         return self::send($toEmail, $toName, $subject, $plainBody, $htmlBody);
     }
 
+    /**
+     * @param array<int, string> $phaseTopics
+     */
+    public static function sendDsaBootcampRegistrationEmail(
+        string $toEmail,
+        string $toName,
+        int $totalPhases,
+        int $totalDays,
+        int $totalQuestions,
+        array $phaseTopics = []
+    ): bool {
+        $cleanName = trim($toName) !== '' ? trim($toName) : 'Learner';
+        $safeName = htmlspecialchars($cleanName, ENT_QUOTES, 'UTF-8');
+        $subject = 'Welcome to DSA Bootcamp Course — Day 1 Begins Now!';
+
+        $topicsPlain = '';
+        $topicsHtml = '';
+        foreach ($phaseTopics as $idx => $label) {
+            $num = $idx + 1;
+            $topicsPlain .= "  • Phase-{$num}: {$label}\n";
+            $safeTopic = htmlspecialchars((string) $label, ENT_QUOTES, 'UTF-8');
+            $topicsHtml .= "<li><strong>Phase-{$num}:</strong> {$safeTopic}</li>";
+        }
+        if ($topicsPlain === '') {
+            $topicsPlain = "  • 12 structured Phases covering Arrays, Strings, Recursion, Linked Lists, Trees, Graphs, DP & Greedy\n";
+            $topicsHtml = '<li>12 structured Phases covering Arrays, Recursion, Trees, Graphs, Dynamic Programming &amp; System Patterns</li>';
+        }
+
+        $plainBody = "Hi {$cleanName},\n\n"
+            . "Thank you for registering for the PrepOS DSA Bootcamp Course! We wish you great focus and consistency as Day 1 begins today.\n\n"
+            . "Course Snapshot:\n"
+            . "• Duration & Structure: {$totalPhases} Phases · {$totalDays} Days · {$totalQuestions} Curated Problems\n"
+            . "• Daily Engine: Up to 3 problems per day (Easy / Medium / Hard rhythm)\n"
+            . "• Offline Coding IDE (Code in POS): Run Python 3, Java & C++17 against 30+ custom & hidden test cases with a per-question attempt timer\n"
+            . "• Library, Study Notes & Playlists: Topic filters, prerequisites & execution logs\n\n"
+            . "Topics Covered:\n{$topicsPlain}\n"
+            . "Note: Completing all daily exercises keeps your streak growing; skipping daily exercises deducts a minimal POS Coin penalty. Deregistering resets course progress completely so you start fresh from Day 1.\n\n"
+            . "Wishing you all the very best on your DSA Bootcamp journey!\n\n— Team PrepOS";
+
+        $htmlBody = <<<HTML
+<!doctype html>
+<html>
+  <body style="font-family: Inter, Segoe UI, Arial, sans-serif; background:#F7F8FC; padding:24px; color:#172033;">
+    <div style="max-width:560px; margin:0 auto; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:16px; padding:28px;">
+      <h2 style="margin:0 0 8px; color:#3730A3; font-size:22px;">Registered for DSA Bootcamp Course!</h2>
+      <p style="margin:0 0 14px; font-size:14px; color:#475569;">
+        Hi {$safeName}, thank you for registering for the <strong>DSA Bootcamp Course</strong>. Day 1 starts today — wishing you discipline, clarity, and success!
+      </p>
+      <div style="background:#EEF2FF; border:1px solid #C7D2FE; border-radius:12px; padding:14px 16px; margin-bottom:16px; font-size:13px; color:#1E293B;">
+        <strong>Course Overview:</strong> {$totalPhases} Phases · {$totalDays} Days · {$totalQuestions} Problems<br/>
+        <strong>Includes:</strong> Daily 3-Question Engine, Code in POS Offline IDE (Python / Java / C++17 with 30+ test cases &amp; timer), Question Library, Notes &amp; Study Playlists.
+      </div>
+      <h3 style="margin:0 0 8px; font-size:14px; color:#0F172A;">Topics Covered Across {$totalPhases} Phases</h3>
+      <ul style="margin:0 0 16px; padding-left:18px; font-size:13px; color:#334155; line-height:1.65;">
+        {$topicsHtml}
+      </ul>
+      <p style="margin:0; font-size:12px; color:#64748B;">
+        Tip: Stay consistent daily — incomplete or skipped daily exercises incur a minimal POS Coin deduction, and deregistering resets course progress back to Day 1.
+      </p>
+    </div>
+  </body>
+</html>
+HTML;
+
+        return self::send($toEmail, $cleanName, $subject, $plainBody, $htmlBody);
+    }
+
     public static function send(
         string $toEmail,
         string $toName,

@@ -124,9 +124,15 @@ export function CoinsPage() {
             {(wallet?.rules ?? []).map((rule) => (
               <Card key={rule.key} className="flex items-center justify-between gap-3 py-3.5">
                 <span className="text-sm font-medium text-main">{rule.label}</span>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-300 text-xs font-bold shrink-0">
-                  <PosCoinIcon className="w-3.5 h-3.5" />
-                  +{rule.amount}
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-bold shrink-0 ${
+                    rule.amount < 0
+                      ? 'bg-rose-500/15 border-rose-500/35 text-rose-600 dark:text-rose-300'
+                      : 'bg-amber-500/15 border-amber-500/30 text-amber-600 dark:text-amber-300'
+                  }`}
+                >
+                  <PosCoinIcon className={`w-3.5 h-3.5 ${rule.amount < 0 ? 'opacity-75 grayscale-[30%]' : ''}`} />
+                  {rule.amount < 0 ? rule.amount : `+${rule.amount}`}
                 </span>
               </Card>
             ))}

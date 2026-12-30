@@ -7,7 +7,9 @@ namespace PrepOS\Controllers;
 use PrepOS\Helpers\Request;
 use PrepOS\Helpers\Response;
 use PrepOS\Repositories\NotificationRepository;
+use PrepOS\Repositories\SettingsRepository;
 use PrepOS\Services\ContestFeedService;
+use PrepOS\Services\PosCoinService;
 
 final class NotificationController
 {
@@ -22,9 +24,13 @@ final class NotificationController
         $user = $request->authUser ?? [];
         $userId = (int) ($user['id'] ?? 0);
 
-        // Ensure upcoming <=24h CP contest reminders are populated when user opens notifications
+        // Ensure upcoming <=24h CP contest reminders & any daily skip penalties are synced
         $this->contests->syncIfStaleOrForced(false);
         $this->contests->generateOneDayReminders($userId);
+
+        $prefs = (new SettingsRepository())->getProfileAndSettings($userId);
+        $tz = (string) ($prefs['settings']['timezone'] ?? 'Asia/Kolkata');
+        (new PosCoinService())->reconcileDailyExercisePenalties($userId, $tz);
 
         $items = $this->repo->listForUser($userId, 50);
         $unread = $this->repo->unreadCount($userId);

@@ -75,6 +75,73 @@ final class DsaRepository
         return $this->getEnrollment($userId, $trackId) ?? [];
     }
 
+    public function resetCourseForUser(int $userId, int $trackId): void
+    {
+        $startedTx = !$this->db->inTransaction();
+        if ($startedTx) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $delEnroll = $this->db->prepare(
+                'DELETE FROM user_course_enrollments WHERE user_id = :uid AND track_id = :tid'
+            );
+            $delEnroll->execute(['uid' => $userId, 'tid' => $trackId]);
+
+            $qIdsStmt = $this->db->prepare(
+                'SELECT q.id
+                 FROM questions q
+                 INNER JOIN course_day_items ci ON ci.question_code = q.question_code AND ci.track_id = :tid
+                 WHERE q.user_id = :uid'
+            );
+            $qIdsStmt->execute(['uid' => $userId, 'tid' => $trackId]);
+            $questionIds = array_map('intval', $qIdsStmt->fetchAll(PDO::FETCH_COLUMN));
+
+            if ($questionIds !== []) {
+                foreach (array_chunk($questionIds, 100) as $chunk) {
+                    $placeholders = implode(', ', array_fill(0, count($chunk), '?'));
+
+                    $delDailyItems = $this->db->prepare(
+                        "DELETE FROM daily_question_items WHERE question_id IN ({$placeholders})"
+                    );
+                    $delDailyItems->execute($chunk);
+
+                    $delAttempts = $this->db->prepare(
+                        "DELETE FROM question_attempts WHERE user_id = ? AND question_id IN ({$placeholders})"
+                    );
+                    $delAttempts->execute(array_merge([$userId], $chunk));
+
+                    $resetQ = $this->db->prepare(
+                        "UPDATE questions
+                         SET status = 'not_started',
+                             completed_at = NULL,
+                             revision_required = 0,
+                             scheduled_date = NULL,
+                             personal_notes = NULL
+                         WHERE user_id = ? AND id IN ({$placeholders})"
+                    );
+                    $resetQ->execute(array_merge([$userId], $chunk));
+                }
+            }
+
+            $cleanupSets = $this->db->prepare(
+                'DELETE dqs FROM daily_question_sets dqs
+                 LEFT JOIN daily_question_items dqi ON dqi.daily_set_id = dqs.id
+                 WHERE dqs.user_id = :uid AND dqi.id IS NULL'
+            );
+            $cleanupSets->execute(['uid' => $userId]);
+
+            if ($startedTx) {
+                $this->db->commit();
+            }
+        } catch (\Throwable $e) {
+            if ($startedTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
     public function getWeeks(int $trackId): array
     {
         $stmt = $this->db->prepare(

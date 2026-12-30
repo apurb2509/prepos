@@ -188,7 +188,11 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
     const postSpy = vi.spyOn(api, 'post').mockImplementation(async (url: string) => {
       if (url === '/dsa/course/start') {
         started = true;
-        return { data: { data: startedOverview } };
+        return { data: { data: { ...startedOverview, unread_notifications: 1 } } };
+      }
+      if (url === '/dsa/course/deregister') {
+        started = false;
+        return { data: { data: { ...mockNotStartedOverview, unread_notifications: 2 } } };
       }
       return { data: { data: {} } };
     });
@@ -202,10 +206,9 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/12-phase dsa mastery/i)).toBeInTheDocument();
-      expect(screen.getByText(/^dsa bootcamp$/i)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /^dsa bootcamp course$/i, level: 1 })).toBeInTheDocument();
       expect(screen.getByTestId('dsa-bootcamp-lock-overlay')).toBeInTheDocument();
-      expect(screen.getByText(/register for dsa bootcamp to unlock/i)).toBeInTheDocument();
+      expect(screen.getByText(/register for dsa bootcamp course to unlock/i)).toBeInTheDocument();
     });
 
     // All 5 sub-tabs stay locked behind the transparent lock overlay until Register is held for 1.5s
@@ -214,7 +217,7 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
     fireEvent.click(screen.getByRole('button', { name: /daily engine/i }));
 
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    const registerBtn = screen.getByRole('button', { name: /register for dsa bootcamp/i });
+    const registerBtn = screen.getByRole('button', { name: /register for dsa bootcamp course/i });
     fireEvent.pointerDown(registerBtn);
     await vi.advanceTimersByTimeAsync(1600);
     vi.useRealTimers();
@@ -261,6 +264,17 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
         'target',
         '_blank'
       );
+    });
+
+    // Deregistering shows warning dialog and resets back to locked state
+    fireEvent.click(screen.getByRole('button', { name: /deregister/i }));
+    expect(screen.getByRole('dialog', { name: /confirm dsa bootcamp deregistration/i })).toBeInTheDocument();
+    expect(screen.getByText(/you will have to start all over again/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /yes, deregister & reset/i }));
+
+    await waitFor(() => {
+      expect(postSpy).toHaveBeenCalledWith('/dsa/course/deregister');
+      expect(screen.getByTestId('dsa-bootcamp-lock-overlay')).toBeInTheDocument();
     });
   });
 

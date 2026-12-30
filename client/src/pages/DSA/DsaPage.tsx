@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
+  AlertTriangle,
   ArrowRight,
   BookOpen,
   CalendarDays,
@@ -11,18 +12,20 @@ import {
   ExternalLink,
   Filter,
   Flame,
-  GraduationCap,
   Lock,
   Play,
   Search,
   Star,
   Terminal,
   Upload,
+  UserMinus,
+  X,
   Zap,
 } from 'lucide-react';
 import { api, ensureCsrfToken } from '../../services/api';
 import { useToastStore } from '../../store/toastStore';
 import { useCoinStore } from '../../store/coinStore';
+import { useNotificationStore } from '../../store/notificationStore';
 import { QUESTION_STATUS_META, QUESTION_STATUS_OPTIONS } from '../../constants/dsaStatus';
 import type {
   CourseDayItem,
@@ -68,6 +71,8 @@ export function DsaPage() {
   const [overview, setOverview] = useState<DsaCourseOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
+  const [deregistering, setDeregistering] = useState(false);
+  const [deregisterModalOpen, setDeregisterModalOpen] = useState(false);
 
   const [registerHoldProgress, setRegisterHoldProgress] = useState(0);
   const [isHoldingRegister, setIsHoldingRegister] = useState(false);
@@ -187,24 +192,57 @@ export function DsaPage() {
     return () => window.clearTimeout(timer);
   }, [tab, libSearch, libDifficulty, libStatus, libPhase, libTopic, libSort]);
 
+  const syncNotifCount = (unread: unknown) => {
+    if (typeof unread === 'number') {
+      useNotificationStore.getState().setUnreadCount(unread);
+    } else {
+      void useNotificationStore.getState().fetchUnreadCount();
+    }
+  };
+
   const handleStartJourney = async () => {
     setStarting(true);
     try {
       await ensureCsrfToken();
       const res = await api.post('/dsa/course/start');
-      const data = res.data?.data as DsaCourseOverview;
+      const data = res.data?.data as DsaCourseOverview & { unread_notifications?: number };
       setOverview(data);
       setSelectedDay(data.journey.active_day_number);
       setSelectedPhase(data.journey.active_week_number);
+      syncNotifCount(data?.unread_notifications);
       pushToast({
         variant: 'success',
-        title: 'Registered for DSA Bootcamp!',
-        description: 'Day 1 begins today. Your 12-Phase roadmap & offline arena are unlocked.',
+        title: 'Registered for DSA Bootcamp Course!',
+        description: 'Day 1 begins today! Good-luck confirmation email & notification sent.',
       });
     } catch {
-      pushToast({ variant: 'error', title: 'Could not register for DSA Bootcamp' });
+      pushToast({ variant: 'error', title: 'Could not register for DSA Bootcamp Course' });
     } finally {
       setStarting(false);
+    }
+  };
+
+  const handleDeregisterJourney = async () => {
+    setDeregistering(true);
+    try {
+      await ensureCsrfToken();
+      const res = await api.post('/dsa/course/deregister');
+      const data = res.data?.data as DsaCourseOverview & { unread_notifications?: number };
+      setOverview(data);
+      setSelectedDay(1);
+      setSelectedPhase(1);
+      setTab('today');
+      setDeregisterModalOpen(false);
+      syncNotifCount(data?.unread_notifications);
+      pushToast({
+        variant: 'warning',
+        title: 'Deregistered from DSA Bootcamp Course',
+        description: 'All course progress was reset. Re-registering will start again from Day 1.',
+      });
+    } catch {
+      pushToast({ variant: 'error', title: 'Could not deregister from course' });
+    } finally {
+      setDeregistering(false);
     }
   };
 
@@ -264,9 +302,19 @@ export function DsaPage() {
         ...(notesOverride !== undefined ? { personal_notes: notesOverride } : {}),
       });
       useCoinStore.getState().syncFromPayload(res.data?.data?.pos_coins);
+      syncNotifCount(res.data?.data?.unread_notifications);
       pushToast({
-        variant: 'success',
-        title: nextStatus === 'solved' ? 'Marked solved!' : 'Progress saved',
+        variant: nextStatus === 'skipped' ? 'warning' : 'success',
+        title:
+          nextStatus === 'skipped'
+            ? 'Exercise marked Skipped'
+            : nextStatus === 'solved'
+              ? 'Marked solved!'
+              : 'Progress saved',
+        description:
+          nextStatus === 'skipped'
+            ? 'A minimal POS Coin penalty applies for skipped daily exercises and has been logged in Notifications.'
+            : undefined,
       });
       await loadCourse(selectedPhase, selectedDay);
       if (tab === 'library') {
@@ -318,20 +366,16 @@ export function DsaPage() {
 
   const { track, journey, active_day, weeks: phases, active_week_days } = overview;
   const displayCourseHeading = /12-(Week|Phase)/i.test(track.title)
-    ? '12-Phase DSA Mastery'
+    ? 'DSA Bootcamp Course'
     : track.title;
 
   return (
     <div className="space-y-6">
-      {/* Top DSA Bootcamp 12-Phase Course Header & Hold-to-Register Control */}
+      {/* Top DSA Bootcamp Course Header & Hold-to-Register Control */}
       <Card glass sparkle className="relative z-20">
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="primary">
-                <GraduationCap className="w-3.5 h-3.5 mr-1" />
-                DSA Bootcamp
-              </Badge>
               <Badge variant="default">
                 {track.total_weeks}-Phase Course
               </Badge>
@@ -350,12 +394,12 @@ export function DsaPage() {
             </h1>
             <p className="text-sm text-muted max-w-2xl">
               {journey.started
-                ? `DSA Bootcamp · Started on ${journey.started_date}. Each day gives up to 3 topic-wise problems (1 Easy, 1 Medium, 1 Hard approximated per phase).`
+                ? `Started on ${journey.started_date}. Each day gives up to 3 topic-wise problems (1 Easy, 1 Medium, 1 Hard approximated per phase).`
                 : 'Topic-wise 12-phase customized roadmap (5–10 days per phase). Start whenever ready — that day becomes Day 1.'}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0 lg:mb-0.5">
             {!journey.started ? (
               <div className="relative group/reg inline-flex">
                 <span
@@ -367,7 +411,7 @@ export function DsaPage() {
                 <button
                   type="button"
                   title="Register for this bootcamp"
-                  aria-label="Register for DSA Bootcamp"
+                  aria-label="Register for DSA Bootcamp Course"
                   disabled={starting}
                   onPointerDown={startRegisterHold}
                   onPointerUp={cancelRegisterHold}
@@ -400,9 +444,6 @@ export function DsaPage() {
                       <span className="text-sm font-medium text-primary">({journey.progress_pct}%)</span>
                     </p>
                   </div>
-                  <Button variant="secondary" size="sm" onClick={handleStartJourney} loading={starting}>
-                    Restart from Day 1
-                  </Button>
                 </div>
 
                 <Button
@@ -420,6 +461,15 @@ export function DsaPage() {
                     Upload / Add
                   </Button>
                 </Link>
+
+                <button
+                  type="button"
+                  onClick={() => setDeregisterModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-error/35 bg-error/10 text-error hover:bg-error/15 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <UserMinus className="w-3.5 h-3.5" />
+                  Deregister
+                </button>
               </>
             )}
           </div>
@@ -972,19 +1022,77 @@ export function DsaPage() {
         {!journey.started && (
           <div
             data-testid="dsa-bootcamp-lock-overlay"
-            title="Register for DSA Bootcamp to unlock"
-            aria-label="Register for DSA Bootcamp to unlock"
-            className="group/lock absolute inset-0 z-20 flex flex-col items-center justify-center p-6 rounded-2xl bg-white/25 dark:bg-[#0B1120]/35 backdrop-blur-md border border-white/60 dark:border-white/15 cursor-not-allowed"
+            aria-label="Register for DSA Bootcamp Course to unlock"
+            className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 rounded-2xl bg-white/25 dark:bg-[#0B1120]/35 backdrop-blur-md border border-white/60 dark:border-white/15 cursor-not-allowed text-center"
           >
-            <div className="metric-glass-card w-16 h-16 rounded-2xl flex items-center justify-center shadow-lg transition-transform duration-300 group-hover/lock:scale-105">
+            <div className="metric-glass-card w-16 h-16 rounded-2xl flex items-center justify-center shadow-lg">
               <Lock className="w-7 h-7 text-[#3730A3] dark:text-[#818CF8]" />
             </div>
-            <div className="mt-3 px-4 py-1.5 rounded-full bg-white/85 dark:bg-[#0F172A]/90 border border-[#3730A3]/25 dark:border-[#818CF8]/30 text-xs font-semibold text-[#3730A3] dark:text-[#C7D2FE] shadow-md opacity-0 translate-y-1.5 group-hover/lock:opacity-100 group-hover/lock:translate-y-0 transition-all duration-200 pointer-events-none">
-              Register for DSA Bootcamp to unlock
-            </div>
+            <p className="mt-3 px-4 py-1.5 rounded-full bg-white/85 dark:bg-[#0F172A]/90 border border-[#3730A3]/25 dark:border-[#818CF8]/30 text-xs font-semibold text-[#3730A3] dark:text-[#C7D2FE] shadow-md">
+              Register for DSA Bootcamp Course to unlock
+            </p>
           </div>
         )}
       </div>
+
+      {/* Deregistration Warning Confirmation Modal */}
+      {deregisterModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm DSA Bootcamp Deregistration"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4"
+          onClick={() => !deregistering && setDeregisterModalOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="metric-glass-card relative w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-4 bg-card/95 dark:bg-[#0F172A]/95"
+          >
+            <button
+              type="button"
+              disabled={deregistering}
+              onClick={() => setDeregisterModalOpen(false)}
+              aria-label="Close deregistration warning"
+              className="absolute top-4 right-4 p-1.5 rounded-xl text-muted hover:text-main hover:bg-app"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="flex items-start gap-3 pr-6">
+              <div className="w-10 h-10 rounded-xl bg-error/15 text-error flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div className="space-y-1.5">
+                <h2 className="text-base font-bold text-main">
+                  Deregister from DSA Bootcamp Course?
+                </h2>
+                <p className="text-xs text-muted leading-relaxed">
+                  Warning: Deregistering from this course will reset all your solved questions, personal notes, and daily streak progress back to <strong>0/{track.total_questions}</strong>. If you register again later, you will have to start all over again from <strong>Day 1</strong>.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={deregistering}
+                onClick={() => setDeregisterModalOpen(false)}
+              >
+                Cancel
+              </Button>
+              <button
+                type="button"
+                disabled={deregistering}
+                onClick={() => void handleDeregisterJourney()}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors disabled:opacity-60 cursor-pointer"
+              >
+                {deregistering ? 'Deregistering...' : 'Yes, Deregister & Reset'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

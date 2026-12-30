@@ -6,6 +6,8 @@ namespace PrepOS\Controllers;
 
 use PrepOS\Helpers\Request;
 use PrepOS\Helpers\Response;
+use PrepOS\Repositories\NotificationRepository;
+use PrepOS\Repositories\SettingsRepository;
 use PrepOS\Services\DsaService;
 use PrepOS\Services\PosCoinService;
 
@@ -36,7 +38,18 @@ final class DsaController
         $userId = (int) $request->authUser['id'];
         try {
             $data = $this->service->startJourney($userId);
-            Response::json(true, $data, 'Your 12-Phase DSA journey has started — today is Day 1!');
+            Response::json(true, $data, 'Registered for DSA Bootcamp Course — Day 1 starts today!');
+        } catch (\Throwable $e) {
+            Response::json(false, null, $e->getMessage(), 500);
+        }
+    }
+
+    public function deregisterCourse(Request $request): void
+    {
+        $userId = (int) $request->authUser['id'];
+        try {
+            $data = $this->service->deregisterJourney($userId);
+            Response::json(true, $data, 'Deregistered from DSA Bootcamp Course. All progress has been reset.');
         } catch (\Throwable $e) {
             Response::json(false, null, $e->getMessage(), 500);
         }
@@ -140,9 +153,18 @@ final class DsaController
                 if ($res !== null) {
                     $awarded[] = $res;
                 }
+            } elseif ($status === 'skipped') {
+                $prefs = (new SettingsRepository())->getProfileAndSettings($userId);
+                $tz = (string) ($prefs['settings']['timezone'] ?? 'Asia/Kolkata');
+                $pen = $coinSvc->penalizeExerciseSkipped($userId, $questionId, $tz);
+                if ($pen !== null) {
+                    $awarded[] = $pen;
+                }
             }
+            $unreadCount = (new NotificationRepository())->unreadCount($userId);
             Response::json(true, [
                 'question' => $updated,
+                'unread_notifications' => $unreadCount,
                 'pos_coins' => [
                     'balance' => $coinSvc->getBalance($userId),
                     'newly_awarded' => $awarded,

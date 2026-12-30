@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace PrepOS\Services;
 
+use PrepOS\Helpers\Mailer;
 use PrepOS\Repositories\DsaRepository;
+use PrepOS\Repositories\NotificationRepository;
 use PrepOS\Repositories\SettingsRepository;
+use PrepOS\Repositories\UserRepository;
 
 final class DsaService
 {
@@ -107,11 +110,91 @@ final class DsaService
         $timezone = (string) ($prefs['settings']['timezone'] ?? 'Asia/Kolkata');
         $today = (new \DateTimeImmutable('now', new \DateTimeZone($timezone)))->format('Y-m-d');
 
+        $alreadyEnrolled = $this->repo->getEnrollment($userId, $trackId) !== null;
+
         $this->repo->upsertEnrollment($userId, $trackId, $today);
         $this->repo->materializeTrackQuestionsForUser($userId, $trackId, $today);
         $this->repo->syncDailySetForDate($userId, $trackId, 1, $today);
 
-        return $this->getCourseOverview($userId, 1, 1);
+        $notifRepo = new NotificationRepository();
+        $notifRepo->createUnique(
+            $userId,
+            $alreadyEnrolled ? 'DSA Bootcamp Course Restarted' : 'Registered for DSA Bootcamp Course',
+            sprintf(
+                'Day 1 starts today (%s)! Your %d-phase roadmap (%d days, %d problems) and Code in POS arena are unlocked. Keep your daily completion high to avoid minimal POS Coin skip penalties.',
+                $today,
+                (int) $track['total_weeks'],
+                (int) $track['total_days'],
+                (int) $track['total_questions']
+            ),
+            'dsa_registered',
+            '/dsa',
+            'dsa_reg_' . $userId . '_' . (int) (microtime(true) * 1000)
+        );
+
+        try {
+            $user = (new UserRepository())->findById($userId);
+            if ($user !== null && !empty($user['email'])) {
+                $weeks = $this->repo->getWeeks($trackId);
+                $topicLabels = array_map(
+                    static fn (array $w): string => (string) ($w['topic_label'] ?? $w['title'] ?? 'Core DSA'),
+                    $weeks
+                );
+                $firstName = trim((string) ($user['first_name'] ?? '')) ?: (string) ($user['full_name'] ?? 'Learner');
+                Mailer::sendDsaBootcampRegistrationEmail(
+                    (string) $user['email'],
+                    $firstName,
+                    (int) $track['total_weeks'],
+                    (int) $track['total_days'],
+                    (int) $track['total_questions'],
+                    $topicLabels
+                );
+            }
+        } catch (\Throwable) {
+            // Best-effort mail dispatch so registration succeeds even if SMTP is disabled
+        }
+
+        $overview = $this->getCourseOverview($userId, 1, 1);
+        $overview['unread_notifications'] = $notifRepo->unreadCount($userId);
+        return $overview;
+    }
+
+    public function deregisterJourney(int $userId): array
+    {
+        $track = $this->ensureTrackExists($userId);
+        $trackId = (int) $track['id'];
+
+        $this->repo->resetCourseForUser($userId, $trackId);
+
+        $notifRepo = new NotificationRepository();
+        $notifRepo->createUnique(
+            $userId,
+            'Deregistered from DSA Bootcamp Course',
+            'Your DSA Bootcamp Course enrollment and all solved/notes progress (251 problems) have been reset. Re-registering will start again from Day 1.',
+            'dsa_deregistered',
+            '/dsa',
+            'dsa_dereg_' . $userId . '_' . (int) (microtime(true) * 1000)
+        );
+
+        try {
+            $user = (new UserRepository())->findById($userId);
+            if ($user !== null && !empty($user['email'])) {
+                $firstName = trim((string) ($user['first_name'] ?? '')) ?: (string) ($user['full_name'] ?? 'Learner');
+                Mailer::sendAccountNoticeEmail(
+                    (string) $user['email'],
+                    $firstName,
+                    'PrepOS — Deregistered from DSA Bootcamp Course',
+                    'DSA Bootcamp Course Progress Reset',
+                    'You have deregistered from the PrepOS DSA Bootcamp Course. All previous course progress has been cleared so any future registration starts fresh from Day 1.'
+                );
+            }
+        } catch (\Throwable) {
+            // Non-fatal
+        }
+
+        $overview = $this->getCourseOverview($userId, 1, 1);
+        $overview['unread_notifications'] = $notifRepo->unreadCount($userId);
+        return $overview;
     }
 
     public function getDay(int $userId, int $dayNumber): array
