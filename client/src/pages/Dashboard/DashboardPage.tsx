@@ -491,8 +491,8 @@ export function DashboardPage() {
 
       {/* Checklist + Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <Card className="lg:col-span-5 flex flex-col justify-between space-y-4">
-          <div>
+        <Card glass className="lg:col-span-5 flex flex-col justify-between space-y-4">
+          <div className="relative z-10">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-base font-semibold text-main">Today’s Preparation</h2>
               <Badge>{data.welcome.completed_tasks}/{data.welcome.total_tasks}</Badge>
@@ -506,7 +506,7 @@ export function DashboardPage() {
                     <button
                       type="button"
                       onClick={() => void handleToggleTask(task.id)}
-                      className="w-full flex items-center gap-3 p-2.5 rounded-xl bg-app/70 hover:bg-app border border-subtle text-left"
+                      className="w-full flex items-center gap-3 p-2.5 rounded-xl bg-white/35 hover:bg-white/55 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] border border-white/55 dark:border-white/10 text-left transition-colors"
                     >
                       {done ? (
                         <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
@@ -526,13 +526,13 @@ export function DashboardPage() {
             </ul>
           </div>
 
-          <form onSubmit={handleAddTask} className="pt-2 border-t border-subtle flex gap-2">
+          <form onSubmit={handleAddTask} className="relative z-10 pt-2 border-t border-white/45 dark:border-white/10 flex gap-2">
             <input
               type="text"
               value={newTaskTitle}
               onChange={(e) => setNewTaskTitle(e.target.value)}
               placeholder="Add custom preparation task..."
-              className="flex-1 px-3 py-2 text-sm rounded-xl bg-app border border-subtle text-main placeholder:text-muted/60 focus:outline-none focus:border-primary"
+              className="flex-1 px-3 py-2 text-sm rounded-xl bg-white/40 dark:bg-white/[0.04] border border-white/60 dark:border-white/10 text-main placeholder:text-muted/60 focus:outline-none focus:border-primary"
             />
             <SmoothSelect
               ariaLabel="Task category"
@@ -555,9 +555,9 @@ export function DashboardPage() {
         </Card>
 
         <div className="lg:col-span-7 space-y-6">
-          <Card>
-            <h2 className="text-base font-semibold text-main mb-4">Weekly Activity (Study Hours & Solved)</h2>
-            <div className="h-56">
+          <Card glass>
+            <h2 className="relative z-10 text-base font-semibold text-main mb-4">Weekly Activity (Study Hours & Solved)</h2>
+            <div className="relative z-10 h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.charts.weekly_activity}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(139,155,184,0.15)" />
@@ -572,19 +572,21 @@ export function DashboardPage() {
           </Card>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <Card>
-              <h2 className="text-base font-semibold text-main mb-3">DSA Progress</h2>
-              <LeetCodeDifficultyRing
-                distribution={data.charts.difficulty_distribution}
-                totalSolved={data.metrics.total_dsa_solved}
-                totalQuestions={data.metrics.total_dsa_questions}
-                attempting={data.metrics.total_dsa_attempting ?? 0}
-              />
+            <Card glass>
+              <h2 className="relative z-10 text-base font-semibold text-main mb-3">DSA Progress</h2>
+              <div className="relative z-10">
+                <LeetCodeDifficultyRing
+                  distribution={data.charts.difficulty_distribution}
+                  totalSolved={data.metrics.total_dsa_solved}
+                  totalQuestions={data.metrics.total_dsa_questions}
+                  attempting={data.metrics.total_dsa_attempting ?? 0}
+                />
+              </div>
             </Card>
 
-            <Card>
-              <h2 className="text-base font-semibold text-main mb-3">Readiness Components</h2>
-              <div className="space-y-2.5">
+            <Card glass>
+              <h2 className="relative z-10 text-base font-semibold text-main mb-3">Readiness Components</h2>
+              <div className="relative z-10 space-y-2.5">
                 {Object.entries(data.metrics.readiness_breakdown).map(([key, val]) => (
                   <div key={key} className="space-y-1">
                     <div className="flex justify-between text-xs">

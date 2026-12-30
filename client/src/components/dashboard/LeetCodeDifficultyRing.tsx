@@ -145,7 +145,7 @@ export function LeetCodeDifficultyRing({
         {items.map((seg) => (
           <div
             key={seg.key}
-            className="flex items-center justify-between sm:flex-col sm:items-center sm:justify-center px-3.5 py-2 rounded-xl bg-app/80 border border-subtle text-center"
+            className="flex items-center justify-between sm:flex-col sm:items-center sm:justify-center px-3.5 py-2 rounded-xl bg-white/35 dark:bg-white/[0.04] border border-white/55 dark:border-white/10 text-center"
           >
             <span className={`text-[11px] font-bold ${seg.textClass}`}>{seg.shortLabel}</span>
             <span className="text-xs font-bold text-main tabular-nums">
