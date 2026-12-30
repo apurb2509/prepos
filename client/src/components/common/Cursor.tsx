@@ -4,6 +4,7 @@ import { useThemeStore } from '../../store/themeStore';
 
 const INTERACTIVE_FOCUS_SELECTOR =
   "a, button, [role='button'], input, textarea, select, summary";
+const NO_INVERT_SELECTOR = '[data-cursor="no-invert"]';
 const SPOTLIGHT_SELECTOR =
   "a, button, [role='button'], summary, h1, h2, h3, h4, img, svg, .hover-this, .hover-brown, .hover-accent, [data-cursor='spotlight'], [data-testid^='metric-card-'], [data-testid='home-welcome-banner'], [data-testid='milo-mascot']";
 const ACCENT_SELECTOR = 'input, textarea, select, [data-cursor="accent"]';
@@ -36,7 +37,7 @@ export function Cursor() {
   const dotRef = useRef<HTMLDivElement>(null);
   const resolvedTheme = useThemeStore((s) => s.resolved);
   const paletteRef = useRef(getThemeCursorPalette(resolvedTheme));
-  const hoverModeRef = useRef<'default' | 'spotlight' | 'accent'>('default');
+  const hoverModeRef = useRef<'default' | 'spotlight' | 'accent' | 'no-invert'>('default');
 
   // Keep theme colors synced cleanly on Light/Dark switch
   useEffect(() => {
@@ -60,9 +61,9 @@ export function Cursor() {
         duration: 0.25,
         ease: 'power2.out',
       });
-    } else if (hoverModeRef.current === 'accent') {
+    } else if (hoverModeRef.current === 'accent' || hoverModeRef.current === 'no-invert') {
       gsap.to(bigEl, {
-        backgroundColor: palette.ringBgAccent,
+        backgroundColor: hoverModeRef.current === 'no-invert' ? 'transparent' : palette.ringBgAccent,
         borderColor: palette.ringBorderAccent,
         duration: 0.25,
         ease: 'power2.out',
@@ -136,12 +137,21 @@ export function Cursor() {
       moveTo(e.clientX, e.clientY);
     };
 
-    const setHoverMode = (mode: 'default' | 'spotlight' | 'accent') => {
+    const setHoverMode = (mode: 'default' | 'spotlight' | 'accent' | 'no-invert') => {
       const pal = paletteRef.current;
       hoverModeRef.current = mode;
       bigEl.setAttribute('data-mode', mode);
 
-      if (mode === 'spotlight') {
+      if (mode === 'no-invert') {
+        gsap.to(bigEl, {
+          scale: 1.5,
+          backgroundColor: 'transparent',
+          borderColor: pal.ringBorderAccent,
+          duration: 0.2,
+          ease: 'power2.out',
+          overwrite: 'auto',
+        });
+      } else if (mode === 'spotlight') {
         gsap.to(bigEl, {
           scale: 1.85,
           backgroundColor: pal.ringBgSpotlight,
@@ -175,7 +185,9 @@ export function Cursor() {
       const target = e.target as Element | null;
       if (!target?.closest) return;
 
-      if (target.closest(SPOTLIGHT_SELECTOR)) {
+      if (target.closest(NO_INVERT_SELECTOR)) {
+        setHoverMode('no-invert');
+      } else if (target.closest(SPOTLIGHT_SELECTOR)) {
         setHoverMode('spotlight');
       } else if (target.closest(ACCENT_SELECTOR)) {
         setHoverMode('accent');
@@ -188,6 +200,18 @@ export function Cursor() {
       const target = e.target as Element | null;
       const related = e.relatedTarget as Element | null;
       if (!target?.closest) return;
+
+      const leftNoInvert = target.closest(NO_INVERT_SELECTOR);
+      if (leftNoInvert && (!related?.closest || !related.closest(NO_INVERT_SELECTOR))) {
+        if (related?.closest?.(SPOTLIGHT_SELECTOR)) {
+          setHoverMode('spotlight');
+        } else if (related?.closest?.(ACCENT_SELECTOR)) {
+          setHoverMode('accent');
+        } else {
+          setHoverMode('default');
+        }
+        return;
+      }
 
       const leftSpotlight = target.closest(SPOTLIGHT_SELECTOR);
       if (leftSpotlight && (!related?.closest || !related.closest(SPOTLIGHT_SELECTOR))) {
@@ -224,7 +248,9 @@ export function Cursor() {
           ? 1.85
           : hoverModeRef.current === 'accent'
             ? 1.35
-            : 1;
+            : hoverModeRef.current === 'no-invert'
+              ? 1.5
+              : 1;
       gsap.to(bigEl, {
         scale: restScale,
         duration: 0.18,

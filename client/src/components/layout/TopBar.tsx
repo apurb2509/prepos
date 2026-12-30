@@ -671,6 +671,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
                 aria-label="Open account menu"
                 aria-expanded={openMenu === 'account'}
                 aria-haspopup="menu"
+                data-cursor="no-invert"
                 onClick={() => toggleGroupMenu('account')}
                 className="inline-flex items-center justify-center rounded-full hover:scale-105 transition-transform focus:outline-none focus:ring-2 focus:ring-primary/40"
               >

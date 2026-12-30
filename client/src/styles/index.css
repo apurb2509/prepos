@@ -378,3 +378,8 @@ html.dark .prepos-cursor-ring {
   -webkit-backdrop-filter: invert(0.22) hue-rotate(180deg) saturate(1.1);
 }
 
+.prepos-cursor-ring[data-mode='no-invert'] {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
