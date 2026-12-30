@@ -26,6 +26,7 @@ import { useToastStore } from '../../store/toastStore';
 import { useCoinStore } from '../../store/coinStore';
 import { useNotificationStore } from '../../store/notificationStore';
 import { QUESTION_STATUS_META, QUESTION_STATUS_OPTIONS } from '../../constants/dsaStatus';
+import dsaBootcampHeroBg from '../../images/dsa-bootcamp-hero.jpg';
 import type {
   CourseDayItem,
   DsaCourseOverview,
@@ -381,172 +382,297 @@ export function DsaPage() {
   const displayCourseHeading = /12-(Week|Phase)/i.test(track.title)
     ? 'DSA Bootcamp Course'
     : track.title;
+  const checkedAgreementsCount =
+    Number(agreeTimerRule) + Number(agreeCourseRules) + Number(agreeTerms);
 
   return (
     <div className="space-y-6">
-      {/* Top DSA Bootcamp Course Header & Hold-to-Register Control */}
-      <Card glass sparkle className="relative z-20">
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5">
-          <div className="space-y-2">
+      {/* Top DSA Bootcamp Course Hero Banner with Custom Background Image & Interactive Enrollment Panel */}
+      <div className="group relative z-20 rounded-3xl overflow-hidden shadow-xl border border-[#3730A3]/30 dark:border-indigo-400/25 text-white p-5 sm:p-6 lg:p-7">
+        {/* Background artwork + smooth contrast scrim + subtle glass grain & hover sheen */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
+          <img
+            src={dsaBootcampHeroBg}
+            alt=""
+            className="w-full h-full object-cover object-center scale-[1.03] transition-transform duration-700 group-hover:scale-[1.06]"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(118deg, rgba(15, 23, 42, 0.88) 0%, rgba(30, 27, 75, 0.76) 52%, rgba(49, 46, 129, 0.62) 100%)',
+            }}
+          />
+          <div className="metric-glass-grain" />
+          <div className="sparkle-card-sheen" />
+        </div>
+
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-6 lg:gap-8 items-center">
+          {/* Left Column: Course Badges, Title, Description & Interactive Feature Pills */}
+          <div className="space-y-3.5">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="default">
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-white/15 backdrop-blur-sm border border-white/25 text-white">
                 {track.total_weeks}-Phase Course
-              </Badge>
-              <Badge variant="default">
+              </span>
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-white/15 backdrop-blur-sm border border-white/25 text-white">
                 {track.total_days} Days · {track.total_questions} Questions
-              </Badge>
+              </span>
               {journey.started && (
-                <Badge variant="success">
-                  <Flame className="w-3.5 h-3.5 mr-1" />
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/25 backdrop-blur-sm border border-emerald-300/40 text-emerald-100">
+                  <Flame className="w-3.5 h-3.5" />
                   Day {journey.current_day_number} Active
-                </Badge>
+                </span>
               )}
             </div>
-            <h1 className="text-2xl font-bold text-main tracking-tight">
+
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
               {displayCourseHeading}
             </h1>
-            <p className="text-sm text-muted max-w-2xl">
+
+            <p className="text-sm text-indigo-100/85 max-w-xl leading-relaxed">
               {journey.started
                 ? `Started on ${journey.started_date}. Each day gives up to 3 topic-wise problems (1 Easy, 1 Medium, 1 Hard approximated per phase).`
                 : 'Topic-wise 12-phase customized roadmap (5–10 days per phase). Start whenever ready — that day becomes Day 1.'}
             </p>
+
+            {/* Quick interactive highlight chips */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => switchTab('today')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-medium text-indigo-50 transition-colors cursor-pointer"
+              >
+                <Brain className="w-3.5 h-3.5 text-indigo-200" />
+                Daily 3-Problem Engine
+              </button>
+              <button
+                type="button"
+                onClick={() => switchTab('compiler')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-medium text-indigo-50 transition-colors cursor-pointer"
+              >
+                <Code2 className="w-3.5 h-3.5 text-indigo-200" />
+                Code in POS (Py / Java / C++)
+              </button>
+              <button
+                type="button"
+                onClick={() => switchTab('roadmap')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-medium text-indigo-50 transition-colors cursor-pointer"
+              >
+                <CalendarDays className="w-3.5 h-3.5 text-indigo-200" />
+                30+ Cases &amp; Timer
+              </button>
+            </div>
           </div>
 
-          <div className="flex flex-col items-stretch lg:items-end gap-3 shrink-0 lg:mb-0.5">
+          {/* Right Column: Interactive Frosted Glass Registration / Progress Card */}
+          <div className="rounded-2xl bg-white/12 dark:bg-black/25 backdrop-blur-md border border-white/22 p-4 sm:p-5 shadow-lg">
             {!journey.started ? (
-              <div className="flex flex-col items-stretch lg:items-end gap-2.5">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-100/90">
+                    Enrollment Checklist
+                  </span>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border transition-colors ${
+                      allAgreementsChecked
+                        ? 'bg-emerald-500/25 border-emerald-300/45 text-emerald-100'
+                        : 'bg-white/10 border-white/20 text-indigo-100/85'
+                    }`}
+                  >
+                    {checkedAgreementsCount}/3 Confirmed
+                  </span>
+                </div>
+
+                {/* 3-segment live confirmation bar */}
+                <div className="grid grid-cols-3 gap-1.5" aria-hidden="true">
+                  {[agreeTimerRule, agreeCourseRules, agreeTerms].map((checked, idx) => (
+                    <div
+                      key={idx}
+                      className="h-1 rounded-full bg-white/15 overflow-hidden"
+                    >
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          checked ? 'w-full bg-emerald-400' : 'w-0 bg-indigo-300'
+                        }`}
+                      />
+                    </div>
+                  ))}
+                </div>
+
                 {/* 3 Vertical Acknowledgement Checkboxes (small font) */}
-                <div className="flex flex-col gap-1.5 max-w-md text-[11px] leading-snug text-muted">
-                  <label className="flex items-start gap-2 cursor-pointer select-none hover:text-main transition-colors">
+                <div className="flex flex-col gap-1.5 text-[11px] leading-snug text-indigo-50/90">
+                  <label
+                    className={`flex items-start gap-2 rounded-xl px-2.5 py-1.5 border cursor-pointer select-none transition-colors ${
+                      agreeTimerRule
+                        ? 'bg-emerald-400/15 border-emerald-300/40 text-white'
+                        : 'bg-white/5 border-white/10 hover:bg-white/10'
+                    }`}
+                  >
                     <input
                       type="checkbox"
                       checked={agreeTimerRule}
                       onChange={(e) => setAgreeTimerRule(e.target.checked)}
-                      className="mt-0.5 w-3.5 h-3.5 rounded accent-[#3730A3] dark:accent-[#818CF8] shrink-0 cursor-pointer"
+                      className="mt-0.5 w-3.5 h-3.5 rounded accent-[#3730A3] shrink-0 cursor-pointer"
                     />
                     <span>
                       After registering, the {track.total_days}-day timer starts automatically and can&apos;t be paused. If you decide to deregister, you need to start all over again.
                     </span>
                   </label>
-                  <label className="flex items-start gap-2 cursor-pointer select-none hover:text-main transition-colors">
+
+                  <label
+                    className={`flex items-start gap-2 rounded-xl px-2.5 py-1.5 border cursor-pointer select-none transition-colors ${
+                      agreeCourseRules
+                        ? 'bg-emerald-400/15 border-emerald-300/40 text-white'
+                        : 'bg-white/5 border-white/10 hover:bg-white/10'
+                    }`}
+                  >
                     <input
                       type="checkbox"
                       checked={agreeCourseRules}
                       onChange={(e) => setAgreeCourseRules(e.target.checked)}
-                      className="mt-0.5 w-3.5 h-3.5 rounded accent-[#3730A3] dark:accent-[#818CF8] shrink-0 cursor-pointer"
+                      className="mt-0.5 w-3.5 h-3.5 rounded accent-[#3730A3] shrink-0 cursor-pointer"
                     />
                     <span>I have understood the rules of this DSA Bootcamp Course.</span>
                   </label>
-                  <label className="flex items-start gap-2 cursor-pointer select-none hover:text-main transition-colors">
+
+                  <label
+                    className={`flex items-start gap-2 rounded-xl px-2.5 py-1.5 border cursor-pointer select-none transition-colors ${
+                      agreeTerms
+                        ? 'bg-emerald-400/15 border-emerald-300/40 text-white'
+                        : 'bg-white/5 border-white/10 hover:bg-white/10'
+                    }`}
+                  >
                     <input
                       type="checkbox"
                       checked={agreeTerms}
                       onChange={(e) => setAgreeTerms(e.target.checked)}
-                      className="mt-0.5 w-3.5 h-3.5 rounded accent-[#3730A3] dark:accent-[#818CF8] shrink-0 cursor-pointer"
+                      className="mt-0.5 w-3.5 h-3.5 rounded accent-[#3730A3] shrink-0 cursor-pointer"
                     />
                     <span>I abide to the Terms and Conditions of PrepOS.</span>
                   </label>
                 </div>
 
-                <div className="relative group/reg inline-flex self-start lg:self-end">
-                  <span
-                    role="tooltip"
-                    className="pointer-events-none absolute -top-9 right-0 lg:left-1/2 lg:right-auto lg:-translate-x-1/2 whitespace-nowrap px-2.5 py-1 rounded-lg bg-[#0F172A] text-white dark:bg-white dark:text-[#0F172A] text-[11px] font-semibold shadow-lg opacity-0 translate-y-1 group-hover/reg:opacity-100 group-hover/reg:translate-y-0 transition-all duration-200 z-30"
-                  >
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/15">
+                  <span className="text-[11px] font-medium text-indigo-100/80">
                     {allAgreementsChecked
-                      ? 'Register for this bootcamp'
-                      : 'Tick all the options to continue registering'}
+                      ? 'Ready — hold 1.5s to start Day 1'
+                      : 'Tick all 3 boxes above to unlock'}
                   </span>
-                  <button
-                    key={jitterTick}
-                    type="button"
-                    data-locked={!allAgreementsChecked ? 'true' : 'false'}
-                    title={
-                      allAgreementsChecked
-                        ? 'Register for this bootcamp'
-                        : 'Tick all the options to continue registering'
-                    }
-                    aria-label="Register for DSA Bootcamp Course"
-                    aria-disabled={!allAgreementsChecked}
-                    disabled={starting}
-                    onPointerDown={startRegisterHold}
-                    onPointerUp={cancelRegisterHold}
-                    onPointerLeave={cancelRegisterHold}
-                    onPointerCancel={cancelRegisterHold}
-                    className={`relative min-w-[168px] h-10 px-5 overflow-hidden rounded-xl bg-[#3730A3] text-white text-sm font-semibold shadow-sm inline-flex items-center justify-center gap-2 select-none transition-all ${
-                      allAgreementsChecked
-                        ? 'hover:bg-[#312E81] active:bg-[#1E1B4B] cursor-pointer'
-                        : `opacity-70 cursor-not-allowed register-locked-jitter ${
-                            jitterTick > 0 ? 'animate-register-jitter' : ''
-                          }`
-                    } disabled:opacity-65`}
-                  >
+
+                  <div className="relative group/reg inline-flex">
                     <span
-                      aria-hidden="true"
-                      className="absolute inset-y-0 left-0 bg-white/25 transition-all duration-75"
-                      style={{ width: `${registerHoldProgress}%` }}
-                    />
-                    <Play className="relative z-10 w-4 h-4 shrink-0" />
-                    <span className="relative z-10">
-                      {starting
-                        ? 'Registering...'
-                        : isHoldingRegister
-                          ? `Hold... ${registerHoldProgress}%`
-                          : 'Register'}
+                      role="tooltip"
+                      className="pointer-events-none absolute -top-9 right-0 lg:left-1/2 lg:right-auto lg:-translate-x-1/2 whitespace-nowrap px-2.5 py-1 rounded-lg bg-[#0F172A] text-white dark:bg-white dark:text-[#0F172A] text-[11px] font-semibold shadow-lg opacity-0 translate-y-1 group-hover/reg:opacity-100 group-hover/reg:translate-y-0 transition-all duration-200 z-30"
+                    >
+                      {allAgreementsChecked
+                        ? 'Register for this bootcamp'
+                        : 'Tick all the options to continue registering'}
                     </span>
-                  </button>
+                    <button
+                      key={jitterTick}
+                      type="button"
+                      data-locked={!allAgreementsChecked ? 'true' : 'false'}
+                      title={
+                        allAgreementsChecked
+                          ? 'Register for this bootcamp'
+                          : 'Tick all the options to continue registering'
+                      }
+                      aria-label="Register for DSA Bootcamp Course"
+                      aria-disabled={!allAgreementsChecked}
+                      disabled={starting}
+                      onPointerDown={startRegisterHold}
+                      onPointerUp={cancelRegisterHold}
+                      onPointerLeave={cancelRegisterHold}
+                      onPointerCancel={cancelRegisterHold}
+                      className={`relative min-w-[152px] h-10 px-5 overflow-hidden rounded-xl bg-[#3730A3] text-white text-sm font-semibold shadow-md border border-white/25 inline-flex items-center justify-center gap-2 select-none transition-all ${
+                        allAgreementsChecked
+                          ? 'hover:bg-[#312E81] active:bg-[#1E1B4B] cursor-pointer'
+                          : `opacity-75 cursor-not-allowed register-locked-jitter ${
+                              jitterTick > 0 ? 'animate-register-jitter' : ''
+                            }`
+                      } disabled:opacity-65`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-y-0 left-0 bg-white/25 transition-all duration-75"
+                        style={{ width: `${registerHoldProgress}%` }}
+                      />
+                      <Play className="relative z-10 w-4 h-4 shrink-0" />
+                      <span className="relative z-10">
+                        {starting
+                          ? 'Registering...'
+                          : isHoldingRegister
+                            ? `Hold... ${registerHoldProgress}%`
+                            : 'Register'}
+                      </span>
+                    </button>
+                  </div>
                 </div>
               </div>
             ) : (
-              <div className="flex flex-wrap items-center gap-2.5">
-                <div className="flex items-center gap-4">
-                  <div className="text-right">
-                    <p className="text-xs text-muted">Course Completion</p>
-                    <p className="text-lg font-bold text-main">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-100/80">
+                      Course Completion
+                    </p>
+                    <p className="text-2xl font-extrabold text-white tabular-nums mt-0.5">
                       {journey.counts.solved}/{journey.counts.total}{' '}
-                      <span className="text-sm font-medium text-primary">({journey.progress_pct}%)</span>
+                      <span className="text-sm font-semibold text-indigo-200">
+                        ({journey.progress_pct}%)
+                      </span>
                     </p>
                   </div>
+                  <span className="px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-semibold text-white">
+                    Phase {journey.active_week_number}
+                  </span>
                 </div>
 
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => openLibraryWithFilters()}
-                >
-                  All {track.total_questions} Questions
-                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
-                </Button>
+                <div className="h-2 w-full rounded-full bg-white/20 overflow-hidden">
+                  <div
+                    className="h-full bg-white rounded-full transition-all duration-500"
+                    style={{ width: `${Math.max(2, journey.progress_pct)}%` }}
+                  />
+                </div>
 
-                <Link to="/planner">
-                  <Button variant="ghost" size="sm">
-                    <Upload className="w-4 h-4 mr-1.5" />
-                    Upload / Add
-                  </Button>
-                </Link>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => openLibraryWithFilters()}
+                      className="!bg-white/15 !text-white !border-white/25 hover:!bg-white/25"
+                    >
+                      All {track.total_questions} Questions
+                      <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                    </Button>
 
-                <button
-                  type="button"
-                  onClick={() => setDeregisterModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-error/35 bg-error/10 text-error hover:bg-error/15 text-xs font-semibold transition-colors cursor-pointer"
-                >
-                  <UserMinus className="w-3.5 h-3.5" />
-                  Deregister
-                </button>
+                    <Link to="/planner">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="!text-indigo-100 hover:!bg-white/15 hover:!text-white border border-white/15"
+                      >
+                        <Upload className="w-4 h-4 mr-1.5" />
+                        Upload / Add
+                      </Button>
+                    </Link>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setDeregisterModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-300/45 bg-rose-500/25 text-rose-100 hover:bg-rose-500/40 text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    <UserMinus className="w-3.5 h-3.5" />
+                    Deregister
+                  </button>
+                </div>
               </div>
             )}
           </div>
         </div>
-
-        {journey.started && (
-          <div className="relative z-10 mt-4 h-2 w-full rounded-full bg-white/40 dark:bg-white/10 overflow-hidden">
-            <div
-              className="h-full bg-[#3730A3] dark:bg-[#818CF8] rounded-full transition-all duration-500"
-              style={{ width: `${Math.max(2, journey.progress_pct)}%` }}
-            />
-          </div>
-        )}
-      </Card>
+      </div>
 
       {/* Module View Switcher */}
       <div className="flex flex-wrap items-center gap-2 border-b border-subtle pb-3">
