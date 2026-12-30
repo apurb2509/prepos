@@ -160,9 +160,9 @@ export function TopBar({ onMenuClick }: TopBarProps) {
   }, [location.pathname]);
 
   useEffect(() => {
-    const handleOutsideClick = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (streakModalRef.current || pfpModalRef.current) {
+    const handleOutsideClick = (e: Event) => {
+      const target = e.target as Node | null;
+      if (!target || streakModalRef.current || pfpModalRef.current) {
         return;
       }
       if (searchContainerRef.current && !searchContainerRef.current.contains(target)) {
@@ -172,6 +172,23 @@ export function TopBar({ onMenuClick }: TopBarProps) {
         setOpenMenu(null);
         setHoveredDropdownIdx(null);
         setHoveredAccountIdx(null);
+      }
+    };
+    const closeAllFromIframe = () => {
+      if (streakModalRef.current || pfpModalRef.current) return;
+      setSearchOpen(false);
+      setOpenMenu(null);
+      setHoveredDropdownIdx(null);
+      setHoveredAccountIdx(null);
+    };
+    const handleWindowBlur = () => {
+      if (document.activeElement?.tagName === 'IFRAME') {
+        closeAllFromIframe();
+      }
+    };
+    const handleWindowMessage = (ev: MessageEvent) => {
+      if (ev.data?.type === 'prepos-outside-click') {
+        closeAllFromIframe();
       }
     };
     const handleEscape = (e: KeyboardEvent) => {
@@ -191,11 +208,17 @@ export function TopBar({ onMenuClick }: TopBarProps) {
         setOpenMenu(null);
       }
     };
-    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('pointerdown', handleOutsideClick, true);
+    document.addEventListener('mousedown', handleOutsideClick, true);
     document.addEventListener('keydown', handleEscape);
+    window.addEventListener('blur', handleWindowBlur);
+    window.addEventListener('message', handleWindowMessage);
     return () => {
-      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('pointerdown', handleOutsideClick, true);
+      document.removeEventListener('mousedown', handleOutsideClick, true);
       document.removeEventListener('keydown', handleEscape);
+      window.removeEventListener('blur', handleWindowBlur);
+      window.removeEventListener('message', handleWindowMessage);
     };
   }, [searchOpen]);
 

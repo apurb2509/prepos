@@ -587,6 +587,9 @@ void sheetPoint(vec2 q, out vec3 P, out vec3 NN){
     }, { passive: true });
 
     window.addEventListener('pointerdown', e => {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'prepos-outside-click' }, '*');
+      }
       if (inQuad(e.clientX, e.clientY)) {
         dragging = true; moved = 0; lastPX = e.clientX; lastPY = e.clientY;
         velYaw = velPitch = 0; prevYaw = dragYaw; prevPitch = dragPitch;
