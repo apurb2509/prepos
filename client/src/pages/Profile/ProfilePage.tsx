@@ -31,6 +31,7 @@ import { Skeleton } from '../../components/common/Skeleton';
 import { EmptyState } from '../../components/common/EmptyState';
 import { PosCoinIcon } from '../../components/common/PosCoinIcon';
 import { UserAvatarIcon } from '../../components/common/UserAvatarIcon';
+import { SmoothSelect } from '../../components/common/SmoothSelect';
 import { LeetCodeDifficultyRing } from '../../components/dashboard/LeetCodeDifficultyRing';
 import { useToastStore } from '../../store/toastStore';
 
@@ -373,7 +374,7 @@ export function ProfilePage() {
         className="relative z-10 w-full max-w-6xl mx-auto px-3 sm:px-6 py-3 sm:py-4 space-y-3.5"
       >
         {/* Top Codeforces-Inspired Profile Card */}
-        <Card className="p-4 sm:p-5 border-subtle">
+        <Card className="relative z-20 p-4 sm:p-5 border-subtle">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
             {/* Left: Identity, Dates, Stats, Share URL & PDF */}
             <div className="lg:col-span-7 space-y-3">
@@ -514,18 +515,17 @@ export function ProfilePage() {
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <select
-                    aria-label="QR download format"
+                  <SmoothSelect
+                    ariaLabel="QR download format"
                     value={qrFormat}
-                    onChange={(e) => setQrFormat(e.target.value as QrFormat)}
-                    className="h-7 px-1.5 rounded-lg bg-card border border-subtle text-[11px] font-semibold text-main uppercase focus:outline-none"
-                  >
-                    {QR_FORMATS.map((fmt) => (
-                      <option key={fmt} value={fmt}>
-                        {fmt.toUpperCase()}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(nextVal) => setQrFormat(nextVal as QrFormat)}
+                    buttonClassName="!h-7 !px-2 !py-0 !rounded-lg !text-[11px] !font-semibold uppercase min-w-[76px]"
+                    menuClassName="!min-w-[108px]"
+                    options={QR_FORMATS.map((fmt) => ({
+                      value: fmt,
+                      label: fmt.toUpperCase(),
+                    }))}
+                  />
                   <Button size="sm" onClick={() => void handleDownloadQr()} className="!h-7 !px-2.5 !text-[11px]">
                     <Download className="w-3 h-3" />
                     <span>QR</span>
