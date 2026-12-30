@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowRight,
   BookOpen,
+  Brain,
   CalendarDays,
   CheckCircle2,
   ChevronLeft,
@@ -16,11 +17,9 @@ import {
   Play,
   Search,
   Star,
-  Terminal,
   Upload,
   UserMinus,
   X,
-  Zap,
 } from 'lucide-react';
 import { api, ensureCsrfToken } from '../../services/api';
 import { useToastStore } from '../../store/toastStore';
@@ -488,10 +487,10 @@ export function DsaPage() {
       {/* Module View Switcher */}
       <div className="flex flex-wrap items-center gap-2 border-b border-subtle pb-3">
         {[
-          { id: 'today' as const, label: `Daily Engine (Day ${journey.active_day_number})`, icon: Zap },
+          { id: 'today' as const, label: `Daily Engine (Day ${journey.active_day_number})`, icon: Brain },
           { id: 'roadmap' as const, label: `${track.total_weeks}-Phase Topic Roadmap`, icon: CalendarDays },
           { id: 'library' as const, label: 'DSA Question Library', icon: Filter },
-          { id: 'compiler' as const, label: 'Offline Compiler (Java / C++ / Python)', icon: Terminal },
+          { id: 'compiler' as const, label: 'Offline Compiler (Java / C++ / Python)', icon: Code2 },
           { id: 'resources' as const, label: 'Pre-Requisites & Videos', icon: BookOpen },
         ].map(({ id, label, icon: Icon }) => (
           <button
