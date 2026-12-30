@@ -197,6 +197,7 @@ export interface CourseDay {
   week_number: number;
   day_in_week: number;
   topic_focus: string;
+  is_locked?: boolean;
   week_title?: string;
   week_topic?: string;
   study_resources?: CourseStudyResource[];
@@ -233,6 +234,7 @@ export interface DsaCourseOverview {
     started_date: string | null;
     today_date: string;
     current_day_number: number;
+    max_unlocked_day?: number;
     active_day_number: number;
     active_week_number: number;
     progress_pct: number;

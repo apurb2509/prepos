@@ -46,8 +46,11 @@ final class DsaService
             $this->repo->syncDailySetForDate($userId, $trackId, $currentDay, $today);
         }
 
+        $totalDays = (int) $track['total_days'];
+        $maxUnlockedDay = min($totalDays, $currentDay + 3);
+
         $activeDayNum = $requestedDay !== null
-            ? max(1, min((int) $track['total_days'], $requestedDay))
+            ? max(1, min($maxUnlockedDay, $requestedDay))
             : $currentDay;
 
         $activeDay = $this->repo->getDayWithItems($trackId, $activeDayNum, $userId);
@@ -66,6 +69,22 @@ final class DsaService
             ? $requestedWeek
             : (int) ($activeDay['week_number'] ?? 1);
         $weekDays = $this->repo->getWeekDaysWithItems($trackId, $activeWeekNum, $userId);
+        foreach ($weekDays as &$day) {
+            $dayNum = (int) ($day['day_number'] ?? 0);
+            $isLocked = $dayNum > $maxUnlockedDay;
+            $day['is_locked'] = $isLocked;
+            if ($isLocked && isset($day['items']) && is_array($day['items'])) {
+                $day['topic_focus'] = 'Locked Preview';
+                foreach ($day['items'] as &$item) {
+                    $item['title'] = 'Locked Problem';
+                    $item['external_url'] = '';
+                    $item['source_platform'] = 'Locked';
+                    $item['personal_notes'] = null;
+                }
+                unset($item);
+            }
+        }
+        unset($day);
 
         $overall = $this->repo->getTrackProgressCounts($trackId, $userId);
         $progressPct = $overall['total'] > 0
@@ -80,7 +99,7 @@ final class DsaService
                 'description' => $track['description'],
                 'source_filename' => $track['source_filename'],
                 'total_weeks' => (int) $track['total_weeks'],
-                'total_days' => (int) $track['total_days'],
+                'total_days' => $totalDays,
                 'total_questions' => (int) $track['total_questions'],
                 'prerequisites' => json_decode((string) ($track['prerequisites_json'] ?? '[]'), true) ?: [],
                 'resources' => json_decode((string) ($track['resources_json'] ?? '[]'), true) ?: [],
@@ -90,6 +109,7 @@ final class DsaService
                 'started_date' => $startedDate,
                 'today_date' => $today,
                 'current_day_number' => $currentDay,
+                'max_unlocked_day' => $maxUnlockedDay,
                 'active_day_number' => $activeDayNum,
                 'active_week_number' => $activeWeekNum,
                 'progress_pct' => $progressPct,
@@ -201,11 +221,22 @@ final class DsaService
     {
         $track = $this->ensureTrackExists($userId);
         $trackId = (int) $track['id'];
-        $clamped = max(1, min((int) $track['total_days'], $dayNumber));
+        $totalDays = (int) $track['total_days'];
+        $enrollment = $this->repo->getEnrollment($userId, $trackId);
+        $currentDay = 1;
+        if ($enrollment !== null) {
+            $timezone = (string) ($enrollment['timezone'] ?: Timezone::DEFAULT_TZ);
+            $today = Timezone::todayIn($timezone);
+            $diffDays = Timezone::diffDays($enrollment['started_date'], $today);
+            $currentDay = max(1, min($totalDays, $diffDays + 1));
+        }
+        $maxUnlockedDay = min($totalDays, $currentDay + 3);
+        $clamped = max(1, min($maxUnlockedDay, $dayNumber));
         $day = $this->repo->getDayWithItems($trackId, $clamped, $userId);
         return [
             'day' => $day,
-            'total_days' => (int) $track['total_days'],
+            'total_days' => $totalDays,
+            'max_unlocked_day' => $maxUnlockedDay,
         ];
     }
 

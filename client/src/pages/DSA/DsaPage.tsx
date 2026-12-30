@@ -61,6 +61,24 @@ function formatPhaseTitle(rawTitle: string | undefined, phaseNum: number): strin
   return rawTitle.replace(/^Week[\s\-_]*(\d+)/i, 'Phase-$1');
 }
 
+function buildDayPages(current: number, maxDay: number): Array<number | 'ellipsis'> {
+  if (maxDay <= 6) {
+    return Array.from({ length: maxDay }, (_, i) => i + 1);
+  }
+  const pages = new Set<number>([1, 2, 3, current - 1, current, current + 1, maxDay]);
+  const sorted = Array.from(pages)
+    .filter((d) => d >= 1 && d <= maxDay)
+    .sort((a, b) => a - b);
+  const out: Array<number | 'ellipsis'> = [];
+  let prev = 0;
+  for (const d of sorted) {
+    if (d - prev > 1) out.push('ellipsis');
+    out.push(d);
+    prev = d;
+  }
+  return out;
+}
+
 export function DsaPage() {
   const pushToast = useToastStore((s) => s.push);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -94,6 +112,12 @@ export function DsaPage() {
   const [registerHoldProgress, setRegisterHoldProgress] = useState(0);
   const [isHoldingRegister, setIsHoldingRegister] = useState(false);
   const registerHoldTimerRef = useRef<number | null>(null);
+
+  const [deregisterHoldProgress, setDeregisterHoldProgress] = useState(0);
+  const [isHoldingDeregister, setIsHoldingDeregister] = useState(false);
+  const deregisterHoldTimerRef = useRef<number | null>(null);
+
+  const [dayJumpInput, setDayJumpInput] = useState('1');
 
   // Registration checklist acknowledgements (all 3 required before Register unlocks)
   const [agreeTimerRule, setAgreeTimerRule] = useState(false);
@@ -150,6 +174,7 @@ export function DsaPage() {
       const data = res.data?.data as DsaCourseOverview;
       setOverview(data);
       setSelectedDay(data.journey.active_day_number);
+      setDayJumpInput(String(data.journey.active_day_number));
       setSelectedPhase(data.journey.active_week_number);
     } catch {
       pushToast({ variant: 'error', title: 'Could not load 12-Phase DSA course' });
@@ -193,6 +218,9 @@ export function DsaPage() {
     return () => {
       if (registerHoldTimerRef.current !== null) {
         window.clearInterval(registerHoldTimerRef.current);
+      }
+      if (deregisterHoldTimerRef.current !== null) {
+        window.clearInterval(deregisterHoldTimerRef.current);
       }
     };
   }, []);
@@ -262,6 +290,7 @@ export function DsaPage() {
       const data = res.data?.data as DsaCourseOverview & { unread_notifications?: number };
       setOverview(data);
       setSelectedDay(data.journey.active_day_number);
+      setDayJumpInput(String(data.journey.active_day_number));
       setSelectedPhase(data.journey.active_week_number);
       syncNotifCount(data?.unread_notifications);
       pushToast({
@@ -337,6 +366,46 @@ export function DsaPage() {
         setIsHoldingRegister(false);
         setRegisterHoldProgress(0);
         void handleStartJourney();
+      }
+    }, 30);
+  };
+
+  const cancelDeregisterHold = () => {
+    if (deregisterHoldTimerRef.current !== null) {
+      window.clearInterval(deregisterHoldTimerRef.current);
+      deregisterHoldTimerRef.current = null;
+    }
+    setIsHoldingDeregister(false);
+    setDeregisterHoldProgress(0);
+  };
+
+  const closeDeregisterModal = () => {
+    if (deregistering) return;
+    cancelDeregisterHold();
+    setDeregisterModalOpen(false);
+  };
+
+  const startDeregisterHold = () => {
+    if (deregistering) return;
+    if (deregisterHoldTimerRef.current !== null) {
+      window.clearInterval(deregisterHoldTimerRef.current);
+    }
+    const startAt = Date.now();
+    setIsHoldingDeregister(true);
+    setDeregisterHoldProgress(5);
+
+    deregisterHoldTimerRef.current = window.setInterval(() => {
+      const elapsed = Date.now() - startAt;
+      const pct = Math.min(100, Math.round((elapsed / HOLD_REGISTER_MS) * 100));
+      setDeregisterHoldProgress(pct);
+      if (elapsed >= HOLD_REGISTER_MS) {
+        if (deregisterHoldTimerRef.current !== null) {
+          window.clearInterval(deregisterHoldTimerRef.current);
+          deregisterHoldTimerRef.current = null;
+        }
+        setIsHoldingDeregister(false);
+        setDeregisterHoldProgress(0);
+        void handleDeregisterJourney();
       }
     }, 30);
   };
@@ -426,6 +495,35 @@ export function DsaPage() {
   }
 
   const { track, journey, active_day, weeks: phases, active_week_days } = overview;
+  const maxUnlockedDay = Math.min(
+    track.total_days,
+    journey.max_unlocked_day ?? journey.current_day_number + 3
+  );
+  const unlockedDayPages = buildDayPages(active_day?.day_number ?? 1, maxUnlockedDay);
+
+  const handleDayJumpSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = Number.parseInt(dayJumpInput.trim(), 10);
+    if (Number.isNaN(parsed) || parsed < 1) {
+      pushToast({
+        variant: 'info',
+        title: 'Enter a valid Day number',
+        description: `Choose any Day between 1 and ${maxUnlockedDay}.`,
+      });
+      return;
+    }
+    if (parsed > maxUnlockedDay) {
+      pushToast({
+        variant: 'warning',
+        title: 'Unlocks till next consecutive 3 days ahead',
+        description: `You can review Days 1–${journey.current_day_number} freely and preview up to Day ${maxUnlockedDay}.`,
+      });
+      setDayJumpInput(String(active_day?.day_number ?? journey.current_day_number));
+      return;
+    }
+    void loadCourse(null, parsed);
+  };
+
   const displayCourseHeading = /12-(Week|Phase)/i.test(track.title)
     ? 'DSA Bootcamp Course'
     : track.title;
@@ -607,7 +705,7 @@ export function DsaPage() {
                         onClick={(e) => e.stopPropagation()}
                         className="underline decoration-indigo-200 underline-offset-2 font-semibold text-white hover:text-indigo-200"
                       >
-                        rules
+                        Rules
                       </a>{' '}
                       of this DSA Bootcamp Course.
                     </span>
@@ -825,13 +923,12 @@ export function DsaPage() {
               onMouseEnter={() => setHoveredTab(id)}
               onFocus={() => setHoveredTab(id)}
               onClick={() => switchTab(id)}
-              className={`relative z-10 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors duration-200 cursor-pointer ${
-                isActive
-                  ? activePillRect.visible
-                    ? 'text-white'
-                    : 'bg-[#3730A3] text-white shadow-sm'
-                  : 'text-muted hover:text-main'
-              }`}
+              className={`relative z-10 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors duration-200 cursor-pointer ${isActive
+                ? activePillRect.visible
+                  ? 'text-white'
+                  : 'bg-[#3730A3] text-white shadow-sm'
+                : 'text-muted hover:text-main'
+                }`}
             >
               <Icon className="w-4 h-4 shrink-0" />
               {label}
@@ -865,18 +962,12 @@ export function DsaPage() {
                   <h2 className="text-xl font-bold text-main">
                     Day {active_day.day_number} · {active_day.topic_focus}
                   </h2>
+                  <p className="text-[11px] text-muted mt-0.5">
+                    Unlocked Days: 1–{maxUnlockedDay} (past days unrestricted + next consecutive 3 days ahead)
+                  </p>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={active_day.day_number <= 1 || loading}
-                    onClick={() => void loadCourse(null, active_day.day_number - 1)}
-                  >
-                    <ChevronLeft className="w-4 h-4 mr-1" />
-                    Prev Day
-                  </Button>
+                <div className="flex flex-wrap items-center gap-2">
                   {journey.started && active_day.day_number !== journey.current_day_number && (
                     <Button
                       variant="ghost"
@@ -886,15 +977,73 @@ export function DsaPage() {
                       Jump to Today (Day {journey.current_day_number})
                     </Button>
                   )}
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={active_day.day_number >= track.total_days || loading}
-                    onClick={() => void loadCourse(null, active_day.day_number + 1)}
-                  >
-                    Next Day
-                    <ChevronRight className="w-4 h-4 ml-1" />
-                  </Button>
+
+                  <nav aria-label="Daily engine day pagination" className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label="Previous Day"
+                      title="Previous Day"
+                      disabled={active_day.day_number <= 1 || loading}
+                      onClick={() => void loadCourse(null, active_day.day_number - 1)}
+                      className="inline-flex items-center justify-center w-8 h-8 rounded-lg metric-glass-card text-main hover:border-[#3730A3]/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+
+                    {unlockedDayPages.map((entry, idx) =>
+                      entry === 'ellipsis' ? (
+                        <span key={`el-${idx}`} className="px-1.5 text-xs text-muted select-none">
+                          …
+                        </span>
+                      ) : (
+                        <button
+                          key={entry}
+                          type="button"
+                          aria-label={`Go to Day ${entry}`}
+                          aria-current={entry === active_day.day_number ? 'page' : undefined}
+                          disabled={loading}
+                          onClick={() => void loadCourse(null, entry)}
+                          className={`min-w-[32px] h-8 px-2 rounded-lg text-xs font-semibold border transition-colors ${entry === active_day.day_number
+                            ? 'bg-[#3730A3] text-white border-[#3730A3] shadow-sm'
+                            : 'metric-glass-card text-main border-transparent hover:border-[#3730A3]/60'
+                            }`}
+                        >
+                          {entry}
+                        </button>
+                      )
+                    )}
+
+                    <button
+                      type="button"
+                      aria-label="Next Day"
+                      title={
+                        active_day.day_number >= maxUnlockedDay
+                          ? 'Unlocks till next consecutive 3 days ahead'
+                          : 'Next Day'
+                      }
+                      disabled={active_day.day_number >= maxUnlockedDay || loading}
+                      onClick={() => void loadCourse(null, active_day.day_number + 1)}
+                      className="inline-flex items-center justify-center w-8 h-8 rounded-lg metric-glass-card text-main hover:border-[#3730A3]/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </nav>
+
+                  <form onSubmit={handleDayJumpSubmit} className="inline-flex items-center gap-1.5">
+                    <input
+                      type="number"
+                      min={1}
+                      max={track.total_days}
+                      value={dayJumpInput}
+                      onChange={(e) => setDayJumpInput(e.target.value)}
+                      aria-label="Enter day number"
+                      placeholder="Day #"
+                      className="w-16 h-8 px-2 text-xs text-center rounded-lg bg-white/55 dark:bg-white/[0.06] border border-subtle text-main focus:outline-none focus:border-primary"
+                    />
+                    <Button type="submit" size="sm" variant="secondary" disabled={loading}>
+                      Go
+                    </Button>
+                  </form>
                 </div>
               </div>
 
@@ -1001,69 +1150,102 @@ export function DsaPage() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {active_week_days.map((day) => (
-                  <Card glass key={day.id} className="space-y-3">
-                    <div className="relative z-10 flex items-center justify-between gap-2">
-                      <div>
-                        <h3 className="text-sm font-bold text-main">
-                          Day {day.day_number} · {day.topic_focus}
-                        </h3>
-                        <p className="text-xs text-muted">
-                          Phase-{day.week_number}, Day {day.day_in_week}
-                        </p>
-                      </div>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => {
-                          switchTab('today');
-                          void loadCourse(day.week_number, day.day_number);
-                        }}
-                      >
-                        Open Day
-                      </Button>
-                    </div>
-
-                    <div className="relative z-10 space-y-2">
-                      {day.items.map((item) => {
-                        const meta = DIFF_META[item.normalized_difficulty] ?? DIFF_META.moderate;
-                        const solved = item.status === 'solved';
-                        return (
-                          <div
-                            key={item.id}
-                            className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/40 dark:bg-white/[0.04] border border-white/60 dark:border-white/10"
+                {active_week_days.map((day) => {
+                  const isDayLocked = Boolean(day.is_locked) || day.day_number > maxUnlockedDay;
+                  return (
+                    <Card glass key={day.id} className="space-y-3 overflow-hidden">
+                      <div className="relative z-10 flex items-center justify-between gap-2">
+                        <div>
+                          <h3 className="text-sm font-bold text-main">
+                            Day {day.day_number} · {isDayLocked ? 'Future Schedule' : day.topic_focus}
+                          </h3>
+                          <p className="text-xs text-muted">
+                            Phase-{day.week_number}, Day {day.day_in_week}
+                          </p>
+                        </div>
+                        {isDayLocked ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/45 dark:bg-white/[0.06] border border-subtle text-[11px] font-semibold text-muted cursor-not-allowed">
+                            <Lock className="w-3 h-3" />
+                            Locked
+                          </span>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              switchTab('today');
+                              void loadCourse(day.week_number, day.day_number);
+                            }}
                           >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void handleStatusChange(
-                                    item.question_id,
-                                    solved ? 'not_started' : 'solved'
-                                  )
-                                }
-                                aria-label={`Toggle solved for ${item.title}`}
-                                className={`shrink-0 ${solved ? 'text-success' : 'text-muted hover:text-primary'}`}
+                            Open Day
+                          </Button>
+                        )}
+                      </div>
+
+                      <div className="relative z-10">
+                        <div
+                          aria-hidden={isDayLocked}
+                          className={`space-y-2 ${isDayLocked ? 'blur-[6px] opacity-30 pointer-events-none select-none' : ''}`}
+                        >
+                          {day.items.map((item) => {
+                            const meta = DIFF_META[item.normalized_difficulty] ?? DIFF_META.moderate;
+                            const solved = item.status === 'solved';
+                            return (
+                              <div
+                                key={item.id}
+                                className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/40 dark:bg-white/[0.04] border border-white/60 dark:border-white/10"
                               >
-                                <CheckCircle2 className="w-4 h-4" />
-                              </button>
-                              <a
-                                href={item.external_url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className={`text-xs font-medium truncate hover:underline ${solved ? 'line-through text-muted' : 'text-main'
-                                  }`}
-                              >
-                                {item.title}
-                              </a>
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <button
+                                    type="button"
+                                    disabled={isDayLocked}
+                                    onClick={() =>
+                                      void handleStatusChange(
+                                        item.question_id,
+                                        solved ? 'not_started' : 'solved'
+                                      )
+                                    }
+                                    aria-label={`Toggle solved for ${item.title}`}
+                                    className={`shrink-0 ${solved ? 'text-success' : 'text-muted hover:text-primary'}`}
+                                  >
+                                    <CheckCircle2 className="w-4 h-4" />
+                                  </button>
+                                  <a
+                                    href={isDayLocked ? undefined : item.external_url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className={`text-xs font-medium truncate hover:underline ${solved ? 'line-through text-muted' : 'text-main'
+                                      }`}
+                                  >
+                                    {item.title}
+                                  </a>
+                                </div>
+                                <Badge variant={meta.badge}>{meta.label}</Badge>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {isDayLocked && (
+                          <div
+                            data-testid={`roadmap-day-lock-${day.day_number}`}
+                            className="absolute inset-0 z-10 flex flex-col items-center justify-center p-3 rounded-xl bg-white/30 dark:bg-[#0B1120]/45 backdrop-blur-sm border border-white/50 dark:border-white/10 text-center"
+                          >
+                            <div className="metric-glass-card w-9 h-9 rounded-xl flex items-center justify-center shadow-sm mb-1.5">
+                              <Lock className="w-4 h-4 text-[#3730A3] dark:text-[#818CF8]" />
                             </div>
-                            <Badge variant={meta.badge}>{meta.label}</Badge>
+                            <p className="text-xs font-semibold text-main">
+                              Unlocks till next consecutive 3 days ahead
+                            </p>
+                            <p className="text-[11px] text-muted mt-0.5">
+                              Preview open up to Day {maxUnlockedDay}
+                            </p>
                           </div>
-                        );
-                      })}
-                    </div>
-                  </Card>
-                ))}
+                        )}
+                      </div>
+                    </Card>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -1075,7 +1257,7 @@ export function DsaPage() {
                 <div>
                   <h2 className="text-lg font-bold text-main">DSA Question Library</h2>
                   <p className="text-xs text-muted">
-                    {libTotal} problem(s) across Phases 1–{track.total_weeks}. Click any question title or &quot;Open&quot; to jump directly to the problem.
+                    {libTotal} problem(s) in storehouse. Click any question title or &quot;Open&quot; to jump directly to the problem.
                   </p>
                 </div>
                 {hasActiveLibraryFilters && (
@@ -1159,7 +1341,7 @@ export function DsaPage() {
                     onChange={(val) => setLibSort(val)}
                     buttonClassName="!py-2 !px-2 !text-xs"
                     options={[
-                      { value: 'day_asc', label: 'Phase Order' },
+                      { value: 'day_asc', label: 'Sort' },
                       { value: 'name_asc', label: 'Name (A-Z)' },
                       { value: 'name_desc', label: 'Name (Z-A)' },
                       { value: 'difficulty_asc', label: 'Difficulty' },
@@ -1182,7 +1364,7 @@ export function DsaPage() {
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
                         <tr className="border-b border-subtle text-muted">
-                          <th className="py-2.5 px-2">Phase / Day</th>
+                          <th className="py-2.5 px-2">Sl. No.</th>
                           <th className="py-2.5 px-2">Question Name</th>
                           <th className="py-2.5 px-2">Topic</th>
                           <th className="py-2.5 px-2">Difficulty</th>
@@ -1191,15 +1373,14 @@ export function DsaPage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-subtle">
-                        {libItems.map((q) => {
+                        {libItems.map((q, idx) => {
                           const meta = DIFF_META[q.difficulty] ?? DIFF_META.moderate;
                           const statusMeta = QUESTION_STATUS_META[q.status];
+                          const serialNo = (libPage - 1) * 25 + idx + 1;
                           return (
                             <tr key={q.id} className="hover:bg-white/35 dark:hover:bg-white/[0.04] transition-colors">
-                              <td className="py-2.5 px-2 whitespace-nowrap font-mono text-muted">
-                                {q.course_week_number && q.course_day_number
-                                  ? `Phase-${q.course_week_number} · D${q.course_day_number}`
-                                  : q.question_code}
+                              <td className="py-2.5 px-2 whitespace-nowrap font-mono tabular-nums text-muted">
+                                {serialNo}
                               </td>
                               <td className="py-2.5 px-2">
                                 {q.external_url ? (
@@ -1368,7 +1549,7 @@ export function DsaPage() {
           aria-modal="true"
           aria-label="Confirm DSA Bootcamp Deregistration"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4"
-          onClick={() => !deregistering && setDeregisterModalOpen(false)}
+          onClick={closeDeregisterModal}
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -1377,7 +1558,7 @@ export function DsaPage() {
             <button
               type="button"
               disabled={deregistering}
-              onClick={() => setDeregisterModalOpen(false)}
+              onClick={closeDeregisterModal}
               aria-label="Close deregistration warning"
               className="absolute top-4 right-4 p-1.5 rounded-xl text-muted hover:text-main hover:bg-app"
             >
@@ -1403,17 +1584,33 @@ export function DsaPage() {
                 size="sm"
                 variant="secondary"
                 disabled={deregistering}
-                onClick={() => setDeregisterModalOpen(false)}
+                onClick={closeDeregisterModal}
               >
                 Cancel
               </Button>
               <button
                 type="button"
                 disabled={deregistering}
-                onClick={() => void handleDeregisterJourney()}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors disabled:opacity-60 cursor-pointer"
+                title="Hold 1.5s to Deregister & Reset"
+                aria-label="Yes, Deregister & Reset"
+                onPointerDown={startDeregisterHold}
+                onPointerUp={cancelDeregisterHold}
+                onPointerLeave={cancelDeregisterHold}
+                onPointerCancel={cancelDeregisterHold}
+                className="relative overflow-hidden inline-flex items-center justify-center gap-1.5 min-w-[186px] px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold select-none transition-colors disabled:opacity-60 cursor-pointer"
               >
-                {deregistering ? 'Deregistering...' : 'Yes, Deregister & Reset'}
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-y-0 left-0 bg-white/25 transition-all duration-75"
+                  style={{ width: `${deregisterHoldProgress}%` }}
+                />
+                <span className="relative z-10">
+                  {deregistering
+                    ? 'Deregistering...'
+                    : isHoldingDeregister
+                      ? `Hold... ${deregisterHoldProgress}%`
+                      : 'Yes, Deregister & Reset'}
+                </span>
               </button>
             </div>
           </div>

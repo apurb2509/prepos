@@ -122,7 +122,70 @@ const mockNotStartedOverview = {
       study_resources: [],
     },
   ],
-  active_week_days: [],
+  active_week_days: [
+    {
+      id: 4,
+      day_number: 4,
+      week_number: 1,
+      day_in_week: 4,
+      topic_focus: 'Hashing',
+      is_locked: false,
+      items: [
+        {
+          id: 41,
+          question_id: 401,
+          question_code: 'P01-Q04',
+          day_number: 4,
+          week_number: 1,
+          slot_order: 1,
+          target_tier: 'easy',
+          original_difficulty: 'Easy',
+          normalized_difficulty: 'easy',
+          title: 'Two Sum',
+          topic_name: 'Hashing',
+          source_platform: 'LeetCode',
+          external_url: 'https://leetcode.com/problems/two-sum/',
+          importance: 3,
+          mentor_notes: null,
+          status: 'not_started',
+          personal_notes: null,
+          completed_at: null,
+          scheduled_date: null,
+        },
+      ],
+    },
+    {
+      id: 5,
+      day_number: 5,
+      week_number: 1,
+      day_in_week: 5,
+      topic_focus: 'Locked Preview',
+      is_locked: true,
+      items: [
+        {
+          id: 51,
+          question_id: 501,
+          question_code: 'P01-Q05',
+          day_number: 5,
+          week_number: 1,
+          slot_order: 1,
+          target_tier: 'moderate',
+          original_difficulty: 'Medium',
+          normalized_difficulty: 'moderate',
+          title: 'Locked Problem',
+          topic_name: 'Locked',
+          source_platform: 'Locked',
+          external_url: '',
+          importance: 3,
+          mentor_notes: null,
+          status: 'not_started',
+          personal_notes: null,
+          completed_at: null,
+          scheduled_date: null,
+        },
+      ],
+    },
+  ],
 };
 
 describe('Phase 2: 12-Phase DSA Course & Planner', () => {
@@ -256,6 +319,19 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
     });
 
     expect(screen.getAllByRole('link', { name: /code in pos/i })[0]).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /go to day 1/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /go to day 4/i })).toBeInTheDocument();
+    const dayInput = screen.getByLabelText(/enter day number/i);
+    fireEvent.change(dayInput, { target: { value: '2' } });
+    fireEvent.submit(dayInput.closest('form')!);
+    await waitFor(() => {
+      expect(getSpy).toHaveBeenCalledWith('/dsa/course', { params: { day: 2 } });
+    });
+    // Attempting to jump beyond current + 3 (Day 4) is blocked locally
+    fireEvent.change(dayInput, { target: { value: '6' } });
+    fireEvent.submit(dayInput.closest('form')!);
+    expect(getSpy).not.toHaveBeenCalledWith('/dsa/course', { params: { day: 6 } });
+
     fireEvent.click(screen.getByRole('button', { name: /status for addition of two numbers/i }));
     expect(screen.getByRole('listbox')).toHaveClass('bottom-full');
     fireEvent.click(screen.getByRole('option', { name: /^solved$/i }));
@@ -264,9 +340,18 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
       expect(patchSpy).toHaveBeenCalledWith('/dsa/questions/100', { status: 'solved' });
     });
 
+    // Roadmap locks days beyond current + 3 behind frosted blur overlay
+    fireEvent.click(screen.getByRole('tab', { name: /12-phase topic roadmap/i }));
+    expect(screen.getByText(/day 4 · hashing/i)).toBeInTheDocument();
+    expect(screen.getByTestId('roadmap-day-lock-5')).toHaveTextContent(
+      /unlocks till next consecutive 3 days ahead/i
+    );
+
     fireEvent.click(screen.getByRole('tab', { name: /dsa question library/i }));
 
     await waitFor(() => {
+      expect(screen.getByRole('columnheader', { name: /^sl\. no\.$/i })).toBeInTheDocument();
+      expect(screen.queryByRole('columnheader', { name: /phase \/ day/i })).not.toBeInTheDocument();
       expect(screen.getByLabelText(/filter by topic/i)).toBeInTheDocument();
       expect(screen.getByLabelText(/filter by phase/i)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /open/i })).toHaveAttribute(
@@ -293,11 +378,18 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
       );
     });
 
-    // Deregistering shows warning dialog and resets back to locked state
+    // Deregistering shows warning dialog and requires 1.5s hold to confirm reset
     fireEvent.click(screen.getByRole('button', { name: /deregister/i }));
     expect(screen.getByRole('dialog', { name: /confirm dsa bootcamp deregistration/i })).toBeInTheDocument();
     expect(screen.getByText(/you will have to start all over again/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /yes, deregister & reset/i }));
+    const confirmDeregBtn = screen.getByRole('button', { name: /yes, deregister & reset/i });
+    fireEvent.click(confirmDeregBtn);
+    expect(postSpy).not.toHaveBeenCalledWith('/dsa/course/deregister');
+
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fireEvent.pointerDown(confirmDeregBtn);
+    await vi.advanceTimersByTimeAsync(1600);
+    vi.useRealTimers();
 
     await waitFor(() => {
       expect(postSpy).toHaveBeenCalledWith('/dsa/course/deregister');
@@ -617,6 +709,8 @@ describe('Phase 2: 12-Phase DSA Course & Planner', () => {
     );
 
     expect(screen.getByRole('heading', { name: /official rules & pos coin policy/i })).toBeInTheDocument();
+    expect(screen.getByText(/rolling 3-day forward window/i)).toBeInTheDocument();
+    expect(screen.getByText(/1\.5s hold confirmation/i)).toBeInTheDocument();
     expect(screen.getByText(/pos coins gain rules/i)).toBeInTheDocument();
     expect(screen.getByText(/pos coins loss & penalty rules/i)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /terms & conditions/i })).toBeInTheDocument();

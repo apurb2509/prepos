@@ -93,6 +93,16 @@ export function DsaBootcampRulesPage() {
               <strong>Schedule Cadence:</strong> Each phase spans 5–10 consecutive days with up to{' '}
               <strong>3 curated problems/day</strong> balanced across Easy, Medium, and Hard tiers.
             </li>
+            <li>
+              <strong>Rolling 3-Day Forward Window:</strong> You can navigate backwards and review any completed or
+              past day (<code>Day 1</code> through your active day) without limit. Forward previews in{' '}
+              <strong>Daily Engine</strong> and the <strong>12-Phase Topic Roadmap</strong> unlock strictly up to the{' '}
+              <strong>next consecutive 3 days ahead</strong>; days further ahead stay blurred until reached.
+            </li>
+            <li>
+              <strong>Question Library Storehouse:</strong> All <strong>251 problems</strong> remain searchable and
+              accessible inside the <strong>DSA Question Library</strong> indexed cleanly by serial number (<code>Sl. No.</code>).
+            </li>
           </ul>
         </Card>
 
@@ -109,6 +119,11 @@ export function DsaBootcampRulesPage() {
           </div>
 
           <ul className="relative z-10 space-y-2 text-xs text-main/90 leading-relaxed list-disc pl-5">
+            <li>
+              <strong>1.5s Hold Confirmation:</strong> Both <strong>Register</strong> and{' '}
+              <strong>Yes, Deregister &amp; Reset</strong> require holding continuously for{' '}
+              <strong>1.5 seconds</strong> to prevent accidental progress loss.
+            </li>
             <li>
               <strong>Complete Course Reset:</strong> Choosing <strong>Deregister</strong> permanently clears your
               enrollment, resets all <strong>251 problem statuses</strong> back to <code>Not Started</code>, erases
