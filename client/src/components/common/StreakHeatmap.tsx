@@ -173,9 +173,12 @@ export function YearlyStreakModal({
       data-testid="yearly-streak-modal"
       className="fixed inset-0 z-[70] bg-[#0B1120]/70 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-hidden"
     >
-      <div className="relative w-full max-w-6xl max-h-[90dvh] overflow-y-auto rounded-3xl bg-card border border-subtle shadow-2xl p-6 space-y-5 animate-card-pop">
+      <div className="relative w-full max-w-6xl max-h-[90dvh] overflow-y-auto rounded-3xl bg-app border border-subtle shadow-2xl p-6 space-y-5 animate-card-pop">
+        {/* Background sketch-pen topographic pattern matching Light & Dark website theme */}
+        <div aria-hidden="true" className="prepos-bg-pattern pointer-events-none absolute inset-0 z-0" />
+
         {/* Header with Year Navigation & Cross Close Button */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-subtle pb-4">
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 border-b border-subtle pb-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-[#3730A3] text-white flex items-center justify-center shadow-sm">
               <Flame className="w-5 h-5" />
@@ -218,7 +221,7 @@ export function YearlyStreakModal({
               onClick={onClose}
               aria-label="Close streak graph"
               title="Close streak graph"
-              className="p-2 rounded-xl bg-app border border-subtle text-muted hover:text-main hover:bg-card transition-colors"
+              className="p-2 rounded-xl bg-white/50 dark:bg-white/[0.06] border border-subtle text-muted hover:bg-rose-500/15 hover:text-rose-500 hover:border-rose-400/45 dark:hover:bg-rose-500/20 dark:hover:text-rose-300 transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -226,7 +229,7 @@ export function YearlyStreakModal({
         </div>
 
         {/* Summary Metrics & GitHub Intensity Legend */}
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="px-3 py-1.5 rounded-xl bg-app border border-subtle font-medium text-main">
               Current Streak: <strong className="text-[#3730A3] dark:text-[#818CF8]">{data?.streak ?? 0}d</strong>
@@ -257,22 +260,23 @@ export function YearlyStreakModal({
 
         {/* All 12 Months GitHub-Style Grid */}
         {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+          <div className="relative z-10 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
             {MONTH_NAMES.map((m) => (
-              <div key={m} className="h-32 rounded-2xl bg-app/70 border border-subtle animate-pulse" />
+              <div key={m} className="h-32 rounded-2xl metric-glass-card animate-pulse" />
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+          <div className="relative z-10 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
             {MONTH_NAMES.map((monthName, monthIdx) => {
               const columns = buildMonthWeekColumns(year, monthIdx, byDate);
               return (
                 <div
                   key={monthName}
                   data-testid={`streak-month-${monthIdx + 1}`}
-                  className="p-3 rounded-2xl bg-app/70 border border-subtle space-y-2"
+                  className="relative overflow-hidden p-3 rounded-2xl metric-glass-card space-y-2"
                 >
-                  <p className="text-xs font-bold text-main">{monthName}</p>
+                  <div aria-hidden="true" className="metric-glass-grain" />
+                  <p className="relative z-10 text-xs font-bold text-main">{monthName}</p>
                   <div className="flex gap-1">
                     {columns.map((col, colIdx) => (
                       <div key={colIdx} className="flex flex-col gap-1">

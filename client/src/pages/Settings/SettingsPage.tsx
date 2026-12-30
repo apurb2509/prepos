@@ -413,7 +413,7 @@ export function SettingsPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Profile */}
-        <Card>
+        <Card glass>
           <div className="flex items-center gap-2 mb-4">
             <UserIcon className="w-4 h-4 text-primary" />
             <h2 className="text-base font-semibold text-main">Profile</h2>
@@ -626,7 +626,7 @@ export function SettingsPage() {
         </Card>
 
         {/* Preferences (with Navbar-style Vertical Tab-Pill SmoothSelect Dropdowns) */}
-        <Card>
+        <Card glass>
           <div className="flex items-center gap-2 mb-4">
             <Sliders className="w-4 h-4 text-primary" />
             <h2 className="text-base font-semibold text-main">Preferences &amp; Appearance</h2>
@@ -715,7 +715,7 @@ export function SettingsPage() {
         </Card>
 
         {/* Security: Password Change with Email OTP + Password Change History (HH:MM:SS) */}
-        <Card>
+        <Card glass>
           <div className="flex items-center gap-2 mb-4">
             <Shield className="w-4 h-4 text-primary" />
             <h2 className="text-base font-semibold text-main">Password &amp; Active Sessions</h2>
@@ -838,7 +838,7 @@ export function SettingsPage() {
         </Card>
 
         {/* Export */}
-        <Card>
+        <Card glass>
           <div className="flex items-center gap-2 mb-3">
             <Download className="w-4 h-4 text-primary" />
             <h2 className="text-base font-semibold text-main">Data Export</h2>

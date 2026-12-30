@@ -135,6 +135,9 @@ export function TopBar({ onMenuClick }: TopBarProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchPopTick, setSearchPopTick] = useState(0);
+  const [isScrolled, setIsScrolled] = useState(() =>
+    typeof window !== 'undefined' ? window.scrollY > 8 : false
+  );
 
   const [rememberMe, setRememberMe] = useState<boolean>(() => {
     if (typeof localStorage === 'undefined') return false;
@@ -221,6 +224,17 @@ export function TopBar({ onMenuClick }: TopBarProps) {
       window.removeEventListener('message', handleWindowMessage);
     };
   }, [searchOpen]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onScroll = () => {
+      const scrolled = window.scrollY > 8;
+      setIsScrolled((prev) => (prev === scrolled ? prev : scrolled));
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -377,10 +391,21 @@ export function TopBar({ onMenuClick }: TopBarProps) {
 
   return (
     <>
-      <header
-        ref={navContainerRef}
-        className="sticky top-0 z-30 h-16 bg-sidebar/95 backdrop-blur-md border-b border-subtle px-3 sm:px-5 flex items-center justify-between gap-4 shrink-0"
+      <div
+        data-testid="navbar-sticky-shell"
+        data-scrolled={isScrolled ? 'true' : 'false'}
+        className={`sticky top-0 z-30 h-16 shrink-0 flex items-center justify-center transition-all duration-300 ease-out pointer-events-none ${
+          isScrolled ? 'px-3 sm:px-6 pt-2.5' : 'px-0 pt-0'
+        }`}
       >
+        <header
+          ref={navContainerRef}
+          className={`pointer-events-auto flex items-center justify-between gap-4 transition-all duration-300 ease-out ${
+            isScrolled
+              ? 'w-full max-w-[1480px] h-14 rounded-full px-4 sm:px-6 bg-white/80 dark:bg-[#111827]/80 backdrop-blur-xl border border-white/75 dark:border-white/15 shadow-[0_14px_38px_-10px_rgba(15,23,42,0.28)]'
+              : 'w-full h-16 rounded-none px-3 sm:px-5 bg-sidebar/95 backdrop-blur-md border-b border-subtle'
+          }`}
+        >
         {/* LEFT: Circular Brand Logo + PrepOS / Prepare, Practice, Perform */}
         <div className="flex items-center gap-4 min-w-0">
           {onMenuClick && (
@@ -878,6 +903,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
           )}
         </div>
       </header>
+      </div>
 
       {/* Expanded PFP Lightbox Modal (View & Close — keeps account card open underneath) */}
       {pfpModalOpen && user && (
