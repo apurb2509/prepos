@@ -346,7 +346,7 @@ export function DashboardPage() {
       {/* Welcome Banner + 6 Metric Cards fitted cleanly to 100% screen */}
       <section
         ref={dashboardSectionRef}
-        className="min-h-[calc(100dvh-5.75rem)] flex flex-col gap-4 scroll-mt-20"
+        className="h-[calc(100dvh-5.25rem)] min-h-[560px] flex flex-col gap-4 scroll-mt-[4.75rem]"
       >
       {/* Welcome Banner: LeetCode-inspired Indigo-Violet Gradient + Geometric Graph Nodes Pattern */}
       <div

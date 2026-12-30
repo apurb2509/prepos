@@ -61,11 +61,18 @@ function wrapSigned(value: number, period: number): number {
   return r;
 }
 
+function easeInOutSine(t: number): number {
+  return -(Math.cos(Math.PI * t) - 1) / 2;
+}
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
 const NUM_CARDS = 6;
-const DWELL_DURATION_MS = 2600;
-const CONTRACT_SETTLE_MS = 520;
-const GLIDE_SLOTS_PER_SEC = 0.44;
-const MANUAL_SLIDE_SPEED = 4.5;
+const DWELL_DURATION_MS = 2500;
+const GLIDE_DURATION_MS = 1650;
 
 export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
   const mounted = useMountAnimation();
@@ -77,18 +84,21 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const viewportWidthRef = useRef<number>(1280);
+  const detailRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const viewportWidthRef = useRef<number>(1440);
 
-  // Animation engine state (mutated inside RAF for 60-120 FPS without React re-renders per frame)
   const simRef = useRef({
     trackOffset: 0,
-    targetOffset: null as number | null,
+    glideFrom: 0,
+    glideTo: 1,
+    glideElapsedMs: 0,
+    glideDurationMs: GLIDE_DURATION_MS,
     centerIdx: 0,
-    phase: 'dwell' as 'dwell' | 'contract' | 'moving',
+    phase: 'dwell' as 'dwell' | 'moving',
     phaseElapsedMs: 0,
     hoveredIdx: null as number | null,
     expandProg: [1, 0, 0, 0, 0, 0],
-    anchorCenterOverride: null as { idx: number; centerX: number } | null,
+    hoverAnchorScreenX: null as number | null,
     lastCenterPositions: [0, 0, 0, 0, 0, 0],
   });
 
@@ -143,8 +153,8 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
   const readiness = Math.max(0, Math.min(100, metrics.placement_readiness_score));
   const animReadiness = useCountUp(readiness, 950);
   const breakdown = metrics.readiness_breakdown;
-  const ringSize = 64;
-  const ringStroke = 6;
+  const ringSize = 72;
+  const ringStroke = 6.5;
   const ringRadius = (ringSize - ringStroke) / 2;
   const ringCirc = 2 * Math.PI * ringRadius;
   const ringOffset = ringCirc * (1 - (mounted ? readiness : 0) / 100);
@@ -157,7 +167,7 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
     { label: 'Interviews', value: breakdown.mock_interviews ?? 0 },
   ];
 
-  // Track container width smoothly
+  // Track full-bleed viewport width
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
@@ -176,14 +186,10 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
     return () => window.removeEventListener('resize', measure);
   }, []);
 
-  // Sync hover state into simulation ref and lock hovered card's center so neighbors push outward on BOTH sides
   const handleCardMouseEnter = useCallback((idx: number) => {
     const sim = simRef.current;
     sim.hoveredIdx = idx;
-    sim.anchorCenterOverride = {
-      idx,
-      centerX: sim.lastCenterPositions[idx] || viewportWidthRef.current / 2,
-    };
+    sim.hoverAnchorScreenX = sim.lastCenterPositions[idx] || viewportWidthRef.current / 2;
     setHoveredCardIdx(idx);
     setExpandedCardIdx(idx);
   }, []);
@@ -191,29 +197,36 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
   const handleCardMouseLeave = useCallback(() => {
     const sim = simRef.current;
     sim.hoveredIdx = null;
-    sim.anchorCenterOverride = null;
+    sim.hoverAnchorScreenX = null;
     setHoveredCardIdx(null);
-    setExpandedCardIdx(sim.phase === 'dwell' ? sim.centerIdx : null);
+    setExpandedCardIdx(sim.centerIdx);
   }, []);
 
   const handleStep = useCallback((dir: -1 | 1) => {
     const sim = simRef.current;
     sim.hoveredIdx = null;
-    sim.anchorCenterOverride = null;
+    sim.hoverAnchorScreenX = null;
     setHoveredCardIdx(null);
 
-    const baseTarget = sim.targetOffset ?? Math.round(sim.trackOffset);
-    const nextOffset = baseTarget + dir;
-    const nextCenter = ((Math.round(nextOffset) % NUM_CARDS) + NUM_CARDS) % NUM_CARDS;
-    sim.targetOffset = nextOffset;
-    sim.centerIdx = nextCenter;
+    const baseTarget = sim.phase === 'moving' ? sim.glideTo : sim.trackOffset;
+    const nextTo = Math.round(baseTarget) + dir;
+    const nextCenter = ((nextTo % NUM_CARDS) + NUM_CARDS) % NUM_CARDS;
+    sim.glideFrom = sim.trackOffset;
+    sim.glideTo = nextTo;
+    sim.glideElapsedMs = 0;
+    sim.glideDurationMs = 780;
     sim.phase = 'moving';
     sim.phaseElapsedMs = 0;
+    sim.centerIdx = nextCenter;
     setCenterCardIdx(nextCenter);
-    setExpandedCardIdx(null);
+    setExpandedCardIdx(nextCenter);
   }, []);
 
-  // 60-120 FPS continuous conveyor + dwell + smooth expand/contract loop
+  // GSAP-grade smooth RAF timeline:
+  // - Right-to-left continuous eased glide (trackOffset increases cleanly)
+  // - Pre-emptive smoothstep bloom as each card approaches center (zero abrupt pop!)
+  // - ~2.5s centre dwell -> smooth melt-out as next glide begins
+  // - In-place hover expansion pushing neighbors outward on BOTH sides seamlessly
   useEffect(() => {
     let rafId = 0;
     let lastTs = performance.now();
@@ -229,86 +242,78 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
       lastTs = now;
 
       const sim = simRef.current;
-      const vpW = Math.max(640, viewportWidthRef.current || 1280);
-      const arrowPad = 40; // extreme left/right clear lane for < > chevrons
-      const availW = vpW - arrowPad * 2;
+      const vpW = Math.max(760, viewportWidthRef.current || 1440);
       const gap = 12;
-      const usableW = availW - gap * (NUM_CARDS - 1);
-      const wExp = Math.max(250, Math.min(420, Math.round(usableW * 0.31)));
-      const wNorm = Math.max(104, Math.round((usableW - wExp) / (NUM_CARDS - 1)));
-      const stepDist = wNorm + gap;
+      const usableW = vpW - gap * (NUM_CARDS - 1);
+      // Wide expanded box (~36% of full screen width), remaining 5 cards fill the rest edge-to-edge (0 margin)
+      const wExp = Math.max(300, Math.min(540, Math.round(usableW * 0.355)));
+      const wNorm = Math.max(110, (usableW - wExp) / (NUM_CARDS - 1));
 
-      // 1. Advance state machine unless user is hovering a card
+      // 1. Advance timeline unless hovering a card
       if (sim.hoveredIdx === null && !prefersReduced) {
-        if (sim.targetOffset !== null) {
-          // Arrow navigation glide toward exact targetOffset
-          const diff = sim.targetOffset - sim.trackOffset;
-          const maxStep = Math.max(0.02, Math.abs(diff) * Math.min(1, dtSec * MANUAL_SLIDE_SPEED * 1.4));
-          if (Math.abs(diff) <= 0.008) {
-            sim.trackOffset = ((sim.targetOffset % NUM_CARDS) + NUM_CARDS) % NUM_CARDS;
-            sim.targetOffset = null;
-            sim.phase = 'dwell';
-            sim.phaseElapsedMs = 0;
-            setExpandedCardIdx(sim.centerIdx);
-          } else {
-            sim.trackOffset += Math.sign(diff) * maxStep;
-          }
-        } else if (sim.phase === 'dwell') {
+        if (sim.phase === 'dwell') {
           sim.phaseElapsedMs += dtMs;
           if (sim.phaseElapsedMs >= DWELL_DURATION_MS) {
-            sim.phase = 'contract';
-            sim.phaseElapsedMs = 0;
-            setExpandedCardIdx(null);
-          }
-        } else if (sim.phase === 'contract') {
-          sim.phaseElapsedMs += dtMs;
-          if (sim.phaseElapsedMs >= CONTRACT_SETTLE_MS) {
             sim.phase = 'moving';
-            sim.phaseElapsedMs = 0;
+            sim.glideFrom = sim.trackOffset;
+            // Increment trackOffset -> rels = i - trackOffset decreases -> smooth RIGHT TO LEFT motion!
+            sim.glideTo = sim.trackOffset + 1;
+            sim.glideElapsedMs = 0;
+            sim.glideDurationMs = GLIDE_DURATION_MS;
+            const incomingCenter = ((Math.round(sim.glideTo) % NUM_CARDS) + NUM_CARDS) % NUM_CARDS;
+            sim.centerIdx = incomingCenter;
+            setCenterCardIdx(incomingCenter);
+            setExpandedCardIdx(incomingCenter);
           }
         } else if (sim.phase === 'moving') {
-          const prevCeil = Math.ceil(sim.trackOffset);
-          sim.trackOffset -= GLIDE_SLOTS_PER_SEC * dtSec;
-          const nextCeil = Math.ceil(sim.trackOffset);
-          if (nextCeil < prevCeil) {
-            sim.trackOffset = ((nextCeil % NUM_CARDS) + NUM_CARDS) % NUM_CARDS;
-            const nextCenter = sim.trackOffset % NUM_CARDS;
-            sim.centerIdx = nextCenter;
+          sim.glideElapsedMs += dtMs;
+          const u = Math.min(1, sim.glideElapsedMs / sim.glideDurationMs);
+          const eased = easeInOutSine(u);
+          sim.trackOffset = sim.glideFrom + (sim.glideTo - sim.glideFrom) * eased;
+          if (u >= 1) {
+            const wrapped = ((Math.round(sim.glideTo) % NUM_CARDS) + NUM_CARDS) % NUM_CARDS;
+            sim.trackOffset = wrapped;
+            sim.centerIdx = wrapped;
             sim.phase = 'dwell';
             sim.phaseElapsedMs = 0;
-            setCenterCardIdx(nextCenter);
-            setExpandedCardIdx(nextCenter);
+            setCenterCardIdx(wrapped);
+            setExpandedCardIdx(wrapped);
           }
         }
       }
 
-      // 2. Smoothly ease each card's expansion progress [0..1]
-      const targetExpanded =
-        sim.hoveredIdx !== null
-          ? sim.hoveredIdx
-          : sim.phase === 'dwell' && sim.targetOffset === null
-            ? sim.centerIdx
-            : null;
-
-      const lerpAlpha = 1 - Math.exp(-8.5 * dtSec);
-      const widths = new Array<number>(NUM_CARDS);
-      for (let i = 0; i < NUM_CARDS; i++) {
-        const goal = targetExpanded === i ? 1 : 0;
-        let nextVal = sim.expandProg[i] + (goal - sim.expandProg[i]) * lerpAlpha;
-        if (Math.abs(goal - nextVal) < 0.002) nextVal = goal;
-        sim.expandProg[i] = nextVal;
-        widths[i] = wNorm + (wExp - wNorm) * nextVal;
-      }
-
-      // 3. Compute circular slot coordinates and sort left-to-right [-3, +3)
+      // 2. Smooth GSAP-like expansion target:
+      //    Instead of abruptly snapping 0->1 AFTER stopping, target follows a smooth bell curve
+      //    across the centre zone [-0.62 .. +0.62], so cards bloom smoothly AS they glide in
+      //    and melt down smoothly AS they glide out!
       const rels = new Array<number>(NUM_CARDS);
       for (let i = 0; i < NUM_CARDS; i++) {
         rels[i] = wrapSigned(i - sim.trackOffset, NUM_CARDS);
       }
 
-      const sorted = [0, 1, 2, 3, 4, 5].sort((a, b) => rels[a] - rels[b]);
+      const targetExpand = new Array<number>(NUM_CARDS);
+      for (let i = 0; i < NUM_CARDS; i++) {
+        if (sim.hoveredIdx !== null) {
+          targetExpand[i] = sim.hoveredIdx === i ? 1 : 0;
+        } else {
+          const dist = Math.abs(rels[i]);
+          targetExpand[i] = dist < 0.72 ? smoothstep(0.72, 0.04, dist) : 0;
+        }
+      }
 
-      // Lay out tightly left-to-right in relative strip coordinates
+      // Critically-damped smooth interpolation (extra silky response)
+      const springAlpha = 1 - Math.exp(-7.5 * dtSec);
+      const widths = new Array<number>(NUM_CARDS);
+      for (let i = 0; i < NUM_CARDS; i++) {
+        const goal = targetExpand[i];
+        let nextVal = sim.expandProg[i] + (goal - sim.expandProg[i]) * springAlpha;
+        if (Math.abs(goal - nextVal) < 0.001) nextVal = goal;
+        sim.expandProg[i] = nextVal;
+        widths[i] = wNorm + (wExp - wNorm) * nextVal;
+      }
+
+      // 3. Lay out tightly left-to-right in sorted order
+      const sorted = [0, 1, 2, 3, 4, 5].sort((a, b) => rels[a] - rels[b]);
       const localCenters = new Array<number>(NUM_CARDS);
       let cursor = 0;
       for (let s = 0; s < NUM_CARDS; s++) {
@@ -317,30 +322,32 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
         cursor += widths[idx] + gap;
       }
 
-      // Compute anchor translation so:
-      // - If hovering card H, H's screen center stays anchored where hovered (pushing BOTH sides aside!)
-      // - Otherwise, smoothly map the continuous conveyor rel=0 to the viewport's exact horizontal midpoint
+      // 4. Seam-free continuous anchor:
+      //    - On hover: lock hovered card's screen center -> neighbors push outward on BOTH sides!
+      //    - Normally: linearly interpolate between the two cards straddling rel=0 so there is ZERO
+      //      discontinuity across any frame, even while one card shrinks and another blooms!
       let shiftX = 0;
-      if (sim.hoveredIdx !== null && sim.anchorCenterOverride) {
-        const hIdx = sim.anchorCenterOverride.idx;
-        shiftX = sim.anchorCenterOverride.centerX - localCenters[hIdx];
+      if (sim.hoveredIdx !== null && sim.hoverAnchorScreenX !== null) {
+        shiftX = sim.hoverAnchorScreenX - localCenters[sim.hoveredIdx];
       } else {
-        // Find card closest to center (rel closest to 0) to anchor continuous linear glide seamlessly
-        // Linear anchor between the two middle cards straddling rel=0 eliminates any seam jump
-        let leftCandidate = sorted[0];
-        let minAbsRel = Infinity;
-        for (let s = 0; s < NUM_CARDS; s++) {
-          const idx = sorted[s];
-          if (Math.abs(rels[idx]) < minAbsRel) {
-            minAbsRel = Math.abs(rels[idx]);
-            leftCandidate = idx;
+        let pairA = sorted[0];
+        let pairB = sorted[1];
+        for (let s = 0; s < NUM_CARDS - 1; s++) {
+          const idxA = sorted[s];
+          const idxB = sorted[s + 1];
+          if (rels[idxA] <= 0 && rels[idxB] >= 0) {
+            pairA = idxA;
+            pairB = idxB;
+            break;
           }
         }
-        const desiredScreenCenter = vpW / 2 + rels[leftCandidate] * stepDist;
-        shiftX = desiredScreenCenter - localCenters[leftCandidate];
+        const spanRel = Math.max(0.0001, rels[pairB] - rels[pairA]);
+        const frac = Math.max(0, Math.min(1, -rels[pairA] / spanRel));
+        const localZero = localCenters[pairA] * (1 - frac) + localCenters[pairB] * frac;
+        shiftX = vpW / 2 - localZero;
       }
 
-      // 4. Apply transforms, widths, z-index, and soft wrap edge fade directly to DOM nodes
+      // 5. Apply GPU transforms, widths, and smooth inner detail fade
       for (let i = 0; i < NUM_CARDS; i++) {
         const el = cardRefs.current[i];
         const cx = localCenters[i] + shiftX;
@@ -351,18 +358,25 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
         const leftEdge = cx - w / 2;
         const rightEdge = cx + w / 2;
 
-        // Soft fade ONLY when wrapping across the extreme edge lanes behind < / > arrows
+        // Soft fade only right as a card wraps across outer viewport edges
         let edgeOpacity = 1;
-        if (leftEdge < 0) {
-          edgeOpacity = Math.max(0.18, 1 + leftEdge / (w * 0.75));
-        } else if (rightEdge > vpW) {
-          edgeOpacity = Math.max(0.18, 1 - (rightEdge - vpW) / (w * 0.75));
+        if (leftEdge < -12) {
+          edgeOpacity = Math.max(0, 1 + (leftEdge + 12) / (w * 0.7));
+        } else if (rightEdge > vpW + 12) {
+          edgeOpacity = Math.max(0, 1 - (rightEdge - vpW - 12) / (w * 0.7));
         }
 
-        el.style.width = `${w.toFixed(1)}px`;
-        el.style.transform = `translate3d(${leftEdge.toFixed(1)}px, 0, 0)`;
+        el.style.width = `${w.toFixed(2)}px`;
+        el.style.transform = `translate3d(${leftEdge.toFixed(2)}px, 0, 0)`;
         el.style.opacity = edgeOpacity.toFixed(3);
-        el.style.zIndex = sim.expandProg[i] > 0.35 ? '20' : '10';
+        el.style.zIndex = sim.expandProg[i] > 0.3 ? '20' : '10';
+
+        const det = detailRefs.current[i];
+        if (det) {
+          const p = sim.expandProg[i];
+          det.style.opacity = Math.min(1, Math.max(0, (p - 0.12) / 0.55)).toFixed(3);
+          det.style.transform = `translate3d(0, ${((1 - p) * 6).toFixed(2)}px, 0)`;
+        }
       }
 
       rafId = requestAnimationFrame(tick);
@@ -377,33 +391,26 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
       {
         id: 'dsa-solved',
         title: 'DSA Problems Solved',
-        shortTitle: 'DSA Solved',
         icon: Code2,
         to: '/dsa',
         cta: 'View DSA Tracker',
-        shortCta: 'DSA Tracker',
-        badge: `+${animDsaDelta} this week`,
-        renderContent: (expanded: boolean) => (
-          <div className="flex flex-col items-center justify-between flex-1 w-full gap-3 py-2 text-center">
-            <div className="space-y-1">
+        renderContent: (idx: number) => (
+          <div className="flex flex-col items-center justify-between flex-1 w-full gap-4 py-3 text-center">
+            <div className="space-y-1.5">
               <div className="flex items-baseline justify-center gap-1.5">
-                <span className="text-3xl font-extrabold text-main tabular-nums">
+                <span className="text-3xl sm:text-4xl font-extrabold text-main tabular-nums">
                   {animDsaSolved}
                 </span>
                 <span className="text-xs font-medium text-muted">
-                  / {metrics.total_dsa_questions}
+                  / {metrics.total_dsa_questions} tracked
                 </span>
               </div>
-              <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#3730A3]/12 dark:bg-[#818CF8]/15 text-[#3730A3] dark:text-[#A5B4FC] text-[10px] font-semibold transition-all duration-300 ${
-                  expanded ? 'opacity-100 scale-100' : 'opacity-80 scale-95'
-                }`}
-              >
-                <TrendingUp className="w-2.5 h-2.5" />+{animDsaDelta} this week
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#3730A3]/12 dark:bg-[#818CF8]/15 text-[#3730A3] dark:text-[#A5B4FC] text-[11px] font-semibold">
+                <TrendingUp className="w-3 h-3" />+{animDsaDelta} this week
               </span>
             </div>
 
-            <div className="w-full max-w-[260px] space-y-2">
+            <div className="w-full max-w-[320px] space-y-2 px-1">
               <div className="h-2 w-full rounded-full bg-[#3730A3]/15 overflow-hidden">
                 <div
                   className="h-full rounded-full bg-[#3730A3] dark:bg-[#6366F1] transition-all duration-700 ease-out"
@@ -411,22 +418,19 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
                 />
               </div>
               <div
-                className={`overflow-hidden transition-all duration-500 ${
-                  expanded ? 'max-h-12 opacity-100' : 'max-h-0 opacity-0'
-                }`}
+                ref={(el) => {
+                  detailRefs.current[idx] = el;
+                }}
+                className="text-xs text-muted"
               >
-                <p className="text-[11px] text-muted">
-                  {dsaPct}% of {metrics.total_dsa_questions} tracked problems completed
-                </p>
+                {dsaPct}% of {metrics.total_dsa_questions} tracked problems solved
               </div>
             </div>
 
             <svg
               aria-hidden="true"
               viewBox="0 0 80 62"
-              className={`shrink-0 opacity-90 transition-all duration-500 ${
-                expanded ? 'w-20 h-16' : 'w-14 h-11'
-              }`}
+              className="w-20 h-16 shrink-0 opacity-95"
               fill="none"
             >
               <rect
@@ -461,44 +465,41 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
       {
         id: 'study-hours',
         title: 'Total Study Hours',
-        shortTitle: 'Study Hours',
         icon: Clock,
         to: '/analytics',
         cta: 'View Study Report',
-        shortCta: 'Study Report',
-        badge: `${animStudyDelta >= 0 ? `+${animStudyDelta}%` : `${animStudyDelta}%`}`,
-        renderContent: (expanded: boolean) => (
-          <div className="flex flex-col items-center justify-between flex-1 w-full gap-3 py-2 text-center">
-            <div className="space-y-1">
-              <p className="text-3xl font-extrabold text-main tabular-nums">
+        renderContent: (idx: number) => (
+          <div className="flex flex-col items-center justify-between flex-1 w-full gap-4 py-3 text-center">
+            <div className="space-y-1.5">
+              <p className="text-3xl sm:text-4xl font-extrabold text-main tabular-nums">
                 {formatStudyDuration(animStudyMinutes)}
               </p>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#3730A3]/12 dark:bg-[#818CF8]/15 text-[#3730A3] dark:text-[#A5B4FC] text-[10px] font-semibold">
-                <TrendingUp className="w-2.5 h-2.5" />
-                {animStudyDelta >= 0 ? `+${animStudyDelta}%` : `${animStudyDelta}%`} weekly
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#3730A3]/12 dark:bg-[#818CF8]/15 text-[#3730A3] dark:text-[#A5B4FC] text-[11px] font-semibold">
+                <TrendingUp className="w-3 h-3" />
+                {animStudyDelta >= 0 ? `+${animStudyDelta}%` : `${animStudyDelta}%`} this week
               </span>
             </div>
 
-            <div className="w-full max-w-[280px] flex-1 flex flex-col justify-end">
-              <div className="grid grid-cols-7 gap-1.5 items-end h-20 pt-2">
-                {weeklySeries.map((day, idx) => {
+            <div className="w-full max-w-[340px] flex-1 flex flex-col justify-end px-1">
+              <div className="grid grid-cols-7 gap-2 items-end h-28 pt-2">
+                {weeklySeries.map((day, dIdx) => {
                   const barPct = Math.max(16, Math.round((day.study_hours / maxHours) * 100));
                   const mins = Math.round(day.study_hours * 60);
                   return (
                     <div
                       key={day.date}
-                      onMouseEnter={() => setHoveredDayIdx(idx)}
+                      onMouseEnter={() => setHoveredDayIdx(dIdx)}
                       onMouseLeave={() => setHoveredDayIdx(null)}
-                      className="relative flex flex-col items-center gap-1 h-full justify-end"
+                      className="relative flex flex-col items-center gap-1.5 h-full justify-end"
                     >
-                      {hoveredDayIdx === idx && (
+                      {hoveredDayIdx === dIdx && (
                         <div className="absolute -top-6 left-1/2 -translate-x-1/2 z-30 px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-medium whitespace-nowrap shadow">
                           {day.label}: {formatStudyDuration(mins)}
                         </div>
                       )}
-                      <div className="w-full h-14 flex items-end justify-center">
+                      <div className="w-full h-20 flex items-end justify-center">
                         <div
-                          className={`w-full max-w-[16px] rounded-t transition-all duration-500 ${
+                          className={`w-full max-w-[18px] rounded-t transition-all duration-500 ${
                             day.study_hours > 0
                               ? 'bg-[#3730A3] dark:bg-[#6366F1]'
                               : 'bg-[#3730A3]/20 dark:bg-[#818CF8]/20'
@@ -506,19 +507,18 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
                           style={{ height: `${mounted ? barPct : 16}%` }}
                         />
                       </div>
-                      <span className="text-[9px] text-muted leading-none">
-                        {expanded ? day.label : day.label.slice(0, 1)}
-                      </span>
+                      <span className="text-[10px] text-muted leading-none">{day.label}</span>
                     </div>
                   );
                 })}
               </div>
               <div
-                className={`overflow-hidden transition-all duration-500 ${
-                  expanded ? 'max-h-10 opacity-100 mt-2' : 'max-h-0 opacity-0'
-                }`}
+                ref={(el) => {
+                  detailRefs.current[idx] = el;
+                }}
+                className="text-xs text-muted mt-2"
               >
-                <p className="text-[11px] text-muted">7-day focused study distribution</p>
+                7-day focused study distribution
               </div>
             </div>
           </div>
@@ -527,15 +527,13 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
       {
         id: 'dsa-streak',
         title: 'Current DSA Streak',
-        shortTitle: 'DSA Streak',
         icon: Flame,
         to: '/calendar',
         cta: 'View Calendar',
-        shortCta: 'Calendar',
-        renderContent: (expanded: boolean) => (
-          <div className="flex flex-col items-center justify-between flex-1 w-full gap-3 py-2 text-center">
-            <div className="space-y-1">
-              <p className="text-3xl font-extrabold text-main tabular-nums">
+        renderContent: (idx: number) => (
+          <div className="flex flex-col items-center justify-between flex-1 w-full gap-4 py-3 text-center">
+            <div className="space-y-1.5">
+              <p className="text-3xl sm:text-4xl font-extrabold text-main tabular-nums">
                 {animStreak} {metrics.current_dsa_streak === 1 ? 'Day' : 'Days'}
               </p>
               <p className="text-xs text-muted flex items-center justify-center gap-1">
@@ -547,9 +545,7 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
             <svg
               aria-hidden="true"
               viewBox="0 0 64 72"
-              className={`shrink-0 animate-pulse transition-all duration-500 ${
-                expanded ? 'w-16 h-18' : 'w-12 h-14'
-              }`}
+              className="w-16 h-20 shrink-0 animate-pulse"
               fill="none"
             >
               <defs>
@@ -570,28 +566,29 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
               />
             </svg>
 
-            <div className="space-y-1.5 w-full">
-              <div className="flex items-center justify-center gap-1 flex-wrap">
+            <div className="space-y-2 w-full">
+              <div className="flex items-center justify-center gap-1.5 flex-wrap">
                 {streakDots.map((dot) => (
                   <span
                     key={dot.date}
                     title={`${dot.date}: ${dot.completed ? 'Solved' : 'No accepted solve'}`}
-                    className={`w-4 h-4 rounded-full flex items-center justify-center transition-colors ${
+                    className={`w-5 h-5 rounded-full flex items-center justify-center transition-colors ${
                       dot.completed
                         ? 'bg-[#3730A3] dark:bg-[#6366F1] text-white shadow-sm'
                         : 'bg-[#3730A3]/12 dark:bg-white/10 text-muted/60'
                     }`}
                   >
-                    <Check className="w-2.5 h-2.5" />
+                    <Check className="w-3 h-3" />
                   </span>
                 ))}
               </div>
               <div
-                className={`overflow-hidden transition-all duration-500 ${
-                  expanded ? 'max-h-10 opacity-100' : 'max-h-0 opacity-0'
-                }`}
+                ref={(el) => {
+                  detailRefs.current[idx] = el;
+                }}
+                className="text-xs text-muted"
               >
-                <p className="text-[11px] text-muted">Last 7 days consistency trail</p>
+                Last 7 days consistency trail
               </div>
             </div>
           </div>
@@ -600,18 +597,16 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
       {
         id: 'next-exam',
         title: 'Next Examination',
-        shortTitle: 'Next Exam',
         icon: ClipboardCheck,
         to: '/exams',
         cta: 'View Exam Details',
-        shortCta: 'Exam Details',
-        renderContent: (expanded: boolean) => (
-          <div className="flex flex-col items-center justify-between flex-1 w-full gap-3 py-2 text-center">
-            <p className="text-sm sm:text-base font-bold text-main leading-snug px-1">
+        renderContent: (idx: number) => (
+          <div className="flex flex-col items-center justify-between flex-1 w-full gap-4 py-3 text-center">
+            <p className="text-base sm:text-lg font-bold text-main leading-snug px-1">
               {exam ? `PrepOS Exam #${String(exam.exam_number).padStart(2, '0')}` : 'No Exam Scheduled'}
             </p>
 
-            <div className="flex items-center justify-center gap-1.5">
+            <div className="flex items-center justify-center gap-2">
               {[
                 { val: countdown.days, unit: 'Days' },
                 { val: countdown.hours, unit: 'Hours' },
@@ -619,14 +614,12 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
               ].map((tile) => (
                 <div
                   key={tile.unit}
-                  className={`rounded-lg bg-[#3730A3]/10 dark:bg-[#3730A3]/25 border border-[#3730A3]/20 text-center transition-all duration-300 ${
-                    expanded ? 'px-3 py-1.5 min-w-[52px]' : 'px-1.5 py-1 min-w-[32px]'
-                  }`}
+                  className="px-2.5 py-2 rounded-xl bg-[#3730A3]/10 dark:bg-[#3730A3]/25 border border-[#3730A3]/20 text-center min-w-[46px]"
                 >
-                  <p className="text-sm font-extrabold text-[#3730A3] dark:text-[#C7D2FE] tabular-nums leading-none">
+                  <p className="text-base font-extrabold text-[#3730A3] dark:text-[#C7D2FE] tabular-nums leading-none">
                     {tile.val}
                   </p>
-                  <p className="text-[8px] font-medium text-muted mt-0.5">{tile.unit}</p>
+                  <p className="text-[9px] font-medium text-muted mt-1">{tile.unit}</p>
                 </div>
               ))}
             </div>
@@ -634,9 +627,7 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
             <svg
               aria-hidden="true"
               viewBox="0 0 72 72"
-              className={`shrink-0 opacity-90 transition-all duration-500 ${
-                expanded ? 'w-14 h-14' : 'w-11 h-11'
-              }`}
+              className="w-16 h-16 shrink-0 opacity-95"
               fill="none"
             >
               <rect x="14" y="54" width="44" height="9" rx="3" fill="#3730A3" fillOpacity="0.22" stroke="#3730A3" strokeOpacity="0.45" strokeWidth="1.2" />
@@ -648,15 +639,14 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
             </svg>
 
             <div
-              className={`overflow-hidden transition-all duration-500 ${
-                expanded ? 'max-h-12 opacity-100' : 'max-h-0 opacity-0'
-              }`}
+              ref={(el) => {
+                detailRefs.current[idx] = el;
+              }}
+              className="text-xs text-muted px-2"
             >
-              <p className="text-[11px] text-muted">
-                {exam
-                  ? `${exam.question_count ?? 3} Questions · ${exam.duration_minutes} Min · ${examDistLabel}`
-                  : '3-day cycle pending · 90 Minutes · E/M/H'}
-              </p>
+              {exam
+                ? `${exam.question_count ?? 3} Questions · ${exam.duration_minutes} Min · ${examDistLabel}`
+                : '3-day cycle pending · 90 Minutes · E/M/H'}
             </div>
           </div>
         ),
@@ -664,29 +654,27 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
       {
         id: 'weekly-completion',
         title: 'Weekly Completion',
-        shortTitle: 'Weekly Tasks',
         icon: CheckCircle2,
         to: '/planner',
         cta: 'View Tasks',
-        shortCta: 'View Tasks',
-        renderContent: (expanded: boolean) => (
-          <div className="flex flex-col items-center justify-between flex-1 w-full gap-3 py-2 text-center">
-            <div className="space-y-1">
+        renderContent: (idx: number) => (
+          <div className="flex flex-col items-center justify-between flex-1 w-full gap-4 py-3 text-center">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-center gap-2">
-                <span className="text-3xl font-extrabold text-main tabular-nums">
+                <span className="text-3xl sm:text-4xl font-extrabold text-main tabular-nums">
                   {animWeeklyRate}%
                 </span>
-                <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#3730A3]/12 dark:bg-[#818CF8]/15 text-[#3730A3] dark:text-[#A5B4FC] text-[10px] font-semibold">
-                  <TrendingUp className="w-2.5 h-2.5" />
+                <span className="inline-flex items-center gap-0.5 px-2.5 py-0.5 rounded-full bg-[#3730A3]/12 dark:bg-[#818CF8]/15 text-[#3730A3] dark:text-[#A5B4FC] text-[11px] font-semibold">
+                  <TrendingUp className="w-3 h-3" />
                   {animWeeklyDelta >= 0 ? `+${animWeeklyDelta}%` : `${animWeeklyDelta}%`}
                 </span>
               </div>
-              <p className="text-[11px] text-muted tabular-nums">
+              <p className="text-xs text-muted tabular-nums">
                 {animWeeklyCompleted} / {animWeeklyPlanned} Planned
               </p>
             </div>
 
-            <div className="w-full max-w-[260px] space-y-2">
+            <div className="w-full max-w-[320px] space-y-2 px-1">
               <div className="h-2 w-full rounded-full bg-[#3730A3]/15 overflow-hidden">
                 <div
                   className="h-full rounded-full bg-[#3730A3] dark:bg-[#6366F1] transition-all duration-700 ease-out"
@@ -694,22 +682,19 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
                 />
               </div>
               <div
-                className={`overflow-hidden transition-all duration-500 ${
-                  expanded ? 'max-h-10 opacity-100' : 'max-h-0 opacity-0'
-                }`}
+                ref={(el) => {
+                  detailRefs.current[idx] = el;
+                }}
+                className="text-xs text-muted"
               >
-                <p className="text-[11px] text-muted">
-                  {animWeeklyCompleted} Completed / {animWeeklyPlanned} Planned this week
-                </p>
+                {animWeeklyCompleted} Completed / {animWeeklyPlanned} Planned this week
               </div>
             </div>
 
             <svg
               aria-hidden="true"
               viewBox="0 0 68 68"
-              className={`shrink-0 opacity-90 transition-all duration-500 ${
-                expanded ? 'w-16 h-16' : 'w-12 h-12'
-              }`}
+              className="w-16 h-16 shrink-0 opacity-95"
               fill="none"
             >
               <circle cx="32" cy="36" r="24" fill="#3730A3" fillOpacity="0.12" stroke="#6366F1" strokeOpacity="0.4" strokeWidth="2" />
@@ -723,14 +708,12 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
       {
         id: 'placement-readiness',
         title: 'Placement Readiness',
-        shortTitle: 'Readiness',
         icon: Target,
         to: '/placement',
         cta: 'View Details',
-        shortCta: 'Details',
-        renderContent: (expanded: boolean) => (
-          <div className="flex flex-col items-center justify-between flex-1 w-full gap-3 py-2 text-center">
-            <span className="text-3xl font-extrabold text-main tabular-nums">
+        renderContent: (idx: number) => (
+          <div className="flex flex-col items-center justify-between flex-1 w-full gap-4 py-3 text-center">
+            <span className="text-3xl sm:text-4xl font-extrabold text-main tabular-nums">
               {animReadiness}%
             </span>
 
@@ -758,28 +741,30 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
                   style={{ transition: 'stroke-dashoffset 800ms cubic-bezier(0.22, 1, 0.36, 1)' }}
                 />
               </svg>
-              <TrendingUp className="absolute w-4 h-4 text-[#3730A3] dark:text-[#818CF8]" />
+              <TrendingUp className="absolute w-5 h-5 text-[#3730A3] dark:text-[#818CF8]" />
             </div>
 
-            <div className="w-full max-w-[280px] space-y-1.5">
-              <div
-                className={`grid gap-1.5 transition-all duration-500 ${
-                  expanded ? 'grid-cols-5 opacity-100' : 'grid-cols-5 opacity-85'
-                }`}
-              >
+            <div className="w-full max-w-[340px] space-y-2 px-1">
+              <div className="grid grid-cols-5 gap-1.5">
                 {readinessComponents.map((comp) => (
                   <div key={comp.label} title={`${comp.label}: ${comp.value}%`} className="space-y-1">
-                    <div className="h-1.5 w-full rounded-full bg-[#3730A3]/15 overflow-hidden">
+                    <div className="h-2 w-full rounded-full bg-[#3730A3]/15 overflow-hidden">
                       <div
                         className="h-full rounded-full bg-[#3730A3] dark:bg-[#818CF8] transition-all duration-700"
                         style={{ width: `${mounted ? Math.max(8, Math.min(100, comp.value)) : 0}%` }}
                       />
                     </div>
-                    <p className="text-[8.5px] text-muted truncate">
-                      {expanded ? comp.label : comp.label.slice(0, 3)}
-                    </p>
+                    <p className="text-[9.5px] text-muted truncate">{comp.label}</p>
                   </div>
                 ))}
+              </div>
+              <div
+                ref={(el) => {
+                  detailRefs.current[idx] = el;
+                }}
+                className="text-xs text-muted"
+              >
+                Weighted composite across 5 pillars
               </div>
             </div>
           </div>
@@ -822,7 +807,7 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
   return (
     <div
       data-testid="metric-carousel-container"
-      className="relative flex-1 min-h-[340px] w-full flex items-stretch overflow-hidden select-none"
+      className="relative flex-1 w-screen left-1/2 -translate-x-1/2 flex flex-col overflow-hidden select-none"
     >
       {/* Extreme Left Arrow Button */}
       <button
@@ -830,7 +815,7 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
         data-testid="metric-carousel-prev"
         aria-label="Previous metric card"
         onClick={() => handleStep(-1)}
-        className="absolute left-0 top-1/2 -translate-y-1/2 z-30 w-9 h-16 flex items-center justify-center rounded-r-xl bg-surface/85 dark:bg-[#0B1120]/85 backdrop-blur-sm border border-l-0 border-subtle text-main hover:text-[#3730A3] dark:hover:text-white hover:bg-[#3730A3]/10 dark:hover:bg-[#3730A3]/35 transition-colors cursor-pointer shadow-sm"
+        className="absolute left-1.5 top-1/2 -translate-y-1/2 z-30 w-10 h-16 flex items-center justify-center rounded-xl bg-white/90 dark:bg-[#0B1120]/90 backdrop-blur-md border border-subtle text-main hover:text-[#3730A3] dark:hover:text-white hover:bg-[#3730A3]/10 dark:hover:bg-[#3730A3]/40 transition-all duration-200 cursor-pointer shadow-md"
       >
         <svg viewBox="0 0 24 40" className="w-4 h-7" fill="none" aria-hidden="true">
           <path
@@ -843,10 +828,10 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
         </svg>
       </button>
 
-      {/* Carousel Track Viewport */}
+      {/* Carousel Track Viewport stretching full remaining height */}
       <div
         ref={viewportRef}
-        className="relative w-full h-full min-h-[340px]"
+        className="relative flex-1 w-full min-h-[360px]"
       >
         {cards.map((card, idx) => {
           const Icon = card.icon;
@@ -864,48 +849,45 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
               data-expanded={isExpanded ? 'true' : 'false'}
               onMouseEnter={() => handleCardMouseEnter(idx)}
               onMouseLeave={handleCardMouseLeave}
-              className={`group absolute top-0 bottom-0 left-0 rounded-2xl border p-4 flex flex-col justify-between overflow-hidden will-change-transform transition-colors duration-300 ${
+              className={`group absolute top-0 bottom-0 left-0 rounded-2xl border p-5 flex flex-col justify-between overflow-hidden bg-surface will-change-transform transition-[border-color,box-shadow] duration-500 ${
                 isExpanded || isHovered
-                  ? 'bg-surface border-[#3730A3]/55 dark:border-[#818CF8]/55 shadow-xl shadow-[#3730A3]/10 dark:shadow-[#6366F1]/15'
+                  ? 'border-[#3730A3]/60 dark:border-[#818CF8]/60 shadow-2xl shadow-[#3730A3]/15 dark:shadow-[#6366F1]/20'
                   : isCenter
-                    ? 'bg-surface border-[#3730A3]/30 dark:border-[#818CF8]/30 shadow-md'
-                    : 'bg-surface/95 border-subtle shadow-sm hover:border-[#3730A3]/45 dark:hover:border-[#818CF8]/45'
+                    ? 'border-[#3730A3]/35 dark:border-[#818CF8]/35 shadow-md'
+                    : 'border-subtle shadow-sm hover:border-[#3730A3]/45 dark:hover:border-[#818CF8]/45'
               }`}
-              style={{
-                backgroundColor: undefined,
-              }}
             >
               <div aria-hidden="true" className="sparkle-card-sheen" />
 
               {/* Top: Icon + Title stacked cleanly vertically */}
-              <div className="relative z-10 flex flex-col items-center text-center gap-2">
+              <div className="relative z-10 flex flex-col items-center text-center gap-2.5">
                 <span
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors duration-300 ${
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors duration-500 ${
                     isExpanded
                       ? 'bg-[#3730A3] text-white'
                       : 'bg-[#3730A3]/15 text-[#3730A3] dark:text-[#818CF8]'
                   }`}
                 >
-                  <Icon className="w-4.5 h-4.5" />
+                  <Icon className="w-5 h-5" />
                 </span>
-                <h3 className="text-xs sm:text-sm font-semibold text-main leading-tight">
-                  {isExpanded ? card.title : card.shortTitle}
+                <h3 className="text-sm font-semibold text-main leading-tight px-1">
+                  {card.title}
                 </h3>
               </div>
 
-              {/* Middle: Vertical rich metrics + expanded breakdown */}
+              {/* Middle: Vertical rich metrics filling the full tall card height */}
               <div className="relative z-10 flex-1 flex flex-col justify-center w-full">
-                {card.renderContent(isExpanded)}
+                {card.renderContent(idx)}
               </div>
 
               {/* Bottom: CTA link */}
-              <div className="relative z-10 flex justify-center pt-2 border-t border-subtle/60">
+              <div className="relative z-10 flex justify-center pt-3 border-t border-subtle/60">
                 <Link
                   to={card.to}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#3730A3] dark:text-[#818CF8] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3730A3] dark:text-[#818CF8] hover:underline whitespace-nowrap"
                 >
-                  <span>{isExpanded ? card.cta : card.shortCta}</span>
-                  <ArrowRight className="w-3 h-3 shrink-0" />
+                  <span>{card.cta}</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                 </Link>
               </div>
             </div>
@@ -919,7 +901,7 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
         data-testid="metric-carousel-next"
         aria-label="Next metric card"
         onClick={() => handleStep(1)}
-        className="absolute right-0 top-1/2 -translate-y-1/2 z-30 w-9 h-16 flex items-center justify-center rounded-l-xl bg-surface/85 dark:bg-[#0B1120]/85 backdrop-blur-sm border border-r-0 border-subtle text-main hover:text-[#3730A3] dark:hover:text-white hover:bg-[#3730A3]/10 dark:hover:bg-[#3730A3]/35 transition-colors cursor-pointer shadow-sm"
+        className="absolute right-1.5 top-1/2 -translate-y-1/2 z-30 w-10 h-16 flex items-center justify-center rounded-xl bg-white/90 dark:bg-[#0B1120]/90 backdrop-blur-md border border-subtle text-main hover:text-[#3730A3] dark:hover:text-white hover:bg-[#3730A3]/10 dark:hover:bg-[#3730A3]/40 transition-all duration-200 cursor-pointer shadow-md"
       >
         <svg viewBox="0 0 24 40" className="w-4 h-7" fill="none" aria-hidden="true">
           <path
