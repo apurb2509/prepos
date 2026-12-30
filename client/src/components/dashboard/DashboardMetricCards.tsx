@@ -805,15 +805,6 @@ export function DashboardMetricCards({ data }: DashboardMetricCardsProps) {
       data-testid="metric-carousel-container"
       className="relative flex-1 w-screen left-1/2 -translate-x-1/2 flex flex-col overflow-hidden select-none"
     >
-      {/* Subtle behind-glass refractive ambient orbs (light: crisp soft grey-blue spheres; dark: indigo-violet glows) */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="hidden dark:block absolute -top-12 left-[14%] w-72 h-72 rounded-full bg-[#4F46E5]/28 blur-3xl" />
-        <div className="hidden dark:block absolute bottom-[-48px] left-[46%] w-80 h-80 rounded-full bg-[#7C3AED]/24 blur-3xl" />
-        <div className="hidden dark:block absolute top-6 right-[12%] w-64 h-64 rounded-full bg-[#3730A3]/30 blur-3xl" />
-        <div className="dark:hidden absolute -top-10 left-[18%] w-52 h-52 rounded-full bg-gradient-to-br from-slate-300/60 to-indigo-200/45 blur-md" />
-        <div className="dark:hidden absolute -bottom-12 left-[52%] w-56 h-56 rounded-full bg-gradient-to-tl from-slate-400/45 to-white/60 blur-md" />
-        <div className="dark:hidden absolute top-10 right-[16%] w-44 h-44 rounded-full bg-gradient-to-br from-indigo-200/50 to-slate-300/45 blur-md" />
-      </div>
       {/* Extreme Left Arrow Button */}
       <button
         type="button"
