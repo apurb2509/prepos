@@ -362,18 +362,19 @@ html.dark .metric-glass-grain {
 }
 
 .prepos-cursor-ring {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+  isolation: isolate;
+  backdrop-filter: invert(0.92) hue-rotate(180deg) saturate(1.2);
+  -webkit-backdrop-filter: invert(0.92) hue-rotate(180deg) saturate(1.2);
   transition: backdrop-filter 200ms ease-out, -webkit-backdrop-filter 200ms ease-out;
 }
 
-.prepos-cursor-ring[data-mode='spotlight'] {
-  backdrop-filter: invert(0.92) hue-rotate(180deg) saturate(1.2);
-  -webkit-backdrop-filter: invert(0.92) hue-rotate(180deg) saturate(1.2);
-}
-
-html.dark .prepos-cursor-ring[data-mode='spotlight'] {
+html.dark .prepos-cursor-ring {
   backdrop-filter: invert(0.94) hue-rotate(180deg) saturate(1.15);
   -webkit-backdrop-filter: invert(0.94) hue-rotate(180deg) saturate(1.15);
+}
+
+.prepos-cursor-ring[data-mode='accent'] {
+  backdrop-filter: invert(0.22) hue-rotate(180deg) saturate(1.1);
+  -webkit-backdrop-filter: invert(0.22) hue-rotate(180deg) saturate(1.1);
 }
 

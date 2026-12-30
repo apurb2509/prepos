@@ -5,27 +5,29 @@ import { useThemeStore } from '../../store/themeStore';
 const INTERACTIVE_FOCUS_SELECTOR =
   "a, button, [role='button'], input, textarea, select, summary";
 const SPOTLIGHT_SELECTOR =
-  "a, button, [role='button'], summary, h1, h2, h3, h4, img, svg, .hover-this, .hover-brown, .hover-accent, [data-cursor='spotlight'], [data-testid^='metric-card-'], [data-testid='milo-mascot']";
+  "a, button, [role='button'], summary, h1, h2, h3, h4, img, svg, .hover-this, .hover-brown, .hover-accent, [data-cursor='spotlight'], [data-testid^='metric-card-'], [data-testid='home-welcome-banner'], [data-testid='milo-mascot']";
 const ACCENT_SELECTOR = 'input, textarea, select, [data-cursor="accent"]';
 
 function getThemeCursorPalette(theme: 'light' | 'dark') {
   if (theme === 'dark') {
     return {
       dotFill: '#818CF8',
-      ringBorderDefault: 'rgba(199, 210, 254, 0.58)',
+      ringBgDefault: 'rgba(129, 140, 248, 0.12)',
+      ringBorderDefault: 'rgba(199, 210, 254, 0.56)',
+      ringBgSpotlight: 'rgba(129, 140, 248, 0.18)',
+      ringBorderSpotlight: 'rgba(165, 180, 252, 0.65)',
+      ringBgAccent: 'rgba(129, 140, 248, 0.08)',
       ringBorderAccent: '#818CF8',
-      ringBorderSoft: 'rgba(165, 180, 252, 0.52)',
-      spotlightBg: 'rgba(129, 140, 248, 0.16)',
-      spotlightBorder: 'rgba(165, 180, 252, 0.55)',
     };
   }
   return {
     dotFill: '#3730A3',
-    ringBorderDefault: 'rgba(55, 48, 163, 0.52)',
+    ringBgDefault: 'rgba(55, 48, 163, 0.10)',
+    ringBorderDefault: 'rgba(55, 48, 163, 0.50)',
+    ringBgSpotlight: 'rgba(55, 48, 163, 0.16)',
+    ringBorderSpotlight: 'rgba(55, 48, 163, 0.60)',
+    ringBgAccent: 'rgba(55, 48, 163, 0.06)',
     ringBorderAccent: '#3730A3',
-    ringBorderSoft: 'rgba(99, 102, 241, 0.52)',
-    spotlightBg: 'rgba(55, 48, 163, 0.14)',
-    spotlightBorder: 'rgba(55, 48, 163, 0.48)',
   };
 }
 
@@ -34,7 +36,7 @@ export function Cursor() {
   const dotRef = useRef<HTMLDivElement>(null);
   const resolvedTheme = useThemeStore((s) => s.resolved);
   const paletteRef = useRef(getThemeCursorPalette(resolvedTheme));
-  const hoverModeRef = useRef<'none' | 'spotlight' | 'accent'>('none');
+  const hoverModeRef = useRef<'default' | 'spotlight' | 'accent'>('default');
 
   // Keep theme colors synced cleanly on Light/Dark switch
   useEffect(() => {
@@ -53,21 +55,21 @@ export function Cursor() {
 
     if (hoverModeRef.current === 'spotlight') {
       gsap.to(bigEl, {
-        backgroundColor: palette.spotlightBg,
-        borderColor: palette.spotlightBorder,
+        backgroundColor: palette.ringBgSpotlight,
+        borderColor: palette.ringBorderSpotlight,
         duration: 0.25,
         ease: 'power2.out',
       });
     } else if (hoverModeRef.current === 'accent') {
       gsap.to(bigEl, {
-        backgroundColor: 'transparent',
+        backgroundColor: palette.ringBgAccent,
         borderColor: palette.ringBorderAccent,
         duration: 0.25,
         ease: 'power2.out',
       });
     } else {
       gsap.to(bigEl, {
-        backgroundColor: 'transparent',
+        backgroundColor: palette.ringBgDefault,
         borderColor: palette.ringBorderDefault,
         duration: 0.25,
         ease: 'power2.out',
@@ -103,9 +105,9 @@ export function Cursor() {
     });
     gsap.set(bigEl, {
       borderColor: palette.ringBorderDefault,
-      backgroundColor: 'transparent',
+      backgroundColor: palette.ringBgDefault,
     });
-    bigEl.setAttribute('data-mode', 'none');
+    bigEl.setAttribute('data-mode', 'default');
     gsap.set(dotEl, {
       backgroundColor: palette.dotFill,
     });
@@ -134,24 +136,24 @@ export function Cursor() {
       moveTo(e.clientX, e.clientY);
     };
 
-    const setHoverMode = (mode: 'none' | 'spotlight' | 'accent', leavingAccent = false) => {
+    const setHoverMode = (mode: 'default' | 'spotlight' | 'accent') => {
       const pal = paletteRef.current;
       hoverModeRef.current = mode;
       bigEl.setAttribute('data-mode', mode);
 
       if (mode === 'spotlight') {
         gsap.to(bigEl, {
-          scale: 2,
-          backgroundColor: pal.spotlightBg,
-          borderColor: pal.spotlightBorder,
+          scale: 1.85,
+          backgroundColor: pal.ringBgSpotlight,
+          borderColor: pal.ringBorderSpotlight,
           duration: 0.2,
           ease: 'power2.out',
           overwrite: 'auto',
         });
       } else if (mode === 'accent') {
         gsap.to(bigEl, {
-          scale: 1.5,
-          backgroundColor: 'transparent',
+          scale: 1.35,
+          backgroundColor: pal.ringBgAccent,
           borderColor: pal.ringBorderAccent,
           duration: 0.2,
           ease: 'power2.out',
@@ -160,8 +162,8 @@ export function Cursor() {
       } else {
         gsap.to(bigEl, {
           scale: 1,
-          backgroundColor: 'transparent',
-          borderColor: leavingAccent ? pal.ringBorderSoft : pal.ringBorderDefault,
+          backgroundColor: pal.ringBgDefault,
+          borderColor: pal.ringBorderDefault,
           duration: 0.2,
           ease: 'power2.out',
           overwrite: 'auto',
@@ -177,6 +179,8 @@ export function Cursor() {
         setHoverMode('spotlight');
       } else if (target.closest(ACCENT_SELECTOR)) {
         setHoverMode('accent');
+      } else {
+        setHoverMode('default');
       }
     };
 
@@ -190,14 +194,14 @@ export function Cursor() {
         if (related?.closest?.(ACCENT_SELECTOR)) {
           setHoverMode('accent');
         } else {
-          setHoverMode('none', false);
+          setHoverMode('default');
         }
         return;
       }
 
       const leftAccent = target.closest(ACCENT_SELECTOR);
       if (leftAccent && (!related?.closest || !related.closest(ACCENT_SELECTOR))) {
-        setHoverMode('none', true);
+        setHoverMode('default');
       }
     };
 
@@ -217,9 +221,9 @@ export function Cursor() {
     const onMouseUp = () => {
       const restScale =
         hoverModeRef.current === 'spotlight'
-          ? 2
+          ? 1.85
           : hoverModeRef.current === 'accent'
-            ? 1.5
+            ? 1.35
             : 1;
       gsap.to(bigEl, {
         scale: restScale,
@@ -307,7 +311,7 @@ export function Cursor() {
       <div
         ref={bigRef}
         data-testid="custom-cursor-ring"
-        data-mode="none"
+        data-mode="default"
         aria-hidden="true"
         className="prepos-cursor-ring hidden md:inline-block fixed top-0 left-0 w-[40px] h-[40px] rounded-full border pointer-events-none z-[9999] will-change-transform"
         style={{
